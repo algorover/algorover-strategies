@@ -1,0 +1,4 @@
+from strategies.double_smoothed_heikin_ashi_trend.strategy import DoubleSmoothedHeikinAshiTrend
+from strategies.double_smoothed_heikin_ashi_trend.strategy import DoubleSmoothedHeikinAshiTrendConfig
+
+__all__ = ["DoubleSmoothedHeikinAshiTrend", "DoubleSmoothedHeikinAshiTrendConfig"]

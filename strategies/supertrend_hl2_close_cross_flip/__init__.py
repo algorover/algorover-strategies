@@ -1,0 +1,4 @@
+from strategies.supertrend_hl2_close_cross_flip.strategy import SupertrendHl2CloseCrossFlip
+from strategies.supertrend_hl2_close_cross_flip.strategy import SupertrendHl2CloseCrossFlipConfig
+
+__all__ = ["SupertrendHl2CloseCrossFlip", "SupertrendHl2CloseCrossFlipConfig"]

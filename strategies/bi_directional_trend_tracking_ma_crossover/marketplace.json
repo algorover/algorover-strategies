@@ -1,0 +1,408 @@
+{
+  "manifest_version": 2,
+  "slug": "bi-directional-trend-tracking-ma-crossover",
+  "version": "1.2.2",
+  "name": "Bi-Directional Trend Tracking Moving Average Crossover",
+  "summary": "Daily open-close ALMA state changes with long-only execution.",
+  "description": "It preserves the active daily ALMA signal direction, completed-bar crossover semantics, long-only default, and crossover-based position closure. The source trend overlays and commented fixed exits do not participate in its active order conditions.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_only",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "ETH"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-day"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_only",
+    "shorting_required": false,
+    "shorting_supported": false
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261030-012001-780637",
+    "artifact_sha256": "aed8de970b183024a13040be18dbdb3f1a9cf0f86c50ee0224a78a08c3721834",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 4,
+      "return_pct": -0.015267070210000384,
+      "annualized_return_pct": -0.061943125035568425,
+      "max_drawdown_pct": 0.37223541022151085,
+      "sharpe": -0.1337238104135068,
+      "sortino": -0.16431930462329702,
+      "profit_factor": 0.9134330046105246,
+      "median_holding_minutes": 17280.0,
+      "p90_holding_minutes": 33120.0,
+      "trades_per_30d": 1.3333333333333333,
+      "max_inactive_days": 38.0,
+      "max_consecutive_losses": 1,
+      "loss_trade_ratio": 0.25,
+      "worst_trade_pct": 5.554,
+      "tail_loss_p95_pct": 5.554,
+      "long_trade_ratio": 1.0,
+      "short_trade_ratio": 0.0,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "9b49a719cdc0578805da831901a0d53384bc9ff17a6709de7181128749b7a8ac",
+      "preset_sha256": "582ffdc698c36e2c84e0d7101d361cf8bba848663fde48bdb682214742a599d2"
+    }
+  },
+  "distribution": "all",
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": -0.015267070210000384,
+    "max_drawdown_pct": 0.37223541022151085,
+    "sharpe": -0.1337238104135068
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX",
+      "DIGIFINEX"
+    ]
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "unit": "instrument_id"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "unit": "bar_type"
+    },
+    {
+      "name": "alma_period",
+      "path": "strategy.alma_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "alma_sigma",
+      "path": "strategy.alma_sigma",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "alma_offset",
+      "path": "strategy.alma_offset",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "days",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "account_currency",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Measured single-entry exposure envelope relative to current equity and leverage."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Maximum notional exposure divided by current equity."
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "v3_exposure_cap",
+      "kind": "position_control",
+      "trigger": "Before every opening order",
+      "basis": "current_equity_filled_and_reserved_exposure",
+      "check_frequency": "on_order",
+      "action": "reject_opening_order",
+      "loss_exit": false
+    },
+    {
+      "id": "bearish_alma_cross",
+      "kind": "signal_exit",
+      "trigger": "Completed-bar close ALMA falls below open ALMA",
+      "basis": "daily_open_close_alma_state",
+      "check_frequency": "on_bar",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": false
+    },
+    {
+      "id": "short_position_cleanup",
+      "kind": "position_control",
+      "trigger": "Bullish ALMA state while a short position exists",
+      "basis": "net_position_side",
+      "check_frequency": "on_bar",
+      "action": "close_reduce_only_then_open_long_after_flat",
+      "loss_exit": false
+    }
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.2.1",
+    "strategy_source_sha256": "9b49a719cdc0578805da831901a0d53384bc9ff17a6709de7181128749b7a8ac",
+    "preset_sha256": "582ffdc698c36e2c84e0d7101d361cf8bba848663fde48bdb682214742a599d2",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Shared sizing uses current equity and explicit filled and reserved gross exposure; tests reject openings against either exposure source.",
+        "implementation": "strategy.py _qty; tests/test_strategy.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Bearish ALMA state closes long reduce-only; an existing short closes first and long entry waits for flat, covered by tests.",
+        "implementation": "strategy.py on_bar; tests/test_strategy.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Shared Runtime exposure hard gate owns current-equity, position, reserved-order, and bypass protection.",
+        "implementation": "shared Runtime exposure guard"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Preset managed sizing fields, measured exposure envelope, public maximum-equivalent-leverage parameter, and position topology tests describe the same paths.",
+        "implementation": "strategy.py; configs/default.json; marketplace.json; tests/test_strategy.py"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "translations": {
+    "zh-CN": {
+      "name": "双向趋势跟踪均线交叉",
+      "summary": "日线开收盘 ALMA 状态变化，仅执行做多。",
+      "description": "保留有效日线 ALMA 信号方向、已完成 K 线交叉语义、默认仅做多及基于交叉的平仓。原始趋势叠加图和已注释的固定离场不参与有效订单条件。"
+    },
+    "zh-TW": {
+      "name": "雙向趨勢跟蹤均線交叉",
+      "summary": "日線開收盤 ALMA 狀態變化，僅執行做多。",
+      "description": "保留有效日線 ALMA 信號方向、已完成 K 線交叉語義、默認僅做多及基於交叉的平倉。原始趨勢疊加圖和已注釋的固定離場不參與有效訂單條件。"
+    },
+    "ko": {
+      "name": "양방향 추세 추적 이동평균 교차",
+      "summary": "일봉 시가·종가 ALMA 상태 변화로 롱만 실행한다.",
+      "description": "활성 일봉 ALMA 신호 방향, 완료된 봉 교차 의미, 롱 전용 기본값 및 교차 기반 청산을 보존한다. 원본 추세 오버레이와 주석 처리된 고정 청산은 활성 주문 조건에 참여하지 않는다."
+    }
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "92ca879febfc2919bd760703cd4aa1b084092d60d05aa4163b324e24e1954bec",
+    "samples": 147,
+    "events": {
+      "Bar": 90,
+      "OrderInitialized": 8,
+      "command_reserved": 8,
+      "OrderSubmitted": 8,
+      "command_completed": 8,
+      "OrderFilled": 8,
+      "AccountState": 8,
+      "PositionOpened": 4,
+      "PositionClosed": 4,
+      "run_completed": 1
+    },
+    "opening_fills": 4,
+    "leverage": 1.0,
+    "minimum_current_equity": 99928.15836331001,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 3151.832,
+        "sample": {
+          "timestamp_ns": 1790035200000000000,
+          "event": "Bar",
+          "current_equity": 100301.51612331,
+          "leverage": 1.0,
+          "gross_exposure": 3151.832,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 3151.832,
+          "equivalent_leverage": 0.03142357286130311,
+          "total_exposure_fraction": 0.03142357286130311
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 3003.25456,
+        "sample": {
+          "timestamp_ns": 1789948800000000000,
+          "event": "command_reserved",
+          "current_equity": 100154.44031059,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 3003.25456,
+          "total_exposure": 3003.25456,
+          "equivalent_leverage": 0.029986234765893308,
+          "total_exposure_fraction": 0.029986234765893308
+        }
+      },
+      "max_total_exposure": {
+        "value": 3151.832,
+        "sample": {
+          "timestamp_ns": 1790035200000000000,
+          "event": "Bar",
+          "current_equity": 100301.51612331,
+          "leverage": 1.0,
+          "gross_exposure": 3151.832,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 3151.832,
+          "equivalent_leverage": 0.03142357286130311,
+          "total_exposure_fraction": 0.03142357286130311
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.03142357286130311,
+        "sample": {
+          "timestamp_ns": 1790035200000000000,
+          "event": "Bar",
+          "current_equity": 100301.51612331,
+          "leverage": 1.0,
+          "gross_exposure": 3151.832,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 3151.832,
+          "equivalent_leverage": 0.03142357286130311,
+          "total_exposure_fraction": 0.03142357286130311
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.03142357286130311,
+        "sample": {
+          "timestamp_ns": 1790035200000000000,
+          "event": "Bar",
+          "current_equity": 100301.51612331,
+          "leverage": 1.0,
+          "gross_exposure": 3151.832,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 3151.832,
+          "equivalent_leverage": 0.03142357286130311,
+          "total_exposure_fraction": 0.03142357286130311
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261030-012001-780637",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "9b49a719cdc0578805da831901a0d53384bc9ff17a6709de7181128749b7a8ac",
+      "preset_sha256": "582ffdc698c36e2c84e0d7101d361cf8bba848663fde48bdb682214742a599d2"
+    },
+    "artifact_sha256": "aed8de970b183024a13040be18dbdb3f1a9cf0f86c50ee0224a78a08c3721834"
+  }
+}

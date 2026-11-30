@@ -1,0 +1,4 @@
+from strategies.super_indicator_score_cross_flip.strategy import SuperIndicatorScoreCrossFlip
+from strategies.super_indicator_score_cross_flip.strategy import SuperIndicatorScoreCrossFlipConfig
+
+__all__ = ["SuperIndicatorScoreCrossFlip", "SuperIndicatorScoreCrossFlipConfig"]

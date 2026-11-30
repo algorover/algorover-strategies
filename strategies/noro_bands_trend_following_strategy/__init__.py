@@ -1,0 +1,4 @@
+from strategies.noro_bands_trend_following_strategy.strategy import NoroBandsTrendFollowing
+from strategies.noro_bands_trend_following_strategy.strategy import NoroBandsTrendFollowingConfig
+
+__all__ = ["NoroBandsTrendFollowing", "NoroBandsTrendFollowingConfig"]

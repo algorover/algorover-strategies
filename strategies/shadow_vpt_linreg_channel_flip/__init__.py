@@ -1,0 +1,4 @@
+from strategies.shadow_vpt_linreg_channel_flip.strategy import ShadowVptLinregChannelFlip
+from strategies.shadow_vpt_linreg_channel_flip.strategy import ShadowVptLinregChannelFlipConfig
+
+__all__ = ["ShadowVptLinregChannelFlip", "ShadowVptLinregChannelFlipConfig"]

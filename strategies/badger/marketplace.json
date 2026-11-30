@@ -1,0 +1,535 @@
+{
+  "manifest_version": 2,
+  "slug": "badger",
+  "version": "1.0.10",
+  "runtime_contract": "v3_managed_sizing",
+  "name": "Badger ETH Breakout",
+  "summary": "Long-only lookback range breakout on ETH with volume conviction and trend gates.",
+  "description": "Enters long when price breaks the prior lookback range with rising volume (replacing Senpi's open-interest gate) and shorter-timeframe plus daily trend alignment (replacing smart-money agreement). Exits use Badger's wide DSL-style trailing ladder with a percentage catastrophic stop and no time-based cuts.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "breakout",
+    "directionality": "long_only",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "ETH"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-hour"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_only",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 150000,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261030-011718-549780",
+    "artifact_sha256": "802139ca22243f1372a4336b284f4440ed0a3fe2e17fe0892ce93794185e5a89",
+    "evidence": {
+      "benchmark_start": "2025-10-29T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 81,
+      "return_pct": 12.629444349190118,
+      "annualized_return_pct": 12.638344355573071,
+      "max_drawdown_pct": 34.04994051018016,
+      "sharpe": 0.41163019328465655,
+      "sortino": 0.9976373289196855,
+      "profit_factor": 1.2057245868065714,
+      "median_holding_minutes": 1380.0,
+      "p90_holding_minutes": 4020.0,
+      "trades_per_30d": 27.0,
+      "max_inactive_days": 11.583333333333334,
+      "max_consecutive_losses": 11,
+      "loss_trade_ratio": 0.5679012345679012,
+      "worst_trade_pct": 6.274,
+      "tail_loss_p95_pct": 3.646,
+      "long_trade_ratio": 0.6172839506172839,
+      "short_trade_ratio": 0.38271604938271603,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "3671547c138a11410d3dbc59a744b747f9a2f0856bca08d29fd6355b8cdd8b37",
+      "preset_sha256": "8b135aa36b53684f91741d6f2a9f0d98272ef2e19a5a40f4c92f6679a8806a60"
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "account_currency"
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction"
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "unit": "fraction"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier"
+    },
+    {
+      "name": "signal_bar_spec",
+      "path": "strategy.signal_bar_spec",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "trend_bar_spec",
+      "path": "strategy.trend_bar_spec",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "daily_bar_spec",
+      "path": "strategy.daily_bar_spec",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "breakout_lookback_hours",
+      "path": "strategy.breakout_lookback_hours",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "trend_lookback",
+      "path": "strategy.trend_lookback",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "min_score",
+      "path": "strategy.min_score",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "volume_rising_min_pct",
+      "path": "strategy.volume_rising_min_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "volume_strong_pct",
+      "path": "strategy.volume_strong_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "strong_structure",
+      "path": "strategy.strong_structure",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "margin_pct",
+      "path": "strategy.margin_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "max_leverage",
+      "path": "strategy.max_leverage",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "stop_loss_roe_pct",
+      "path": "strategy.stop_loss_roe_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "recent_signal_ttl_hours",
+      "path": "strategy.recent_signal_ttl_hours",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "cooldown_hours",
+      "path": "strategy.cooldown_hours",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "max_entries_per_day",
+      "path": "strategy.max_entries_per_day",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "allow_short",
+      "path": "strategy.allow_short",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every exposure-increasing entry",
+      "basis": "current equity, gross position exposure, and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "shared managed sizing plus Runtime hard gate"
+    },
+    {
+      "id": "strategy_exit",
+      "kind": "risk_exit",
+      "trigger": "strategy signal or stop",
+      "basis": "completed bars and position state",
+      "check_frequency": "every signal bar",
+      "action": "reduce-only close"
+    },
+    {
+      "id": "shutdown_cleanup",
+      "kind": "shutdown",
+      "trigger": "strategy stop or reset",
+      "basis": "open orders and current position",
+      "check_frequency": "on shutdown",
+      "action": "cancel opening orders and reduce-only close"
+    }
+  ],
+  "strategy_details": {
+    "mechanism": "Badger breakout with managed capital-fraction sizing.",
+    "entry_exit": "Breakout entries with trend and volume filters; trailing and stop exits remain strategy-defined.",
+    "position_management": "Exposure-increasing entries use current-equity managed sizing; exits are reduce-only.",
+    "suitable_markets": "Liquid ETH linear perpetual bars.",
+    "primary_risks": "Breakout failure, leverage and close-only exit latency.",
+    "tunable_directions": "Breakout windows, score thresholds, order fraction and leverage caps."
+  },
+  "keywords": [
+    "breakout",
+    "volume",
+    "managed sizing"
+  ],
+  "capabilities": [
+    "long_only",
+    "managed_sizing",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Single-instrument benchmark; no intrabar stop guarantee."
+  ],
+  "market_requirements": {
+    "family": "pair",
+    "base": "ETH",
+    "quote": "USDT",
+    "instrument_kind": "perpetual",
+    "settlement": "USDT",
+    "contract_form": "linear",
+    "data": {
+      "type": "bars",
+      "interval": "1h",
+      "price_type": "last"
+    }
+  },
+  "distribution": "all",
+  "translations": {
+    "ko": {
+      "name": "Badger ETH 돌파",
+      "summary": "거래량 확인과 추세 필터를 적용한 ETH 구간 돌파 롱 전용 전략이다.",
+      "description": "Senpi의 Badger OI 다이버전스 돌파 예측 전략을 ETH 무기한 선물 거래용으로 구성한 NautilusTrader 네이티브 이식판이다. 가격이 이전 조회 구간을 돌파하고 거래량이 증가하며(Senpi의 미결제약정 필터를 대체), 더 짧은 주기와 일봉 추세가 일치하면(스마트머니 합의 조건을 대체) 롱에 진입한다. 청산에는 Badger의 넓은 DSL 방식 추적 단계를 사용하며, 백분율 비상 손절을 적용하고 시간 기준 청산은 하지 않는다."
+    },
+    "zh-CN": {
+      "name": "Badger ETH 突破",
+      "summary": "ETH 区间突破仅做多策略，结合成交量确认与趋势过滤。",
+      "description": "Senpi 的 Badger OI 背离突破预判策略的 NautilusTrader 原生移植版，配置为交易 ETH 永续合约。价格突破此前回看区间、成交量上升（替代 Senpi 的未平仓量门槛），且较短周期与日线趋势一致（替代聪明钱一致性条件）时做多。退出采用 Badger 的宽幅 DSL 式阶梯追踪机制，设置百分比灾难性止损，不按持仓时间强制退出。"
+    },
+    "zh-TW": {
+      "name": "Badger ETH 突破",
+      "summary": "ETH 區間突破僅做多策略，結合成交量確認與趨勢過濾。",
+      "description": "Senpi 的 Badger OI 背離突破預判策略的 NautilusTrader 原生移植版，設定為交易 ETH 永續合約。價格突破此前回看區間、成交量上升（替代 Senpi 的未平倉量門檻），且較短週期與日線趨勢一致（替代聰明錢一致性條件）時做多。出場採用 Badger 的寬幅 DSL 式階梯追蹤機制，設置百分比災難性停損，不按持倉時間強制出場。"
+    }
+  },
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX",
+      "DIGIFINEX"
+    ]
+  },
+  "backtest": {
+    "start": "2025-10-29T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 12.629444349190118,
+    "max_drawdown_pct": 34.04994051018016,
+    "sharpe": 0.41163019328465655
+  },
+  "risk_profile": "aggressive",
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.0.7",
+    "strategy_source_sha256": "3671547c138a11410d3dbc59a744b747f9a2f0856bca08d29fd6355b8cdd8b37",
+    "preset_sha256": "8b135aa36b53684f91741d6f2a9f0d98272ef2e19a5a40f4c92f6679a8806a60",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Managed sizing uses current equity, gross exposure, reserved opening orders, rounding, and minimum-order validation.",
+        "implementation": "strategy.py capital_fraction_decision; algorover_backtest_core.v3_snapshot"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Signal exits and shutdown cleanup remain reduce-only at the position boundary.",
+        "implementation": "strategy.py signal and shutdown exits"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Runtime owns execution failure classification, retry safety, and opening hard-gate enforcement.",
+        "implementation": "strategy-agent exception_protection actor"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Managed fields and strategy parameters match configs/default.json and marketplace.json.",
+        "implementation": "marketplace.json; configs/default.json"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "v3_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.0.7",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Managed sizing uses current equity, gross exposure, reserved opening orders, rounding, and minimum-order validation.",
+        "implementation": "strategy.py capital_fraction_decision; algorover_backtest_core.v3_snapshot"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Signal exits and shutdown cleanup remain reduce-only at the position boundary.",
+        "implementation": "strategy.py signal and shutdown exits"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Runtime owns execution failure classification, retry safety, and opening hard-gate enforcement.",
+        "implementation": "strategy-agent exception_protection actor"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Managed fields and strategy parameters match configs/default.json and marketplace.json.",
+        "implementation": "marketplace.json; configs/default.json"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "0e25f759ef67f4c2c2e21fd16d325f86bd6af45ec8439e0bb1bc972203afef4b",
+    "samples": 12452,
+    "events": {
+      "Bar": 11317,
+      "OrderInitialized": 162,
+      "command_reserved": 162,
+      "OrderSubmitted": 162,
+      "command_completed": 162,
+      "OrderFilled": 162,
+      "AccountState": 162,
+      "PositionOpened": 81,
+      "PositionClosed": 81,
+      "run_completed": 1
+    },
+    "opening_fills": 81,
+    "leverage": 5.0,
+    "minimum_current_equity": 77868.29483955,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 116526.96720000001,
+        "sample": {
+          "timestamp_ns": 1790024400000000000,
+          "event": "Bar",
+          "current_equity": 116471.8699335,
+          "leverage": 5.0,
+          "gross_exposure": 116526.96720000001,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 116526.96720000001,
+          "equivalent_leverage": 1.000473052132944,
+          "total_exposure_fraction": 0.2000946104265888
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 114740.75619999999,
+        "sample": {
+          "timestamp_ns": 1790910000000000000,
+          "event": "command_reserved",
+          "current_equity": 114742.83217494,
+          "leverage": 5.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 114740.75619999999,
+          "total_exposure": 114740.75619999999,
+          "equivalent_leverage": 0.9999819075849823,
+          "total_exposure_fraction": 0.19999638151699645
+        }
+      },
+      "max_total_exposure": {
+        "value": 116526.96720000001,
+        "sample": {
+          "timestamp_ns": 1790024400000000000,
+          "event": "Bar",
+          "current_equity": 116471.8699335,
+          "leverage": 5.0,
+          "gross_exposure": 116526.96720000001,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 116526.96720000001,
+          "equivalent_leverage": 1.000473052132944,
+          "total_exposure_fraction": 0.2000946104265888
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 1.0836305204462955,
+        "sample": {
+          "timestamp_ns": 1770667200000000000,
+          "event": "Bar",
+          "current_equity": 106973.27760043001,
+          "leverage": 5.0,
+          "gross_exposure": 115919.50848,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 115919.50848,
+          "equivalent_leverage": 1.0836305204462955,
+          "total_exposure_fraction": 0.2167261040892591
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.2167261040892591,
+        "sample": {
+          "timestamp_ns": 1770667200000000000,
+          "event": "Bar",
+          "current_equity": 106973.27760043001,
+          "leverage": 5.0,
+          "gross_exposure": 115919.50848,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 115919.50848,
+          "equivalent_leverage": 1.0836305204462955,
+          "total_exposure_fraction": 0.2167261040892591
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261030-011718-549780",
+    "period": {
+      "start": "2025-10-29T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "3671547c138a11410d3dbc59a744b747f9a2f0856bca08d29fd6355b8cdd8b37",
+      "preset_sha256": "8b135aa36b53684f91741d6f2a9f0d98272ef2e19a5a40f4c92f6679a8806a60"
+    },
+    "artifact_sha256": "802139ca22243f1372a4336b284f4440ed0a3fe2e17fe0892ce93794185e5a89"
+  }
+}

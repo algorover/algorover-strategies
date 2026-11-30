@@ -1,0 +1,4 @@
+from strategies.bb_upper_fade_pct_bracket_long.strategy import BbUpperFadePctBracketLong
+from strategies.bb_upper_fade_pct_bracket_long.strategy import BbUpperFadePctBracketLongConfig
+
+__all__ = ["BbUpperFadePctBracketLong", "BbUpperFadePctBracketLongConfig"]

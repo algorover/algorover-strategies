@@ -1,0 +1,2 @@
+from strategies.aroon_williams_ma_adx_vote_long.strategy import AroonWilliamsMaAdxVoteLong
+from strategies.aroon_williams_ma_adx_vote_long.strategy import AroonWilliamsMaAdxVoteLongConfig

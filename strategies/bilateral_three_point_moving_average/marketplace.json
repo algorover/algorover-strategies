@@ -1,0 +1,406 @@
+{
+  "manifest_version": 2,
+  "slug": "bilateral-three-point-moving-average",
+  "version": "2.2.6",
+  "name": "Bilateral Three Point Moving Average Strategy",
+  "summary": "A two-sided finite-volume trend strategy using daily price and volume bars.",
+  "description": "A faithful code migration of FMZ 440552. It accumulates normalized directional volume and maintains a long or short stance when the FVE result rises or falls against both prior values. The legacy single-contract entry maps to the configured notional at the benchmark-window reference price; reversals close reduce-only before deferred re-entry.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "mixed"
+  },
+  "markets": {
+    "assets": [
+      "SOL"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-day"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 10.0,
+    "required_leverage": 10.0,
+    "maximum_supported_leverage": 10.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-225510-437325",
+    "artifact_sha256": "5c11a6c921861d1e9c1aac57efb93bc43d23c76bdf18f581cbc68397e4129e97",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 12,
+      "return_pct": 0.00997667894999904,
+      "annualized_return_pct": 0.04049403443280308,
+      "max_drawdown_pct": 0.006036619024352152,
+      "sharpe": 2.475525265489343,
+      "sortino": 6.648499142547259,
+      "profit_factor": 2.806379634003909,
+      "median_holding_minutes": 4320.0,
+      "p90_holding_minutes": 7200.0,
+      "trades_per_30d": 4.0,
+      "max_inactive_days": 43.0,
+      "max_consecutive_losses": 2,
+      "loss_trade_ratio": 0.4166666666666667,
+      "worst_trade_pct": 1.9689999999999999,
+      "tail_loss_p95_pct": 1.9689999999999999,
+      "long_trade_ratio": 0.5,
+      "short_trade_ratio": 0.5,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "febfcd051e6166e8e290926bc1ded3770295dcfa8df56fa05793c8c916d318e3",
+      "preset_sha256": "5b75829c265e80220570f23742e4ab84c2ad0ffd82f3e41453323cd01991c192"
+    }
+  },
+  "distribution": "all",
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 0.00997667894999904,
+    "max_drawdown_pct": 0.006036619024352152,
+    "sharpe": 2.475525265489343
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX"
+    ]
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "unit": "instrument_id"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "unit": "bar_type"
+    },
+    {
+      "name": "signal_bar_spec",
+      "path": "strategy.signal_bar_spec",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "unit": "bar_spec"
+    },
+    {
+      "name": "period",
+      "path": "strategy.period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "factor",
+      "path": "strategy.factor",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "reverse",
+      "path": "strategy.reverse",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "unit": "enabled"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "days",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "account_currency",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      },
+      "description": "Current-equity managed fraction calibrated to one SOL at the benchmark-window reference price."
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Finite one-position envelope: 10x managed capital times 0.00008715, matching $87.15 one-SOL reference notional."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Maximum notional exposure divided by current equity."
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "v3_exposure_cap",
+      "kind": "position_control",
+      "trigger": "Before every opening order",
+      "basis": "current_equity_filled_and_reserved_exposure",
+      "check_frequency": "on_order",
+      "action": "reject_opening_order",
+      "loss_exit": false
+    },
+    {
+      "id": "stance_reversal",
+      "kind": "signal_exit",
+      "trigger": "Persistent FVE stance changes direction",
+      "basis": "normalized_directional_volume_recursive_extremes",
+      "check_frequency": "on_bar",
+      "action": "close_reduce_only_then_open_after_flat",
+      "loss_exit": false
+    }
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "2.2.4",
+    "strategy_source_sha256": "febfcd051e6166e8e290926bc1ded3770295dcfa8df56fa05793c8c916d318e3",
+    "preset_sha256": "5b75829c265e80220570f23742e4ab84c2ad0ffd82f3e41453323cd01991c192",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Legacy 1-SOL default maps to $87.15 notional at the reference price and the managed cap checks current equity plus explicit filled/reserved exposure.",
+        "implementation": "strategy.py _qty; tests/test_strategy.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Opposing persistent stance closes reduce-only, then waits for flat before the next single-size entry.",
+        "implementation": "strategy.py _submit_target and _process_bar; tests cover reversal topology"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Shared Runtime exposure hard gate protects current-equity, position, reserved-order, and bypass paths.",
+        "implementation": "shared Runtime exposure guard"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Managed reference notional, finite envelope, public maximum-equivalent-leverage parameter, topology, and tests agree.",
+        "implementation": "strategy.py; configs/default.json; marketplace.json; tests/test_strategy.py"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "translations": {
+    "zh-CN": {
+      "name": "双边三点均线策略",
+      "summary": "基于日线价格与成交量 K 线的双向有限成交量趋势策略。",
+      "description": "累积归一化方向成交量；当 FVE 结果相对前两个值均上升或下降时，维持多头或空头方向。"
+    },
+    "zh-TW": {
+      "name": "雙邊三點均線策略",
+      "summary": "基於日線價格與成交量 K 線的雙向有限成交量趨勢策略。",
+      "description": "累積歸一化方向成交量；當 FVE 結果相對前兩個值均上升或下降時，維持多頭或空頭方向。"
+    },
+    "ko": {
+      "name": "양방향 3점 이동평균 전략",
+      "summary": "일봉 가격과 거래량을 사용하는 양방향 유한 거래량 추세 전략.",
+      "description": "정규화된 방향성 거래량을 누적하고 FVE 결과가 이전 두 값 모두보다 상승하거나 하락하면 롱 또는 숏 방향을 유지한다."
+    }
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "cca5e94ed90ea2ceaf82677ba86c75f9c0d11091cfe20b4aef4677648aeb55aa",
+    "samples": 259,
+    "events": {
+      "Bar": 90,
+      "OrderInitialized": 24,
+      "command_reserved": 24,
+      "OrderSubmitted": 24,
+      "command_completed": 24,
+      "OrderFilled": 24,
+      "AccountState": 24,
+      "PositionOpened": 12,
+      "PositionClosed": 12,
+      "run_completed": 1
+    },
+    "opening_fills": 12,
+    "leverage": 10.0,
+    "minimum_current_equity": 99996.96116369999,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 91.5376,
+        "sample": {
+          "timestamp_ns": 1790035200000000000,
+          "event": "Bar",
+          "current_equity": 99996.96116369999,
+          "leverage": 10.0,
+          "gross_exposure": 91.5376,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 91.5376,
+          "equivalent_leverage": 0.0009154038176235016,
+          "total_exposure_fraction": 9.154038176235016e-05
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 87.1335,
+        "sample": {
+          "timestamp_ns": 1789430400000000000,
+          "event": "command_reserved",
+          "current_equity": 100002.60880725,
+          "leverage": 10.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 87.1335,
+          "total_exposure": 87.1335,
+          "equivalent_leverage": 0.0008713122691423525,
+          "total_exposure_fraction": 8.713122691423525e-05
+        }
+      },
+      "max_total_exposure": {
+        "value": 91.5376,
+        "sample": {
+          "timestamp_ns": 1790035200000000000,
+          "event": "Bar",
+          "current_equity": 99996.96116369999,
+          "leverage": 10.0,
+          "gross_exposure": 91.5376,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 91.5376,
+          "equivalent_leverage": 0.0009154038176235016,
+          "total_exposure_fraction": 9.154038176235016e-05
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.0009154038176235016,
+        "sample": {
+          "timestamp_ns": 1790035200000000000,
+          "event": "Bar",
+          "current_equity": 99996.96116369999,
+          "leverage": 10.0,
+          "gross_exposure": 91.5376,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 91.5376,
+          "equivalent_leverage": 0.0009154038176235016,
+          "total_exposure_fraction": 9.154038176235016e-05
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 9.154038176235016e-05,
+        "sample": {
+          "timestamp_ns": 1790035200000000000,
+          "event": "Bar",
+          "current_equity": 99996.96116369999,
+          "leverage": 10.0,
+          "gross_exposure": 91.5376,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 91.5376,
+          "equivalent_leverage": 0.0009154038176235016,
+          "total_exposure_fraction": 9.154038176235016e-05
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-225510-437325",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "febfcd051e6166e8e290926bc1ded3770295dcfa8df56fa05793c8c916d318e3",
+      "preset_sha256": "5b75829c265e80220570f23742e4ab84c2ad0ffd82f3e41453323cd01991c192"
+    },
+    "artifact_sha256": "5c11a6c921861d1e9c1aac57efb93bc43d23c76bdf18f581cbc68397e4129e97"
+  }
+}

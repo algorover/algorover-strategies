@@ -1,0 +1,4 @@
+from strategies.variance_ma_volatility_long.strategy import VarianceMaVolatilityLong
+from strategies.variance_ma_volatility_long.strategy import VarianceMaVolatilityLongConfig
+
+__all__ = ["VarianceMaVolatilityLong", "VarianceMaVolatilityLongConfig"]

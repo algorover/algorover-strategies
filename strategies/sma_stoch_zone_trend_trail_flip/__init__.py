@@ -1,0 +1,4 @@
+from strategies.sma_stoch_zone_trend_trail_flip.strategy import SmaStochZoneTrendTrailFlip
+from strategies.sma_stoch_zone_trend_trail_flip.strategy import SmaStochZoneTrendTrailFlipConfig
+
+__all__ = ["SmaStochZoneTrendTrailFlip", "SmaStochZoneTrendTrailFlipConfig"]

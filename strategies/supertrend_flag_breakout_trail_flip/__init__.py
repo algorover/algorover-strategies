@@ -1,0 +1,4 @@
+from strategies.supertrend_flag_breakout_trail_flip.strategy import SupertrendFlagBreakoutTrailFlip
+from strategies.supertrend_flag_breakout_trail_flip.strategy import SupertrendFlagBreakoutTrailFlipConfig
+
+__all__ = ["SupertrendFlagBreakoutTrailFlip", "SupertrendFlagBreakoutTrailFlipConfig"]

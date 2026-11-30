@@ -1,0 +1,4 @@
+from strategies.noros_price_channel_strategy_v11.strategy import NorosPriceChannelStrategyV11
+from strategies.noros_price_channel_strategy_v11.strategy import NorosPriceChannelStrategyV11Config
+
+__all__ = ["NorosPriceChannelStrategyV11", "NorosPriceChannelStrategyV11Config"]

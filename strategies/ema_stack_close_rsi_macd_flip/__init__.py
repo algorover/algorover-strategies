@@ -1,0 +1,4 @@
+from strategies.ema_stack_close_rsi_macd_flip.strategy import EmaStackCloseRsiMacdFlip
+from strategies.ema_stack_close_rsi_macd_flip.strategy import EmaStackCloseRsiMacdFlipConfig
+
+__all__ = ["EmaStackCloseRsiMacdFlip", "EmaStackCloseRsiMacdFlipConfig"]

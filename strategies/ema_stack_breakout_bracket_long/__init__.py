@@ -1,0 +1,4 @@
+from strategies.ema_stack_breakout_bracket_long.strategy import EmaStackBreakoutBracketLong
+from strategies.ema_stack_breakout_bracket_long.strategy import EmaStackBreakoutBracketLongConfig
+
+__all__ = ["EmaStackBreakoutBracketLong", "EmaStackBreakoutBracketLongConfig"]

@@ -1,0 +1,4 @@
+from strategies.bearish_engulfing_bracket_short.strategy import BearishEngulfingBracketShort
+from strategies.bearish_engulfing_bracket_short.strategy import BearishEngulfingBracketShortConfig
+
+__all__ = ["BearishEngulfingBracketShort", "BearishEngulfingBracketShortConfig"]

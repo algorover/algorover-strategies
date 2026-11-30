@@ -1,0 +1,4 @@
+from strategies.triple_ema8_50_golden_cross_long.strategy import TripleEma850GoldenCrossLong
+from strategies.triple_ema8_50_golden_cross_long.strategy import TripleEma850GoldenCrossLongConfig
+
+__all__ = ["TripleEma850GoldenCrossLong", "TripleEma850GoldenCrossLongConfig"]

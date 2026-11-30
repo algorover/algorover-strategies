@@ -1,0 +1,5 @@
+from strategies.dual_moving_average_bollinger_bands_trend_following.strategy import DualMovingAverageBollingerBandsStrategy
+from strategies.dual_moving_average_bollinger_bands_trend_following.strategy import DualMovingAverageBollingerBandsStrategyConfig
+
+
+__all__ = ["DualMovingAverageBollingerBandsStrategy", "DualMovingAverageBollingerBandsStrategyConfig"]

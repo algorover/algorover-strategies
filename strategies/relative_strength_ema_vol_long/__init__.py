@@ -1,0 +1,4 @@
+from strategies.relative_strength_ema_vol_long.strategy import RelativeStrengthEmaVolLong
+from strategies.relative_strength_ema_vol_long.strategy import RelativeStrengthEmaVolLongConfig
+
+__all__ = ["RelativeStrengthEmaVolLong", "RelativeStrengthEmaVolLongConfig"]

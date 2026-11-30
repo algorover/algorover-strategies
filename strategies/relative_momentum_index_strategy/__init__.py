@@ -1,0 +1,5 @@
+from strategies.relative_momentum_index_strategy.strategy import RelativeMomentumIndexStrategy
+from strategies.relative_momentum_index_strategy.strategy import RelativeMomentumIndexStrategyConfig
+
+
+__all__ = ["RelativeMomentumIndexStrategy", "RelativeMomentumIndexStrategyConfig"]

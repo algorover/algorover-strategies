@@ -1,0 +1,4 @@
+from strategies.zscore_rsi_supertrend_switch.strategy import ZscoreRsiSupertrendSwitch
+from strategies.zscore_rsi_supertrend_switch.strategy import ZscoreRsiSupertrendSwitchConfig
+
+__all__ = ["ZscoreRsiSupertrendSwitch", "ZscoreRsiSupertrendSwitchConfig"]

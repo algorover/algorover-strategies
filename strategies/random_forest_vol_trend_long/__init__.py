@@ -1,0 +1,4 @@
+from strategies.random_forest_vol_trend_long.strategy import RandomForestVolTrendLong
+from strategies.random_forest_vol_trend_long.strategy import RandomForestVolTrendLongConfig
+
+__all__ = ["RandomForestVolTrendLong", "RandomForestVolTrendLongConfig"]

@@ -1,0 +1,4 @@
+from strategies.kernel_ma_ribbon_confirm_flip.strategy import KernelMaRibbonConfirmFlip
+from strategies.kernel_ma_ribbon_confirm_flip.strategy import KernelMaRibbonConfirmFlipConfig
+
+__all__ = ["KernelMaRibbonConfirmFlip", "KernelMaRibbonConfirmFlipConfig"]

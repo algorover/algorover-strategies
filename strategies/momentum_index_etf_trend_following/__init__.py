@@ -1,0 +1,4 @@
+from strategies.momentum_index_etf_trend_following.strategy import MomentumIndexEtfTrendFollowing
+from strategies.momentum_index_etf_trend_following.strategy import MomentumIndexEtfTrendFollowingConfig
+
+__all__ = ["MomentumIndexEtfTrendFollowing", "MomentumIndexEtfTrendFollowingConfig"]

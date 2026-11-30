@@ -1,0 +1,5 @@
+from strategies.dual_timeframe_trend_following.strategy import DualTimeframeTrendFollowing
+from strategies.dual_timeframe_trend_following.strategy import DualTimeframeTrendFollowingConfig
+
+
+__all__ = ["DualTimeframeTrendFollowing", "DualTimeframeTrendFollowingConfig"]

@@ -1,0 +1,4 @@
+from strategies.concise_dynamic_trend_strategy.strategy import ConciseDynamicTrendStrategy
+from strategies.concise_dynamic_trend_strategy.strategy import ConciseDynamicTrendStrategyConfig
+
+__all__ = ["ConciseDynamicTrendStrategy", "ConciseDynamicTrendStrategyConfig"]

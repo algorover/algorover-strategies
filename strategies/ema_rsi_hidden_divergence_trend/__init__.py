@@ -1,0 +1,4 @@
+from strategies.ema_rsi_hidden_divergence_trend.strategy import EmaRsiHiddenDivergenceTrend
+from strategies.ema_rsi_hidden_divergence_trend.strategy import EmaRsiHiddenDivergenceTrendConfig
+
+__all__ = ["EmaRsiHiddenDivergenceTrend", "EmaRsiHiddenDivergenceTrendConfig"]

@@ -1,0 +1,338 @@
+from __future__ import annotations
+
+from collections import deque
+from datetime import timedelta
+
+from algorover_backtest_core.exposure_gate import account_exposure_snapshot
+from algorover_backtest_core.managed_config import ManagedStrategyConfig
+from algorover_backtest_core.order_sizing import (
+    OrderSizingError, capital_fraction_decision, round_order_quantity, validate_order_minimums,
+)
+from algorover_backtest_core.runtime_events import emit_order_sizing_approved, emit_order_sizing_rejection
+from nautilus_trader.config import PositiveFloat, PositiveInt
+from nautilus_trader.indicators import MovingAverageType, RelativeStrengthIndex
+from nautilus_trader.model.data import Bar, BarType
+from nautilus_trader.model.enums import OrderSide
+from nautilus_trader.model.identifiers import InstrumentId
+from nautilus_trader.model.instruments import Instrument
+from nautilus_trader.trading.strategy import Strategy
+
+
+STRATEGY_SLUG = "macd-rsi-momentum-bracket-flip"
+
+
+def ema_next(prev: float | None, value: float, period: int) -> float:
+    if prev is None:
+        return value
+    alpha = 2.0 / (period + 1.0)
+    return alpha * value + (1.0 - alpha) * prev
+
+
+class MacdRsiMomentumBracketFlipConfig(ManagedStrategyConfig, frozen=True, kw_only=True):
+    instrument_id: InstrumentId
+    bar_type: BarType
+    rsi_period: PositiveInt = 14
+    rsi_oversold: PositiveFloat = 20.0
+    rsi_overbought: PositiveFloat = 80.0
+    macd_fast: PositiveInt = 12
+    macd_slow: PositiveInt = 26
+    macd_signal: PositiveInt = 9
+    trigger_threshold: PositiveFloat = 2.0
+    stop_loss_pct: PositiveFloat = 10.0
+    take_profit_pct: PositiveFloat = 50.0
+    warmup_days: PositiveInt = 60
+    initial_capital: PositiveFloat = 100000.0
+    leverage: PositiveFloat = 1.0
+    order_fraction: PositiveFloat = 0.30
+    max_equivalent_leverage: PositiveFloat = 10.0
+    max_total_exposure_fraction: PositiveFloat = 0.37
+
+
+class MacdRsiMomentumBracketFlip(Strategy):
+    """MACD histogram delta plus weighted RSI delta momentum bracket flip.
+
+    FMZ index 5290 (Short-term-Trading-Strategy-Integrating-MACD-and-RSI.md).
+    ``buySignal = (hist - hist[1]) + (avgRSI - avgRSI[1])`` with Pine weighted
+    avgRSI; long when ``buySignal > trigger`` (2), short when below ``-trigger``.
+    Percent brackets at 10% stop / 50% take-profit; opposite entry closes prior
+    side. Source ``period: 1d`` maps to ``1-DAY-LAST-EXTERNAL``.
+
+    Strategy Refactor V3: opening orders go only through the shared managed
+    capital-fraction decision with the Runtime exposure snapshot (replacing the
+    account-balance ``notional_fraction``). An opposite signal closes reduce-only first
+    and opens only in ``on_position_closed`` once flat with nothing pending; brackets
+    are set only for a submitted entry. After a restart without bracket state they are
+    rebuilt from the actual average entry; a net position without a strategy position
+    record is closed. Bracket exits latch until flat with nothing pending.
+    """
+
+    def __init__(self, config: MacdRsiMomentumBracketFlipConfig) -> None:
+        super().__init__(config)
+        if not 0.1 <= config.stop_loss_pct < 100.0:
+            raise ValueError("stop_loss_pct must be at least 0.1 and below 100")
+        if config.take_profit_pct >= 100.0:
+            raise ValueError("take_profit_pct must be below 100")
+        if config.order_fraction > config.max_total_exposure_fraction:
+            raise ValueError("order_fraction exceeds exposure envelope")
+        if config.max_total_exposure_fraction > 1.0:
+            raise ValueError("max_total_exposure_fraction must be <= 1")
+        self.instrument: Instrument | None = None
+        self.signal_bar_type = config.bar_type
+        self.rsi = RelativeStrengthIndex(int(config.rsi_period), ma_type=MovingAverageType.WILDER)
+        self._rsi_history: deque[float] = deque(maxlen=4)
+        self._prev_avg_rsi: float | None = None
+        self._prev_hist: float | None = None
+        self._fast_ema: float | None = None
+        self._slow_ema: float | None = None
+        self._signal_ema: float | None = None
+        self._stop_price = 0.0
+        self._take_profit_price = 0.0
+        self._exit_pending = False
+        self._deferred_entry: tuple[OrderSide, float] | None = None
+
+    def on_start(self) -> None:
+        self.instrument = self.cache.instrument(self.config.instrument_id)
+        if self.instrument is None:
+            self.log.error(f"Instrument unavailable: {self.config.instrument_id}")
+            self.stop()
+            return
+        self.request_bars(
+            self.signal_bar_type,
+            start=self.clock.utc_now() - timedelta(days=self.config.warmup_days),
+        )
+        self.subscribe_bars(self.signal_bar_type)
+
+    def on_historical_data(self, data) -> None:
+        if isinstance(data, Bar) and data.bar_type == self.signal_bar_type:
+            self._advance(data, trade=False)
+
+    def on_bar(self, bar: Bar) -> None:
+        if bar.bar_type != self.signal_bar_type or self.instrument is None:
+            return
+        # A deferred flip entry belongs to the bar that produced it only.
+        self._deferred_entry = None
+        trade_id = self.config.instrument_id
+        is_long = self.portfolio.is_net_long(trade_id)
+        is_short = self.portfolio.is_net_short(trade_id)
+        in_position = is_long or is_short
+        risk_hit = in_position and self._risk_exit_hit(
+            bar.high.as_double(), bar.low.as_double(), is_long=is_long,
+        )
+        if risk_hit:
+            self._clear_brackets()
+        signals = self._advance(bar, trade=True)
+        if self._exit_pending or risk_hit:
+            if self._latch_exit(in_position):
+                return
+            is_long = is_short = False
+        if signals is None or self._has_pending():
+            return
+        long_sig, short_sig = signals
+        close = bar.close.as_double()
+        if long_sig and not is_long:
+            if is_short:
+                self._flip(OrderSide.BUY, close)
+            else:
+                self._open(OrderSide.BUY, close)
+        elif short_sig and not is_short:
+            if is_long:
+                self._flip(OrderSide.SELL, close)
+            else:
+                self._open(OrderSide.SELL, close)
+
+    def _risk_exit_hit(self, high: float, low: float, *, is_long: bool) -> bool:
+        positions = self.cache.positions_open(
+            instrument_id=self.config.instrument_id, strategy_id=self.id,
+        )
+        if not positions:
+            # Net position without a strategy position record: exit rather than hold unprotected.
+            return True
+        if self._stop_price <= 0.0 or self._take_profit_price <= 0.0:
+            # Restart without bracket state: rebuild the percent brackets from the actual entry.
+            entry = float(positions[0].avg_px_open)
+            if entry <= 0.0:
+                return True
+            self._set_brackets(long=is_long, entry=entry)
+        return self._bracket_hit(long=is_long, high=high, low=low)
+
+    def _set_brackets(self, *, long: bool, entry: float) -> None:
+        sl = float(self.config.stop_loss_pct) / 100.0
+        tp = float(self.config.take_profit_pct) / 100.0
+        if long:
+            self._stop_price = entry * (1.0 - sl)
+            self._take_profit_price = entry * (1.0 + tp)
+        else:
+            self._stop_price = entry * (1.0 + sl)
+            self._take_profit_price = entry * (1.0 - tp)
+
+    def _open(self, side: OrderSide, close: float) -> None:
+        if self._enter(side, close):
+            self._set_brackets(long=side == OrderSide.BUY, entry=close)
+
+    def _flip(self, side: OrderSide, price: float) -> None:
+        """Close the opposite position first; open only once actually flat."""
+        self._deferred_entry = (side, price)
+        self.close_all_positions(self.config.instrument_id, reduce_only=True)
+
+    def on_position_closed(self, event) -> None:
+        if event.instrument_id != self.config.instrument_id:
+            return
+        self._clear_brackets()
+        if self._deferred_entry is None:
+            return
+        side, price = self._deferred_entry
+        self._deferred_entry = None
+        if self._exit_pending or not self._is_flat() or self._has_pending():
+            return
+        self._open(side, price)
+
+    def _weighted_avg_rsi(self) -> float | None:
+        if len(self._rsi_history) < 4:
+            return None
+        v0, v1, v2, v3 = (
+            self._rsi_history[-1],
+            self._rsi_history[-1],
+            self._rsi_history[-2],
+            self._rsi_history[-3],
+        )
+        return (4.0 * v0 + 3.0 * v1 + 2.0 * v2 + v3) / 10.0
+
+    def _advance(self, bar: Bar, *, trade: bool) -> tuple[bool, bool] | None:
+        close = bar.close.as_double()
+        self.rsi.update_raw(close)
+        self._fast_ema = ema_next(self._fast_ema, close, int(self.config.macd_fast))
+        self._slow_ema = ema_next(self._slow_ema, close, int(self.config.macd_slow))
+        if self._fast_ema is None or self._slow_ema is None or not self.rsi.initialized:
+            return None
+        macd_line = self._fast_ema - self._slow_ema
+        self._signal_ema = ema_next(self._signal_ema, macd_line, int(self.config.macd_signal))
+        if self._signal_ema is None:
+            return None
+        hist = macd_line - self._signal_ema
+        rsi_val = self.rsi.value * 100.0
+        self._rsi_history.append(rsi_val)
+        avg_rsi = self._weighted_avg_rsi()
+        prev_avg = self._prev_avg_rsi
+        prev_hist = self._prev_hist
+        self._prev_avg_rsi = avg_rsi
+        self._prev_hist = hist
+        if avg_rsi is None or prev_avg is None or prev_hist is None:
+            return None
+        if not trade:
+            return None
+        buy_signal = (hist - prev_hist) + (avg_rsi - prev_avg)
+        threshold = float(self.config.trigger_threshold)
+        return buy_signal > threshold, buy_signal < -threshold
+
+    def _bracket_hit(self, *, long: bool, high: float, low: float) -> bool:
+        if self._stop_price <= 0.0 or self._take_profit_price <= 0.0:
+            return False
+        if long:
+            return low <= self._stop_price or high >= self._take_profit_price
+        return high >= self._stop_price or low <= self._take_profit_price
+
+    def _clear_brackets(self) -> None:
+        self._stop_price = 0.0
+        self._take_profit_price = 0.0
+
+    def _latch_exit(self, in_position: bool) -> bool:
+        """Cancel open orders and keep closing until actually flat with nothing pending.
+
+        Returns True while the exit is still in progress.
+        """
+        self._exit_pending = True
+        self._deferred_entry = None
+        self.cancel_all_orders(self.config.instrument_id)
+        if in_position:
+            self.close_all_positions(self.config.instrument_id, reduce_only=True)
+            return True
+        if self._has_pending():
+            return True
+        self._exit_pending = False
+        return False
+
+    def _is_flat(self) -> bool:
+        return not self.cache.positions_open(instrument_id=self.config.instrument_id)
+
+    def _has_pending(self) -> bool:
+        return bool(
+            self.cache.orders_open(instrument_id=self.config.instrument_id, strategy_id=self.id)
+            or self.cache.orders_inflight(instrument_id=self.config.instrument_id, strategy_id=self.id)
+        )
+
+    def _enter(self, side: OrderSide, price: float) -> bool:
+        quantity = self._qty(price)
+        if quantity is None:
+            return False
+        self.submit_order(
+            self.order_factory.market(
+                instrument_id=self.config.instrument_id,
+                order_side=side,
+                quantity=quantity,
+            ),
+        )
+        return True
+
+    def _qty(self, price: float):
+        """Use the Runtime snapshot; never assume flat equity or zero reservations."""
+        try:
+            snapshot = account_exposure_snapshot(
+                self.portfolio, self.cache, [self.config.instrument_id], fallback_price=price,
+            )
+            c = self.config
+            decision = capital_fraction_decision(
+                initial_capital=c.initial_capital, leverage=c.leverage,
+                order_fraction=c.order_fraction,
+                max_total_exposure_fraction=c.max_total_exposure_fraction,
+                max_equivalent_leverage=c.max_equivalent_leverage,
+                current_equity=snapshot.current_equity,
+                current_gross_exposure=snapshot.current_gross_exposure,
+                reserved_open_order_exposure=snapshot.reserved_open_order_exposure,
+                price=price, contract_multiplier=float(self.instrument.multiplier),
+            )
+            quantity = round_order_quantity(
+                raw_quantity=decision.raw_quantity,
+                rounder=lambda raw: self.instrument.make_qty(raw, round_down=True),
+            )
+            minimums = validate_order_minimums(
+                quantity=float(quantity), price=price,
+                contract_multiplier=float(self.instrument.multiplier),
+                min_quantity=(float(self.instrument.min_quantity)
+                              if self.instrument.min_quantity is not None else None),
+                min_notional=(float(self.instrument.min_notional)
+                              if self.instrument.min_notional is not None else None),
+            )
+        except OrderSizingError as error:
+            emit_order_sizing_rejection(
+                strategy_slug=STRATEGY_SLUG, instrument_id=str(self.config.instrument_id),
+                error=error,
+            )
+            return None
+        emit_order_sizing_approved(
+            strategy_slug=STRATEGY_SLUG, instrument_id=str(self.config.instrument_id),
+            context={"target_notional": decision.target_notional,
+                     "current_equity": snapshot.current_equity,
+                     "current_gross_exposure": snapshot.current_gross_exposure,
+                     "reserved_open_order_exposure": snapshot.reserved_open_order_exposure,
+                     "maximum_notional": decision.maximum_notional,
+                     "quantity": float(quantity), "actual_notional": minimums.actual_notional},
+        )
+        return quantity
+
+    def on_stop(self) -> None:
+        self._deferred_entry = None
+        self.cancel_all_orders(self.config.instrument_id)
+        self.close_all_positions(self.config.instrument_id, reduce_only=True)
+        self.unsubscribe_bars(self.signal_bar_type)
+
+    def on_reset(self) -> None:
+        self.rsi.reset()
+        self._rsi_history.clear()
+        self._prev_avg_rsi = None
+        self._prev_hist = None
+        self._fast_ema = None
+        self._slow_ema = None
+        self._signal_ema = None
+        self._clear_brackets()
+        self._exit_pending = False
+        self._deferred_entry = None

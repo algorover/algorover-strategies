@@ -1,0 +1,4 @@
+from strategies.delta_sma_yearly_threshold_long.strategy import DeltaSmaYearlyThresholdLong
+from strategies.delta_sma_yearly_threshold_long.strategy import DeltaSmaYearlyThresholdLongConfig
+
+__all__ = ["DeltaSmaYearlyThresholdLong", "DeltaSmaYearlyThresholdLongConfig"]

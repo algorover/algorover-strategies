@@ -1,0 +1,4 @@
+from strategies.ma_type_fast_slow_cross_long_close.strategy import MaTypeFastSlowCrossLongClose
+from strategies.ma_type_fast_slow_cross_long_close.strategy import MaTypeFastSlowCrossLongCloseConfig
+
+__all__ = ["MaTypeFastSlowCrossLongClose", "MaTypeFastSlowCrossLongCloseConfig"]

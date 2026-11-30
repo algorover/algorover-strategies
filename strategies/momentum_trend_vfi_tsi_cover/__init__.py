@@ -1,0 +1,4 @@
+from strategies.momentum_trend_vfi_tsi_cover.strategy import MomentumTrendVfiTsiCover
+from strategies.momentum_trend_vfi_tsi_cover.strategy import MomentumTrendVfiTsiCoverConfig
+
+__all__ = ["MomentumTrendVfiTsiCover", "MomentumTrendVfiTsiCoverConfig"]

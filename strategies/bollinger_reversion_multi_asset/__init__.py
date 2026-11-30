@@ -1,0 +1,3 @@
+from strategies.bollinger_reversion_multi_asset.strategy import BollingerReversionMultiAsset, BollingerReversionMultiAssetConfig
+
+__all__ = ["BollingerReversionMultiAsset", "BollingerReversionMultiAssetConfig"]

@@ -1,0 +1,4 @@
+from strategies.price_channel_body_breakout.strategy import PriceChannelBodyBreakout
+from strategies.price_channel_body_breakout.strategy import PriceChannelBodyBreakoutConfig
+
+__all__ = ["PriceChannelBodyBreakout", "PriceChannelBodyBreakoutConfig"]

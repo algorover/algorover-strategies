@@ -1,0 +1,304 @@
+{
+  "manifest_version": 2,
+  "slug": "return-skewness-v0",
+  "version": "0.2.0",
+  "name": "Return Skewness Regime",
+  "summary": "Uses the asymmetry of recent returns as a directional signal.",
+  "description": "Rolling return skewness is calculated from the central moment scaled by the rolling standard deviation cubed. The resulting score feeds the strategy's direction rule.",
+  "distribution": "none",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "regime",
+    "directionality": "long_short",
+    "universe": "mixed"
+  },
+  "markets": {
+    "assets": [
+      "AVAX"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-hour"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true,
+    "required_leverage": 1,
+    "default_leverage": 1,
+    "maximum_supported_leverage": 1
+  },
+  "capacity": {
+    "usd": 100000,
+    "method": "publisher_estimate",
+    "as_of": "2026-11-05"
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_ids",
+      "path": "strategy.instrument_ids",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "array"
+    },
+    {
+      "name": "bar_types",
+      "path": "strategy.bar_types",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "array"
+    },
+    {
+      "name": "family",
+      "path": "strategy.family",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string"
+    },
+    {
+      "name": "signal_parameters",
+      "path": "strategy.signal_parameters",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "object"
+    },
+    {
+      "name": "trend_sma",
+      "path": "strategy.trend_sma",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    },
+    {
+      "name": "execution_mode",
+      "path": "strategy.execution_mode",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_minutes",
+      "path": "strategy.bar_minutes",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    },
+    {
+      "name": "stop_atr",
+      "path": "strategy.stop_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    },
+    {
+      "name": "take_atr",
+      "path": "strategy.take_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    },
+    {
+      "name": "max_hold",
+      "path": "strategy.max_hold",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "trading_start_ns",
+      "path": "strategy.trading_start_ns",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    },
+    {
+      "name": "trading_end_ns",
+      "path": "strategy.trading_end_ns",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "sizing",
+      "kind": "position_control",
+      "trigger": "every opening",
+      "basis": "current equity, initial sleeve cap, positions and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "Approved shared capital_fraction_decision, exchange minimum/step checks, same-direction rejection lock."
+    },
+    {
+      "id": "exit",
+      "kind": "risk_exit",
+      "trigger": "ATR protective stop, target or time limit",
+      "basis": "actual position and completed-bar ATR",
+      "check_frequency": "native order events and completed bar",
+      "action": "Reduce-only protective and time exits; equity-session flatten where configured.",
+      "loss_exit": true
+    },
+    {
+      "id": "fault",
+      "kind": "exception_protection",
+      "trigger": "stale input, rejected protection or incomplete cross-sectional batch",
+      "basis": "cached orders, positions and event clock",
+      "check_frequency": "event and risk guard",
+      "action": "Latch fault, cancel orders and flatten dedicated strategy exposure."
+    }
+  ],
+  "strategy_details": {
+    "mechanism": "Rolling return skewness is calculated from the central moment scaled by the rolling standard deviation cubed. The resulting score feeds the strategy's direction rule.",
+    "entry_exit": "Entries use completed bars and the preset's direction rule. Protective orders and the holding limit govern exits.",
+    "position_management": "Entry size is bounded by the instrument allocation, account equity and the exposure already in open positions and orders.",
+    "suitable_markets": "Liquid USDT linear perpetuals with the market data and order types required by the preset.",
+    "primary_risks": "Selection on historical data can overstate performance. Slippage, liquidity, funding costs and execution delays can affect results.",
+    "tunable_directions": "Changes to signal selection, market selection or exit parameters require a new validation."
+  },
+  "keywords": [
+    "return_skewness",
+    "long_short",
+    "research"
+  ],
+  "limitations": [
+    "Same local Runtime as prior user-approved workflow: edgepilot_backtest_core and Nautilus1.228.1.",
+    "No Admin publication approval or live trading test.",
+    "Observed90day and long windows used for selection; not independent OOS.",
+    "Funding and stress costs are posthoc and do not affect native sizing.",
+    "Historical OHLCV decimals preserved; current order increments held fixed through history."
+  ],
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE"
+    ]
+  },
+  "required_order_types": [
+    "MARKET",
+    "LIMIT",
+    "STOP_MARKET",
+    "MARKET_IF_TOUCHED"
+  ],
+  "translations": {
+    "zh-CN": {
+      "name": "收益偏度状态",
+      "summary": "使用近期收益分布的不对称性判断方向。",
+      "description": "用滚动标准差的立方归一化收益的三阶中心矩，得到偏度得分，再据此计算方向信号。"
+    },
+    "zh-TW": {
+      "name": "報酬偏態狀態",
+      "summary": "以近期報酬分布的不對稱性判斷方向。",
+      "description": "以滾動標準差的立方正規化報酬的三階中心動差，得到偏態分數，再據此計算方向訊號。"
+    },
+    "ko": {
+      "name": "수익률 왜도 국면",
+      "summary": "최근 수익률 분포의 비대칭성을 방향 신호로 사용합니다.",
+      "description": "이동 구간 수익률의 삼차 중심적률을 표준편차의 세제곱으로 나누어 왜도를 구합니다. 이 점수로 방향 신호를 계산합니다."
+    }
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_source_sha256": "89247efbd194b56a12e43ea687acde85c2072e11c898affefe4e11d3ef2698bb",
+    "preset_sha256": "580a233c1db0bb02244c645e6c46dfda17f48fce07a97631cd0921d3df7b4c04",
+    "consumption_status": "research_only",
+    "checks": {
+      "position_control": {
+        "result": "pending",
+        "implementation": "execution.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      },
+      "risk_exit": {
+        "result": "pending",
+        "implementation": "execution.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      },
+      "exception_protection": {
+        "result": "pending",
+        "implementation": "execution.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      },
+      "declaration_consistency": {
+        "result": "pending",
+        "implementation": "execution.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      }
+    }
+  }
+}

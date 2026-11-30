@@ -1,0 +1,4 @@
+from strategies.eight_day_reversal_momentum.strategy import EightDayReversalMomentum
+from strategies.eight_day_reversal_momentum.strategy import EightDayReversalMomentumConfig
+
+__all__ = ["EightDayReversalMomentum", "EightDayReversalMomentumConfig"]

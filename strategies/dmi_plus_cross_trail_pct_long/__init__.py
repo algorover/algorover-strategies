@@ -1,0 +1,4 @@
+from strategies.dmi_plus_cross_trail_pct_long.strategy import DmiPlusCrossTrailPctLong
+from strategies.dmi_plus_cross_trail_pct_long.strategy import DmiPlusCrossTrailPctLongConfig
+
+__all__ = ["DmiPlusCrossTrailPctLong", "DmiPlusCrossTrailPctLongConfig"]

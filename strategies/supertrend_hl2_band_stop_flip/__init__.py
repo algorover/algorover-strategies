@@ -1,0 +1,4 @@
+from strategies.supertrend_hl2_band_stop_flip.strategy import SupertrendHl2BandStopFlip
+from strategies.supertrend_hl2_band_stop_flip.strategy import SupertrendHl2BandStopFlipConfig
+
+__all__ = ["SupertrendHl2BandStopFlip", "SupertrendHl2BandStopFlipConfig"]

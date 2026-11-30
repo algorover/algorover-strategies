@@ -1,0 +1,4 @@
+from strategies.ma_ribbon_macd_dual_cross_long.strategy import MaRibbonMacdDualCrossLong
+from strategies.ma_ribbon_macd_dual_cross_long.strategy import MaRibbonMacdDualCrossLongConfig
+
+__all__ = ["MaRibbonMacdDualCrossLong", "MaRibbonMacdDualCrossLongConfig"]

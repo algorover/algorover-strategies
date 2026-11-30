@@ -1,0 +1,5 @@
+from strategies.squeeze_momentum_indicator.strategy import SqueezeMomentumIndicatorStrategy
+from strategies.squeeze_momentum_indicator.strategy import SqueezeMomentumIndicatorStrategyConfig
+
+
+__all__ = ["SqueezeMomentumIndicatorStrategy", "SqueezeMomentumIndicatorStrategyConfig"]

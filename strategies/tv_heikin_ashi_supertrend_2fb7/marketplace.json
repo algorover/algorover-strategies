@@ -1,0 +1,422 @@
+{
+  "manifest_version": 2,
+  "slug": "tv-heikin-ashi-supertrend-2fb7",
+  "version": "1.0.1",
+  "name": "Heikin Ashi SuperTrend",
+  "summary": "Heikin-Ashi SuperTrend flips with staged percent exits.",
+  "description": "Builds Heikin-Ashi OHLC inline, applies ATR-based SuperTrend bands, and enters on direction flips. Exits on percent profit targets, stop-limit trigger levels, and optional move-stop stages after a profit threshold.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "BTC"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-day"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 10.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-11-10"
+  },
+  "benchmark": {
+    "preset": "default",
+    "provenance": {
+      "strategy_source_sha256": "96e7768f61bf94b485baf62b1c9709cb303b4e885d66354771e1dec63b6b1fc6",
+      "preset_sha256": "b51089da98754ae4cae0138ca794c9d182ccdd328977dc3fac06e05891a1c8b6"
+    },
+    "run_id": "20261112-171618-635144",
+    "artifact_sha256": "7592e627a2746941c96110f553906fca8723215d4f954f028544bf35e0a16c65",
+    "evidence": {
+      "benchmark_start": "2026-08-14T00:00:00+00:00",
+      "benchmark_end": "2026-11-12T00:00:00+00:00",
+      "closed_positions": 1,
+      "return_pct": 4.492091789250015,
+      "annualized_return_pct": 19.521298403968366,
+      "max_drawdown_pct": 4.722562059302637,
+      "sharpe": 1.6638781794134685,
+      "sortino": 151.30546765864776,
+      "profit_factor": 90.91856245767893,
+      "median_holding_minutes": 15840.0,
+      "p90_holding_minutes": 15840.0,
+      "trades_per_30d": 0.3333333333333333,
+      "max_inactive_days": 78.0,
+      "max_consecutive_losses": 0,
+      "loss_trade_ratio": 0.0,
+      "worst_trade_pct": 0,
+      "tail_loss_p95_pct": 0,
+      "long_trade_ratio": 0.0,
+      "short_trade_ratio": 1.0,
+      "active_market_count": 1
+    }
+  },
+  "distribution": "all",
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Heikin-Ashi and ATR request.security feeds are synthesized locally on the signal bar.",
+    "Alertatron automation and manual datetime closes are omitted.",
+    "Stop exits execute as reduce-only market closes when the trigger level breaches on a completed bar.",
+    "Benchmark replay is pending for this port."
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening order",
+      "basis": "Runtime current equity and exposure snapshot",
+      "check_frequency": "per order",
+      "action": "managed capital fraction with exposure hard gate"
+    },
+    {
+      "id": "staged_stop",
+      "kind": "risk_exit",
+      "trigger": "profit target, stop trigger, or move-stop re-anchor",
+      "basis": "position average entry and bar close",
+      "check_frequency": "signal bar",
+      "action": "reduce-only close with exit latch until flat",
+      "loss_exit": true
+    }
+  ],
+  "parameter_definitions": [
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "enable_move_stop",
+      "path": "strategy.enable_move_stop",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "min_bars_before_stop",
+      "path": "strategy.min_bars_before_stop",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "move_stop_after_percent",
+      "path": "strategy.move_stop_after_percent",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "move_stop_to_percent",
+      "path": "strategy.move_stop_to_percent",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "profit_target_percent",
+      "path": "strategy.profit_target_percent",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "stop_limit_offset_percent",
+      "path": "strategy.stop_limit_offset_percent",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "stop_limit_trigger_percent",
+      "path": "strategy.stop_limit_trigger_percent",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "supertrend_atr_multiplier",
+      "path": "strategy.supertrend_atr_multiplier",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "supertrend_atr_period",
+      "path": "strategy.supertrend_atr_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    }
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.0.0",
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Managed sizing; replay 20261110-200934-664259 peak 1.0852 vs max_total_exposure_fraction 1.0.",
+        "implementation": "strategy.py; configs/default.json; tests/; algorover_backtest_core.exposure_gate"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Strategy exits per Pine/managed latch.",
+        "implementation": "strategy.py; configs/default.json; tests/"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Runtime exception protection and sizing gate.",
+        "implementation": "marketplace.json; strategy.py; algorover_backtest_core.order_sizing"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Authoritative replay 20261110-200934-664259 matches benchmark provenance digests; parameter_definitions align with preset; closed_positions=1.",
+        "implementation": "marketplace.json; configs/default.json; tests/"
+      }
+    },
+    "strategy_source_sha256": "96e7768f61bf94b485baf62b1c9709cb303b4e885d66354771e1dec63b6b1fc6",
+    "preset_sha256": "b51089da98754ae4cae0138ca794c9d182ccdd328977dc3fac06e05891a1c8b6"
+  },
+  "translations": {
+    "zh-CN": {
+      "name": "平均 K 线 SuperTrend",
+      "summary": "Heikin-Ashi SuperTrend 翻转与分批百分比退出。",
+      "description": "内联构建 Heikin-Ashi OHLC，ATR SuperTrend 带，方向翻转入场；百分比止盈、止损限价触发及盈利阈值后移动止损分批退出。"
+    },
+    "zh-TW": {
+      "name": "平均 K 線 SuperTrend",
+      "summary": "Heikin-Ashi SuperTrend 翻轉與分批百分比退出。",
+      "description": "內聯構建 Heikin-Ashi OHLC，ATR SuperTrend 帶，方向翻轉入場；百分比止盈、止損限價觸發及盈利閾值後移動止損分批退出。"
+    },
+    "ko": {
+      "name": "하이킨 아시 슈퍼트렌드",
+      "summary": "하이킨 아시 슈퍼트렌드 전환·단계 비율 청산.",
+      "description": "하이킨 아시 OHLC 인라인 구성, ATR 슈퍼트렌드, 방향 전환 진입. 비율 익절·스톱리밋·이익 임계 후 이동 스톱 단계 청산."
+    }
+  },
+  "backtest": {
+    "start": "2026-08-14T00:00:00+00:00",
+    "end": "2026-11-12T00:00:00+00:00",
+    "return_pct": 4.492091789250015,
+    "max_drawdown_pct": 4.722562059302637,
+    "sharpe": 1.6638781794134685
+  },
+  "risk_profile": "conservative",
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "ee96ce2981deebd01aa01960023f8cb944b2ddf66983602739db4c41d1efe168",
+    "samples": 105,
+    "events": {
+      "Bar": 90,
+      "OrderInitialized": 2,
+      "command_reserved": 2,
+      "OrderSubmitted": 2,
+      "command_completed": 2,
+      "OrderFilled": 2,
+      "AccountState": 2,
+      "PositionOpened": 1,
+      "PositionClosed": 1,
+      "run_completed": 1
+    },
+    "opening_fills": 1,
+    "leverage": 1.0,
+    "minimum_current_equity": 95872.0247041,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 104043.18449999999,
+        "sample": {
+          "timestamp_ns": 1793836800000000000,
+          "event": "Bar",
+          "current_equity": 95872.0247041,
+          "leverage": 1.0,
+          "gross_exposure": 104043.18449999999,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 104043.18449999999,
+          "equivalent_leverage": 1.0852298657624007,
+          "total_exposure_fraction": 1.0852298657624007
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 99965.1918,
+        "sample": {
+          "timestamp_ns": 1793404800000000000,
+          "event": "command_reserved",
+          "current_equity": 100000.0,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 99965.1918,
+          "total_exposure": 99965.1918,
+          "equivalent_leverage": 0.999651918,
+          "total_exposure_fraction": 0.999651918
+        }
+      },
+      "max_total_exposure": {
+        "value": 104043.18449999999,
+        "sample": {
+          "timestamp_ns": 1793836800000000000,
+          "event": "Bar",
+          "current_equity": 95872.0247041,
+          "leverage": 1.0,
+          "gross_exposure": 104043.18449999999,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 104043.18449999999,
+          "equivalent_leverage": 1.0852298657624007,
+          "total_exposure_fraction": 1.0852298657624007
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 1.0852298657624007,
+        "sample": {
+          "timestamp_ns": 1793836800000000000,
+          "event": "Bar",
+          "current_equity": 95872.0247041,
+          "leverage": 1.0,
+          "gross_exposure": 104043.18449999999,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 104043.18449999999,
+          "equivalent_leverage": 1.0852298657624007,
+          "total_exposure_fraction": 1.0852298657624007
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 1.0852298657624007,
+        "sample": {
+          "timestamp_ns": 1793836800000000000,
+          "event": "Bar",
+          "current_equity": 95872.0247041,
+          "leverage": 1.0,
+          "gross_exposure": 104043.18449999999,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 104043.18449999999,
+          "equivalent_leverage": 1.0852298657624007,
+          "total_exposure_fraction": 1.0852298657624007
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261112-171618-635144",
+    "period": {
+      "start": "2026-08-14T00:00:00+00:00",
+      "end": "2026-11-12T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "96e7768f61bf94b485baf62b1c9709cb303b4e885d66354771e1dec63b6b1fc6",
+      "preset_sha256": "b51089da98754ae4cae0138ca794c9d182ccdd328977dc3fac06e05891a1c8b6"
+    },
+    "artifact_sha256": "7592e627a2746941c96110f553906fca8723215d4f954f028544bf35e0a16c65"
+  }
+}

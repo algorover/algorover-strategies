@@ -1,0 +1,4 @@
+from strategies.hammer_bear_macd_volume_long.strategy import HammerBearMacdVolumeLong
+from strategies.hammer_bear_macd_volume_long.strategy import HammerBearMacdVolumeLongConfig
+
+__all__ = ["HammerBearMacdVolumeLong", "HammerBearMacdVolumeLongConfig"]

@@ -1,0 +1,646 @@
+{
+  "manifest_version": 2,
+  "slug": "macd-cross-period-trading-strategy",
+  "version": "2.1.2",
+  "name": "MACD Cross-Period Trading Strategy",
+  "summary": "Minute-level MACD and MFI long entries with layered risk controls.",
+  "description": "A bar-based migration of FMZ 426493 preserving its minute-level MACD and MFI signals, EMA-over-SMA trend gate, optional EMA and RSI filters, fixed and ATR stops, and triggered trailing take profit. This port sizes entries by capital fraction instead of a fixed quantity and rebuilds the fixed stop from the actual average entry after a restart.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_only",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "HYPE"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "5-minute"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 1.0,
+    "benchmark_directionality": "long_only",
+    "shorting_required": false,
+    "shorting_supported": false
+  },
+  "capacity": {
+    "usd": 500000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-232017-051162",
+    "artifact_sha256": "fb39c12ec2e9a8337e4885996219566dd6836ff6ecaf7642e01aa6f04d959444",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 227,
+      "return_pct": -0.5129230438000013,
+      "annualized_return_pct": -2.0653010767089586,
+      "max_drawdown_pct": 0.6814038342539908,
+      "sharpe": -2.9009954292641766,
+      "sortino": -3.8029922569195813,
+      "profit_factor": 0.6382766340567267,
+      "median_holding_minutes": 115.0,
+      "p90_holding_minutes": 1090.0,
+      "trades_per_30d": 75.66666666666667,
+      "max_inactive_days": 2.6979166666666665,
+      "max_consecutive_losses": 30,
+      "loss_trade_ratio": 0.8722466960352423,
+      "worst_trade_pct": 4.805000000000001,
+      "tail_loss_p95_pct": 1.26,
+      "long_trade_ratio": 1.0,
+      "short_trade_ratio": 0.0,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "e2a32092bc615af0105f78cae394dc90b9ff6b489db06b31af4c58371bc3c4be",
+      "preset_sha256": "889c62799097f72e75a388bcdcc46673cff7698aa8c902b1ace569240fdf02f9"
+    }
+  },
+  "distribution": "all",
+  "translations": {
+    "ko": {
+      "name": "MACD 다중 주기 거래 전략",
+      "summary": "다층 위험 관리를 적용한 분봉 급 MACD·MFI 롱 진입.",
+      "description": "분봉 급 MACD·MFI 신호, EMA가 SMA 위에 있는 추세 조건, 선택적 EMA·RSI 필터, 고정 및 ATR 손절과 활성화 조건이 있는 추적 익절을 유지한다. 이 이식판은 고정 수량 대신 자본 비율로 진입 규모를 정하고 재시작 후 실제 평균 진입가 기준으로 고정 손절을 재구성한다."
+    },
+    "zh-CN": {
+      "name": "MACD 跨周期交易策略",
+      "summary": "五分钟 MACD 与 MFI 做多入场，采用多层风险控制。",
+      "description": "保留五分钟 MACD、MFI 信号，EMA 高于 SMA 的趋势门槛，可选 EMA、RSI 过滤，固定及 ATR 止损，以及触发式跟踪止盈。本移植版按资金比例而非固定数量开仓，并在重启后按实际平均开仓价重建固定止损。"
+    },
+    "zh-TW": {
+      "name": "MACD 跨週期交易策略",
+      "summary": "五分鐘 MACD 與 MFI 做多進場，採用多層風險控制。",
+      "description": "保留五分鐘 MACD、MFI 訊號，EMA 高於 SMA 的趨勢門檻，可選 EMA、RSI 過濾，固定及 ATR 停損，以及觸發式追蹤停利。本移植版按資金比例而非固定數量開倉，並在重啟後按實際平均開倉價重建固定停損。"
+    }
+  },
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": -0.5129230438000013,
+    "max_drawdown_pct": 0.6814038342539908,
+    "sharpe": -2.9009954292641766
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX"
+    ]
+  },
+  "parameter_definitions": [
+    {
+      "name": "atr_multiplier",
+      "path": "strategy.atr_multiplier",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0.1,
+        "exclusive_maximum": 100
+      },
+      "unit": "ATR multiple",
+      "description": "ATR stop distance below the entry-bar high (preset 2.0)."
+    },
+    {
+      "name": "atr_period",
+      "path": "strategy.atr_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Wilder ATR period (preset 40)."
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "enable_trailing",
+      "path": "strategy.enable_trailing",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Arm the trailing take profit after the take-profit level is exceeded (preset true)."
+    },
+    {
+      "name": "fast_length",
+      "path": "strategy.fast_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "MACD fast length (preset 5)."
+    },
+    {
+      "name": "fixed_stop_loss_pct",
+      "path": "strategy.fixed_stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0.1,
+        "exclusive_maximum": 100
+      },
+      "unit": "percent",
+      "description": "Fixed close-based stop below the entry price (preset 8.0); after a restart the entry price is the actual average entry."
+    },
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "mfi_length",
+      "path": "strategy.mfi_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Money-flow index length (preset 15)."
+    },
+    {
+      "name": "mfi_lower",
+      "path": "strategy.mfi_lower",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 50
+      },
+      "description": "MFI level whose upward cross can confirm an entry (preset 12.0)."
+    },
+    {
+      "name": "mfi_upper",
+      "path": "strategy.mfi_upper",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 50,
+        "maximum": 100
+      },
+      "description": "Upper MFI bound input (preset 80.0), validated but not used by the signals."
+    },
+    {
+      "name": "min_atr",
+      "path": "strategy.min_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Entries require ATR above this value (preset 0.0)."
+    },
+    {
+      "name": "ribbon_period",
+      "path": "strategy.ribbon_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "EMA/SMA ribbon period for the upward-trend gate (preset 19)."
+    },
+    {
+      "name": "rsi_buy_below",
+      "path": "strategy.rsi_buy_below",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "RSI ceiling for entries when use_rsi_filter is true (preset 50.0)."
+    },
+    {
+      "name": "rsi_length",
+      "path": "strategy.rsi_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Wilder RSI length (preset 34)."
+    },
+    {
+      "name": "secondary_trailing_pct",
+      "path": "strategy.secondary_trailing_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "percent",
+      "description": "Secondary trailing offset as a percent of the entry-bar high (preset 1.3)."
+    },
+    {
+      "name": "signal_length",
+      "path": "strategy.signal_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "MACD signal length (preset 8)."
+    },
+    {
+      "name": "simple_oscillator",
+      "path": "strategy.simple_oscillator",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Use SMA instead of EMA for the MACD fast/slow lines (preset false)."
+    },
+    {
+      "name": "simple_signal",
+      "path": "strategy.simple_signal",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Use SMA instead of EMA for the MACD signal line (preset false)."
+    },
+    {
+      "name": "slow_length",
+      "path": "strategy.slow_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "MACD slow length (preset 19); must exceed fast_length."
+    },
+    {
+      "name": "take_profit_pct",
+      "path": "strategy.take_profit_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "percent",
+      "description": "Take-profit / trailing activation distance above the entry price (preset 4.0)."
+    },
+    {
+      "name": "trailing_deviation_pct",
+      "path": "strategy.trailing_deviation_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "percent",
+      "description": "Primary trailing offset as a percent of the take-profit price (preset 0.5)."
+    },
+    {
+      "name": "trend_length",
+      "path": "strategy.trend_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "EMA trend filter length when use_trend_filter is true (preset 3)."
+    },
+    {
+      "name": "use_rsi_filter",
+      "path": "strategy.use_rsi_filter",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Require RSI below rsi_buy_below for entries (preset false)."
+    },
+    {
+      "name": "use_trend_filter",
+      "path": "strategy.use_trend_filter",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Require close above the trend EMA for entries (preset false)."
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Days of historical bars requested at start for indicator warmup."
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "settlement currency",
+      "description": "Sizing budget base; the preset matches the backtest venue starting_balance. Not used as the exposure-cap base."
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 1.0
+      },
+      "unit": "multiple",
+      "description": "Order budget multiple, also applied as the venue/account leverage setting; bounded by execution_profile.maximum_supported_leverage."
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 0.0147
+      },
+      "unit": "fraction",
+      "description": "Fraction of initial_capital x leverage per opening order. Preset 0.0122266 maps the legacy fixed quantity of 1 HYPE at the median daily close 61.133 USDT over the benchmark window 2026-05-22..2026-08-20 on 5000 capital at leverage 1; must not exceed max_total_exposure_fraction."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple",
+      "description": "Maximum gross notional divided by Runtime current equity, independent of order leverage."
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      },
+      "unit": "fraction",
+      "description": "Measured strategy envelope: gross position plus reserved opening notional divided by current equity x leverage. Single long position, no pyramiding; the preset value is a candidate (order_fraction plus rounding buffer) pending authoritative replay exposure_measurement. Not a Workspace risk parameter or a future guarantee."
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening order",
+      "basis": "Runtime current equity, gross position and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "shared sizing and engine exposure hard gate; one long position, no adds while long or with pending orders"
+    },
+    {
+      "id": "strategy_exit",
+      "kind": "risk_exit",
+      "loss_exit": true,
+      "trigger": "completed 5-minute bar close below the fixed percent stop from the entry price or below the ATR stop from the entry-bar high, the take-profit or trailing take-profit level, an unexpected short, or a net position without a strategy position record",
+      "basis": "entry price and entry-bar high (entry price rebuilt from cache avg_px_open after restart) and signal bar close/high/low",
+      "check_frequency": "signal bar (5-minute)",
+      "action": "cancel open orders and reduce-only close; exits latch until actually flat with no pending orders"
+    },
+    {
+      "id": "runtime_exception",
+      "kind": "exception_protection",
+      "trigger": "reject, partial/unknown fill, disconnect or unreconciled restart",
+      "basis": "Live exception capabilities 1.0.0 checked by apply_manifest_exception_preflight",
+      "check_frequency": "startup and execution events",
+      "action": "Runtime blocks new openings; reconciliation and recovery remain Runtime owned"
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cache orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "cancel orders and reduce-only close"
+    }
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Risk exits require data delivery and executable venue orders; fills are not guaranteed.",
+    "Live exception protection depends on Runtime capabilities 1.0.0; no strategy-local execution retry.",
+    "Exposure evidence samples native engine events and bar marks, not unseen intra-bar ticks or future markets.",
+    "Opening orders are sized from initial_capital, not compounding account balance; the current-equity cap rejects new entries after equity falls below order_fraction / max_total_exposure_fraction of initial_capital.",
+    "Fixed and ATR stops are completed 5-minute bar close checks, not resting venue stop orders; the close executes at market after the breach and can slip past the level.",
+    "The legacy fixed order quantity is replaced by a capital fraction; the unit count now varies with price instead of staying constant.",
+    "After a restart the fixed stop anchors to the actual average entry price and the ATR stop to the first live bar's high."
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "2.1.0",
+    "strategy_source_sha256": "e2a32092bc615af0105f78cae394dc90b9ff6b489db06b31af4c58371bc3c4be",
+    "preset_sha256": "889c62799097f72e75a388bcdcc46673cff7698aa8c902b1ace569240fdf02f9",
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "2026-10-29: current-core V3 batch contracts pass, including filled/reserved exposure rejection and explicit snapshot AST checks. Package tests: 27 passed, no failures/skips.",
+        "implementation": "scripts/test_v3_rows_2401_2500_contract.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "2026-10-29 current package risk-exit tests passed: test_exit_latch_holds_until_flat_without_pending",
+        "implementation": "strategy.py risk exit / exit latch / on_stop; package tests"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "2026-10-29: current audited core exposure_gate, order_sizing and runtime_events suites: 46 tests passed. Engine-state enforcement and fail-closed behavior reused; no claim of new live venue tests.",
+        "implementation": "strategy-agent python/algorover-live tests test_v2_runtime_preflight.py, test_v3_opening_reservations.py"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "2026-10-29: parameter definitions validated against unchanged current preset; current V3 batch contracts and 27 package tests pass. Benchmark freshness is a separate authoritative replay gate.",
+        "implementation": "configs/default.json; marketplace.json; batch contract test; scripts/audit_v3_exposure_measurements.py"
+      }
+    }
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "3da653cf7ab73ad09c0df4d8b29418e5955753109c7ca1e665adcc7b7a6de042",
+    "samples": 29099,
+    "events": {
+      "Bar": 25920,
+      "OrderInitialized": 454,
+      "command_reserved": 454,
+      "OrderSubmitted": 454,
+      "command_completed": 454,
+      "OrderFilled": 454,
+      "AccountState": 454,
+      "PositionOpened": 227,
+      "PositionClosed": 227,
+      "run_completed": 1
+    },
+    "opening_fills": 227,
+    "leverage": 1.0,
+    "minimum_current_equity": 4971.10970267,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 64.37322,
+        "sample": {
+          "timestamp_ns": 1786936500000000000,
+          "event": "Bar",
+          "current_equity": 5001.21647811,
+          "leverage": 1.0,
+          "gross_exposure": 64.37322,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 64.37322,
+          "equivalent_leverage": 0.012871512417380333,
+          "total_exposure_fraction": 0.012871512417380333
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 61.133759999999995,
+        "sample": {
+          "timestamp_ns": 1787871600000000000,
+          "event": "command_reserved",
+          "current_equity": 5000.25705307,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 61.133759999999995,
+          "total_exposure": 61.133759999999995,
+          "equivalent_leverage": 0.012226123447486723,
+          "total_exposure_fraction": 0.012226123447486723
+        }
+      },
+      "max_total_exposure": {
+        "value": 64.37322,
+        "sample": {
+          "timestamp_ns": 1786936500000000000,
+          "event": "Bar",
+          "current_equity": 5001.21647811,
+          "leverage": 1.0,
+          "gross_exposure": 64.37322,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 64.37322,
+          "equivalent_leverage": 0.012871512417380333,
+          "total_exposure_fraction": 0.012871512417380333
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.012871512417380333,
+        "sample": {
+          "timestamp_ns": 1786936500000000000,
+          "event": "Bar",
+          "current_equity": 5001.21647811,
+          "leverage": 1.0,
+          "gross_exposure": 64.37322,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 64.37322,
+          "equivalent_leverage": 0.012871512417380333,
+          "total_exposure_fraction": 0.012871512417380333
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.012871512417380333,
+        "sample": {
+          "timestamp_ns": 1786936500000000000,
+          "event": "Bar",
+          "current_equity": 5001.21647811,
+          "leverage": 1.0,
+          "gross_exposure": 64.37322,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 64.37322,
+          "equivalent_leverage": 0.012871512417380333,
+          "total_exposure_fraction": 0.012871512417380333
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-232017-051162",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "e2a32092bc615af0105f78cae394dc90b9ff6b489db06b31af4c58371bc3c4be",
+      "preset_sha256": "889c62799097f72e75a388bcdcc46673cff7698aa8c902b1ace569240fdf02f9"
+    },
+    "artifact_sha256": "fb39c12ec2e9a8337e4885996219566dd6836ff6ecaf7642e01aa6f04d959444"
+  }
+}

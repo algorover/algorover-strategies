@@ -1,0 +1,4 @@
+from strategies.scalping_swing_trading_tool_r1_4.strategy import ScalpingSwingTradingToolR14
+from strategies.scalping_swing_trading_tool_r1_4.strategy import ScalpingSwingTradingToolR14Config
+
+__all__ = ["ScalpingSwingTradingToolR14", "ScalpingSwingTradingToolR14Config"]

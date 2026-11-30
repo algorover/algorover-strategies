@@ -1,0 +1,4 @@
+from strategies.multi_ema_pyramid_cross_close_long.strategy import MultiEmaPyramidCrossCloseLong
+from strategies.multi_ema_pyramid_cross_close_long.strategy import MultiEmaPyramidCrossCloseLongConfig
+
+__all__ = ["MultiEmaPyramidCrossCloseLong", "MultiEmaPyramidCrossCloseLongConfig"]

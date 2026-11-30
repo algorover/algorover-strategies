@@ -1,0 +1,5 @@
+from strategies.dual_ma_crossover_trend_tracking_strategy.strategy import DualMaCrossoverTrendTracking
+from strategies.dual_ma_crossover_trend_tracking_strategy.strategy import DualMaCrossoverTrendTrackingConfig
+
+
+__all__ = ["DualMaCrossoverTrendTracking", "DualMaCrossoverTrendTrackingConfig"]

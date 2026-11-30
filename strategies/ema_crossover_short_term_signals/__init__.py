@@ -1,0 +1,5 @@
+from strategies.ema_crossover_short_term_signals.strategy import EmaCrossoverShortTermSignals
+from strategies.ema_crossover_short_term_signals.strategy import EmaCrossoverShortTermSignalsConfig
+
+
+__all__ = ["EmaCrossoverShortTermSignals", "EmaCrossoverShortTermSignalsConfig"]

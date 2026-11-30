@@ -1,0 +1,8 @@
+from strategies.triple_standard_deviation_momentum_reversal.strategy import TripleStandardDeviationMomentumReversalStrategy
+from strategies.triple_standard_deviation_momentum_reversal.strategy import TripleStandardDeviationMomentumReversalStrategyConfig
+
+
+__all__ = [
+    "TripleStandardDeviationMomentumReversalStrategy",
+    "TripleStandardDeviationMomentumReversalStrategyConfig",
+]

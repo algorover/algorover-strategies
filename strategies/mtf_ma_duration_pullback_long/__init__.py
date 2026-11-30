@@ -1,0 +1,4 @@
+from strategies.mtf_ma_duration_pullback_long.strategy import MtfMaDurationPullbackLong
+from strategies.mtf_ma_duration_pullback_long.strategy import MtfMaDurationPullbackLongConfig
+
+__all__ = ["MtfMaDurationPullbackLong", "MtfMaDurationPullbackLongConfig"]

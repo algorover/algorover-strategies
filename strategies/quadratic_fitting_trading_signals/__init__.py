@@ -1,0 +1,4 @@
+from strategies.quadratic_fitting_trading_signals.strategy import QuadraticFittingTradingSignals
+from strategies.quadratic_fitting_trading_signals.strategy import QuadraticFittingTradingSignalsConfig
+
+__all__ = ["QuadraticFittingTradingSignals", "QuadraticFittingTradingSignalsConfig"]

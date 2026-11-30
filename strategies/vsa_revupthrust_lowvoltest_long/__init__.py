@@ -1,0 +1,4 @@
+from strategies.vsa_revupthrust_lowvoltest_long.strategy import VsaRevupthrustLowvoltestLong
+from strategies.vsa_revupthrust_lowvoltest_long.strategy import VsaRevupthrustLowvoltestLongConfig
+
+__all__ = ["VsaRevupthrustLowvoltestLong", "VsaRevupthrustLowvoltestLongConfig"]

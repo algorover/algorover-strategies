@@ -1,0 +1,4 @@
+from strategies.dual_moving_average_confluence.strategy import DualMovingAverageConfluence
+from strategies.dual_moving_average_confluence.strategy import DualMovingAverageConfluenceConfig
+
+__all__ = ["DualMovingAverageConfluence", "DualMovingAverageConfluenceConfig"]

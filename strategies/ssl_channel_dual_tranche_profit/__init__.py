@@ -1,0 +1,5 @@
+from strategies.ssl_channel_dual_tranche_profit.strategy import SSLChannelDualTrancheProfit
+from strategies.ssl_channel_dual_tranche_profit.strategy import SSLChannelDualTrancheProfitConfig
+
+
+__all__ = ["SSLChannelDualTrancheProfit", "SSLChannelDualTrancheProfitConfig"]

@@ -1,0 +1,5 @@
+from strategies.gaussian_channel_trend_following.strategy import GaussianChannelTrendFollowing
+from strategies.gaussian_channel_trend_following.strategy import GaussianChannelTrendFollowingConfig
+
+
+__all__ = ["GaussianChannelTrendFollowing", "GaussianChannelTrendFollowingConfig"]

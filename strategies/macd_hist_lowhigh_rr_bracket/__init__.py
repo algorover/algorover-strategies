@@ -1,0 +1,4 @@
+from strategies.macd_hist_lowhigh_rr_bracket.strategy import MacdHistLowhighRrBracket
+from strategies.macd_hist_lowhigh_rr_bracket.strategy import MacdHistLowhighRrBracketConfig
+
+__all__ = ["MacdHistLowhighRrBracket", "MacdHistLowhighRrBracketConfig"]

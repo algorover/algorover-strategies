@@ -1,0 +1,4 @@
+from strategies.double_strong_indicators_strategy.strategy import DoubleStrongIndicatorsStrategy
+from strategies.double_strong_indicators_strategy.strategy import DoubleStrongIndicatorsStrategyConfig
+
+__all__ = ["DoubleStrongIndicatorsStrategy", "DoubleStrongIndicatorsStrategyConfig"]

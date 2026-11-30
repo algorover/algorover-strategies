@@ -1,0 +1,4 @@
+from strategies.supertrend_rvs_crossover_long.strategy import SupertrendRvsCrossoverLong
+from strategies.supertrend_rvs_crossover_long.strategy import SupertrendRvsCrossoverLongConfig
+
+__all__ = ["SupertrendRvsCrossoverLong", "SupertrendRvsCrossoverLongConfig"]

@@ -1,0 +1,4 @@
+from strategies.macd_crossover_momentum_trend.strategy import MacdCrossoverMomentumTrend
+from strategies.macd_crossover_momentum_trend.strategy import MacdCrossoverMomentumTrendConfig
+
+__all__ = ["MacdCrossoverMomentumTrend", "MacdCrossoverMomentumTrendConfig"]

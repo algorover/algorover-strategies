@@ -1,0 +1,5 @@
+from strategies.bollinger_awesome_alert_r1.strategy import BollingerAwesomeAlertR1Strategy
+from strategies.bollinger_awesome_alert_r1.strategy import BollingerAwesomeAlertR1StrategyConfig
+
+
+__all__ = ["BollingerAwesomeAlertR1Strategy", "BollingerAwesomeAlertR1StrategyConfig"]

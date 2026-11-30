@@ -1,0 +1,4 @@
+from strategies.dual_ema_interval_opposite_flip.strategy import DualEmaIntervalOppositeFlip
+from strategies.dual_ema_interval_opposite_flip.strategy import DualEmaIntervalOppositeFlipConfig
+
+__all__ = ["DualEmaIntervalOppositeFlip", "DualEmaIntervalOppositeFlipConfig"]

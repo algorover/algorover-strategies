@@ -1,0 +1,4 @@
+from strategies.ema20_rsi_adx_atr_bracket_flip.strategy import Ema20RsiAdxAtrBracketFlip
+from strategies.ema20_rsi_adx_atr_bracket_flip.strategy import Ema20RsiAdxAtrBracketFlipConfig
+
+__all__ = ["Ema20RsiAdxAtrBracketFlip", "Ema20RsiAdxAtrBracketFlipConfig"]

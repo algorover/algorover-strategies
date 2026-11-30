@@ -1,0 +1,423 @@
+{
+  "manifest_version": 2,
+  "slug": "dynamic-supply-demand-midline-reversal",
+  "version": "1.2.2",
+  "name": "Dynamic Supply Demand Midline Reversal",
+  "summary": "Candle reversals around the midpoint of rolling supply and demand zones.",
+  "description": "Uses a rolling high-low range, its midpoint, and an SMA trend check to trade bullish and bearish candle reversals. Take-profit and stop-loss levels are frozen from the supply and demand zones at entry. Uses the configured bar timeframe. Entries use managed capital-fraction sizing under the Runtime exposure cap.",
+  "taxonomy": {
+    "primary_profit_style": "reversal",
+    "secondary_profit_styles": [
+      "trend"
+    ],
+    "strategy_family": "mean_reversion",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "BTC"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-minute"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 150000,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "distribution": "all",
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-220159-527150",
+    "artifact_sha256": "6a9c9a1f6e77c536e4f7a13329661ce118667e5eb10902173847efd9999e557a",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 1091,
+      "return_pct": -27.34339112869998,
+      "annualized_return_pct": -72.64606742898341,
+      "max_drawdown_pct": 27.359952115660192,
+      "sharpe": -21.16923799124143,
+      "sortino": -12.74638936890125,
+      "profit_factor": 0.01470913738102268,
+      "median_holding_minutes": 16.0,
+      "p90_holding_minutes": 67.0,
+      "trades_per_30d": 363.6666666666667,
+      "max_inactive_days": 0.7097222222222223,
+      "max_consecutive_losses": 11,
+      "loss_trade_ratio": 0.5838680109990834,
+      "worst_trade_pct": 1.434,
+      "tail_loss_p95_pct": 0.35000000000000003,
+      "long_trade_ratio": 0.4665444546287809,
+      "short_trade_ratio": 0.5334555453712191,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "1189c8b140897db5c0d502ad7b5aa2d1b4a79fbb25bc02e86e3d3c6fef83fbc4",
+      "preset_sha256": "41c4a76063545c322c1ad241ae5ffd38c75aa46e32308fdbe60661265ec26104"
+    }
+  },
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": -27.34339112869998,
+    "max_drawdown_pct": 27.359952115660192,
+    "sharpe": -21.16923799124143
+  },
+  "risk_profile": "aggressive",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX",
+      "DIGIFINEX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "동적 수급 중심선 반전",
+      "summary": "이동 수급 구간 중간값 주변의 캔들 반전.",
+      "description": "이동 고저 범위, 중간값, SMA 추세 검사로 상승·하락 캔들 반전을 거래한다. 진입 시 수급 구간에서 익절·손절 수준을 고정한다. 구성된 봉 시간프레임을 사용한다."
+    },
+    "zh-CN": {
+      "name": "动态供需中线反转",
+      "summary": "围绕滚动供需区域中点的 K 线反转。",
+      "description": "使用滚动高低区间、中点及 SMA 趋势检查交易看涨和看跌 K 线反转。入场时根据供需区域固定止盈止损水平。采用所配置的 K 线周期。"
+    },
+    "zh-TW": {
+      "name": "動態供需中線反轉",
+      "summary": "圍繞滾動供需區域中點的 K 線反轉。",
+      "description": "使用滾動高低區間、中點及 SMA 趨勢檢查交易看漲和看跌 K 線反轉。入場時根據供需區域固定止盈止損水平。採用所配置的 K 線週期。"
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "length",
+      "path": "strategy.length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Rolling high/low window (including the current bar) defining supply and demand zones."
+    },
+    {
+      "name": "midline_length",
+      "path": "strategy.midline_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "SMA trend-check length."
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "days",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "settlement currency",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Sizing budget base; the preset matches the backtest venue starting_balance. Not used as the exposure-cap base."
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiple",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 5.0
+      },
+      "description": "Order budget multiple, also applied as the venue/account leverage setting; bounded by execution_profile.maximum_supported_leverage."
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1.0
+      },
+      "description": "Fraction of initial_capital x leverage per opening order; must not exceed max_total_exposure_fraction (validated at construction). Mapped from the former notional_fraction 0.3 at the original venue leverage 1."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiple",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Maximum gross notional divided by Runtime current equity, independent of order leverage."
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      },
+      "description": "Measured strategy envelope: gross position plus reserved opening notional divided by current equity x leverage. Single position with close-then-open re-entry; candidate 0.36 = order_fraction 0.3 x 1.2. Pending authoritative replay exposure_measurement; not a Workspace risk parameter or a future guarantee."
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening order",
+      "basis": "Runtime current equity, gross position and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "shared sizing and engine exposure hard gate; no opening while any position or order is live"
+    },
+    {
+      "id": "strategy_exit",
+      "kind": "risk_exit",
+      "trigger": "completed bar touches the demand (long) or supply (short) level frozen at entry, or a net position without frozen levels",
+      "basis": "frozen supply/demand zone levels and signal bar high/low",
+      "check_frequency": "signal bar (1-minute)",
+      "action": "cancel open orders and reduce-only close; latches until actually flat with no pending orders; a new signal while exposed closes first and opens only after on_position_closed proves flat with nothing pending",
+      "loss_exit": true
+    },
+    {
+      "id": "runtime_exception",
+      "kind": "exception_protection",
+      "trigger": "reject, partial/unknown fill, disconnect or unreconciled restart",
+      "basis": "Live exception capabilities 1.0.0 checked by apply_manifest_exception_preflight",
+      "check_frequency": "startup and execution events",
+      "action": "Runtime blocks new openings; reconciliation and recovery remain Runtime owned"
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cache orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "cancel orders and reduce-only close"
+    }
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Risk exits require data delivery and executable venue orders; fills are not guaranteed.",
+    "Live exception protection depends on Runtime capabilities 1.0.0; no strategy-local execution retry.",
+    "Exposure evidence samples native engine events and bar marks, not unseen intra-bar ticks or future markets.",
+    "Frozen zone exits are completed-bar checks on 1-minute bars, not resting venue stop orders; the close executes at market after the touch and can slip past the level.",
+    "Opening orders are sized from initial_capital, not compounding account balance; the current-equity cap rejects entries once equity falls far enough that order_fraction exceeds the envelope share.",
+    "A signal while a position is open now closes first and re-enters on position close instead of one same-bar close-and-open."
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.2.0",
+    "strategy_source_sha256": "1189c8b140897db5c0d502ad7b5aa2d1b4a79fbb25bc02e86e3d3c6fef83fbc4",
+    "preset_sha256": "41c4a76063545c322c1ad241ae5ffd38c75aa46e32308fdbe60661265ec26104",
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "2026-10-29: current-core V3 batch contracts pass, including filled/reserved exposure rejection and explicit snapshot AST checks. Package tests: 16 passed, no failures/skips.",
+        "implementation": "scripts/test_v3_rows_1211_1310_contract.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "2026-10-29 current package risk-exit tests passed: test_frozen_demand_loss_exit_latches_reduce_only_without_entry, test_short_supply_loss_exit, test_exit_latch_holds_until_flat_without_pending",
+        "implementation": "strategy.py risk exit / exit latch / on_stop; package tests"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "2026-10-29: current audited core exposure_gate, order_sizing and runtime_events suites: 46 tests passed. Engine-state enforcement and fail-closed behavior reused; no claim of new live venue tests.",
+        "implementation": "strategy-agent python/algorover-live tests test_v2_runtime_preflight.py, test_v3_opening_reservations.py"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "2026-10-29: parameter definitions validated against unchanged current preset; current V3 batch contracts and 16 package tests pass. Benchmark freshness is a separate authoritative replay gate.",
+        "implementation": "configs/default.json; marketplace.json; batch contract test; scripts/audit_v3_exposure_measurements.py"
+      }
+    }
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "f22651e7946c7c86247168443202c439ff000970da782e6b95e1732cb31df633",
+    "samples": 144884,
+    "events": {
+      "Bar": 129600,
+      "OrderInitialized": 2182,
+      "command_reserved": 2182,
+      "OrderSubmitted": 2182,
+      "command_completed": 2182,
+      "OrderFilled": 2185,
+      "AccountState": 2185,
+      "PositionOpened": 1091,
+      "PositionClosed": 1091,
+      "PositionChanged": 3,
+      "run_completed": 1
+    },
+    "opening_fills": 1094,
+    "leverage": 1.0,
+    "minimum_current_equity": 72656.6088713,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 30051.2864,
+        "sample": {
+          "timestamp_ns": 1785514260000000000,
+          "event": "Bar",
+          "current_equity": 99798.55858085,
+          "leverage": 1.0,
+          "gross_exposure": 30051.2864,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 30051.2864,
+          "equivalent_leverage": 0.30111944327987955,
+          "total_exposure_fraction": 0.30111944327987955
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 29996.2002,
+        "sample": {
+          "timestamp_ns": 1785491940000000000,
+          "event": "command_reserved",
+          "current_equity": 100022.7987005,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 29996.2002,
+          "total_exposure": 29996.2002,
+          "equivalent_leverage": 0.29989363014944365,
+          "total_exposure_fraction": 0.29989363014944365
+        }
+      },
+      "max_total_exposure": {
+        "value": 30051.2864,
+        "sample": {
+          "timestamp_ns": 1785514260000000000,
+          "event": "Bar",
+          "current_equity": 99798.55858085,
+          "leverage": 1.0,
+          "gross_exposure": 30051.2864,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 30051.2864,
+          "equivalent_leverage": 0.30111944327987955,
+          "total_exposure_fraction": 0.30111944327987955
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.3050270469492071,
+        "sample": {
+          "timestamp_ns": 1787624280000000000,
+          "event": "Bar",
+          "current_equity": 92786.87015814999,
+          "leverage": 1.0,
+          "gross_exposure": 28302.505,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 28302.505,
+          "equivalent_leverage": 0.3050270469492071,
+          "total_exposure_fraction": 0.3050270469492071
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.3050270469492071,
+        "sample": {
+          "timestamp_ns": 1787624280000000000,
+          "event": "Bar",
+          "current_equity": 92786.87015814999,
+          "leverage": 1.0,
+          "gross_exposure": 28302.505,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 28302.505,
+          "equivalent_leverage": 0.3050270469492071,
+          "total_exposure_fraction": 0.3050270469492071
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-220159-527150",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "1189c8b140897db5c0d502ad7b5aa2d1b4a79fbb25bc02e86e3d3c6fef83fbc4",
+      "preset_sha256": "41c4a76063545c322c1ad241ae5ffd38c75aa46e32308fdbe60661265ec26104"
+    },
+    "artifact_sha256": "6a9c9a1f6e77c536e4f7a13329661ce118667e5eb10902173847efd9999e557a"
+  }
+}

@@ -1,0 +1,515 @@
+{
+  "manifest_version": 2,
+  "slug": "ibis-fractal-maker-scalper",
+  "version": "1.0.4",
+  "name": "Ibis Fractal Levels Maker Scalper",
+  "summary": "ONDO perpetual maker scalper: post-only bid at the latest confirmed swing-low fractal and ask at the latest swing-high fractal (several bars each side), maker take-profit and stop at set percentages.",
+  "description": "On completed short-timeframe ONDO perpetual bars it tracks fractals: a bar whose high is above the highs of several bars before and after it marks resistance, a bar whose low is below the lows around it marks support, each confirmed that many bars later. While flat it rests a post-only bid a set percentage below the latest support when that is at least a minimum distance under the close and a post-only ask a set percentage above the latest resistance when that is at least a minimum distance over it. A fill cancels the other side and rests a reduce-only take-profit limit order a set percentage from the entry. Entries and take-profits are maker orders (post-only entries, reduce-only limit take-profits); every position also rests a reduce-only stop-market a set percentage from the average entry and is closed reduce-only at market after a set number of completed bars. Bid and ask entries quoted in the same cycle carry the same quantity, so a second fill closes rather than reverses; after a position ends the next entries are quoted on the following completed bar. Opening size is current equity x leverage x order fraction through the shared managed sizing and Runtime exposure gate; a rejected or denied opening order halts new openings and closes the position reduce-only. Backtests fill a resting limit order as soon as a bar touches its price, so live maker fills are fewer and later than the backtest shows.",
+  "taxonomy": {
+    "primary_profit_style": "reversal",
+    "secondary_profit_styles": [],
+    "strategy_family": "mean_reversion",
+    "directionality": "long_short",
+    "universe": "altcoins"
+  },
+  "markets": {
+    "assets": [
+      "ONDO"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "3-minute"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1,
+    "required_leverage": 1,
+    "maximum_supported_leverage": 1,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000,
+    "method": "publisher_estimate",
+    "as_of": "2026-11-01"
+  },
+  "distribution": "all",
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "fractal_width",
+      "path": "strategy.fractal_width",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 20
+      }
+    },
+    {
+      "name": "min_level_distance_pct",
+      "path": "strategy.min_level_distance_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "entry_offset_pct",
+      "path": "strategy.entry_offset_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "take_profit_pct",
+      "path": "strategy.take_profit_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0.5,
+        "maximum": 50
+      },
+      "description": "Native reduce-only stop-market distance from the average entry; required on every position."
+    },
+    {
+      "name": "max_hold_bars",
+      "path": "strategy.max_hold_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "minimum": 1
+      },
+      "description": "Completed bars after the entry before a reduce-only market close; required."
+    },
+    {
+      "name": "requote_ticks",
+      "path": "strategy.requote_ticks",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "resize_pct",
+      "path": "strategy.resize_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "allow_long",
+      "path": "strategy.allow_long",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "allow_short",
+      "path": "strategy.allow_short",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Reference startup balance; opening targets and the exposure cap use Runtime current equity."
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "description": "Strategy exposure envelope from the order topology, verified against authoritative engine events and bar marks; not a Workspace risk input or a future guarantee."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 10
+      },
+      "description": "Workspace risk cap on (open position + resting opening orders) / current equity, enforced by the shared sizing decision and the Runtime hard gate; resting bid and ask entries both count."
+    }
+  ],
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "아이비스 프랙탈 레벨 메이커 스캘퍼",
+      "summary": "ONDO 무기한 메이커 스캘퍼: 최근 확정된 스윙 저점 프랙탈에 포스트 온리 매수, 스윙 고점 프랙탈에 매도(양쪽 여러 봉), 설정한 비율의 메이커 익절과 손절.",
+      "description": "완료된 ONDO 무기한 단기 봉에서 프랙탈을 추적합니다. 앞뒤 여러 봉의 고가보다 높은 고가는 저항, 주변 저가보다 낮은 저가는 지지 프랙탈이며 그만큼의 봉 뒤에 확정됩니다. 포지션이 없을 때 최근 지지가 종가보다 최소 거리 이상 아래면 그보다 정해진 비율 아래에 포스트 온리 매수, 최근 저항이 최소 거리 이상 위면 그보다 정해진 비율 위에 포스트 온리 매도 주문을 겁니다. 한쪽이 체결되면 다른 쪽을 취소하고 진입가에서 정해진 비율만큼 떨어진 곳에 리듀스 온리 익절 지정가 주문을 겁니다. 진입과 익절은 모두 메이커 주문입니다(진입은 포스트 온리 지정가, 익절은 리듀스 온리 지정가). 모든 포지션에는 평균 진입가에서 정해진 비율만큼 떨어진 리듀스 온리 스톱 마켓 주문이 거래소에 함께 걸리며, 정해진 수의 완료 봉이 지나도 청산되지 않으면 리듀스 온리 시장가로 청산합니다. 같은 주기에 건 매수·매도 진입 주문은 수량이 같아 두 번째 체결은 반대 포지션을 열지 않고 청산만 하며, 포지션이 끝나면 다음 완료 봉에서 진입 주문을 다시 겁니다. 진입 수량은 현재 자산 × 레버리지 × 주문 비율이며 공유 관리형 수량 산정과 Runtime 노출 하드 게이트를 거칩니다. 진입 주문이 거부되거나 차단되면 신규 진입을 멈추고 포지션을 리듀스 온리로 청산합니다. 백테스트에서는 봉이 지정가에 닿는 즉시 체결되므로 실거래의 메이커 체결은 더 적고 더 늦습니다."
+    },
+    "zh-CN": {
+      "name": "鹮分形位 maker 剥头皮",
+      "summary": "ONDO 永续 被动做市：在最近确认的分形低点挂被动挂单 的买单、分形高点挂卖单（两侧各若干根），maker 设定比例止盈和止损。",
+      "description": "在已完成的 ONDO 永续短周期 K 线上跟踪分形：某根 K 线的最高价高于前后各若干根的最高价即为阻力分形，最低价低于前后各若干根的最低价即为支撑分形，各在同样根数之后确认。空仓时，若最近的支撑位于收盘价下方至少一段最小距离，在其下方设定比例处挂被动买单；若最近的阻力位于上方至少一段最小距离，在其上方设定比例处挂被动卖单。一边成交后撤掉另一边，并在距开仓价设定比例处挂只减仓止盈限价单。入场和止盈都是 maker 单（入场为被动挂单限价单，止盈为只减仓限价单）；每笔持仓同时在交易所挂一张距平均开仓价设定比例的只减仓止损市价单，满设定数量的已完成 K 线仍未平仓则以只减仓市价单平仓。同一轮挂出的买单和卖单数量相同，第二张成交只会平仓而不会反手；持仓结束后在下一根已完成的 K 线再挂入场单。"
+    },
+    "zh-TW": {
+      "name": "䴉分形位 maker 剝頭皮",
+      "summary": "ONDO 永續 maker 剝頭皮：在最近確認的分形低點掛被动挂单 的買單、分形高點掛賣單（兩側各若干根），maker 設定比例停利和停損。",
+      "description": "在已完成的 ONDO 永續短週期 K 線上追蹤分形：某根 K 線的最高價高於前後各若干根的最高價即為阻力分形，最低價低於前後各若干根的最低價即為支撐分形，各在同樣根數之後確認。空倉時，若最近的支撐位於收盤價下方至少一段最小距離，在其下方設定比例處掛被动挂单買單；若最近的阻力位於上方至少一段最小距離，在其上方設定比例處掛被动挂单賣單。一邊成交後撤掉另一邊，並在距開倉價設定比例處掛只減倉停利限價單。進場和停利都是 maker 單（進場為被动挂单限價單，停利為只減倉限價單）；每筆持倉同時在交易所掛一張距平均開倉價設定比例的只減倉停損市價單，滿設定數量的已完成 K 線仍未平倉則以只減倉市價單平倉。同一輪掛出的買單和賣單數量相同，第二張成交只會平倉而不會反手；持倉結束後在下一根已完成的 K 線再掛進場單。開倉數量 = 當前權益 × 槓桿 × 下單比例，經共享託管定量與 Runtime 曝險硬門檻；開倉單被拒或被攔截時停止新開倉，並以只減倉方式平掉持倉。回測中掛單只要 K 線觸及價格就立即成交，實盤 maker 成交更少、更晚。"
+    }
+  },
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening order and every modification of a resting opening order",
+      "basis": "Runtime current equity, gross position and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "Shared capital_fraction_decision with explicit current and reserved exposure, instrument rounding/minimums, typed sizing events and the Runtime exposure hard gate; the declared concurrent opening units must fit max_total_exposure_fraction and max_equivalent_leverage."
+    },
+    {
+      "id": "native_stop_and_time_limit",
+      "kind": "risk_exit",
+      "trigger": "price reaches stop_loss_pct from the average entry, or max_hold_bars completed bars in the position",
+      "basis": "actual average entry price and completed bar count",
+      "check_frequency": "exchange-side stop order; every completed bar",
+      "action": "Reduce-only stop-market rests with every position; at the time limit the take-profit and openings are cancelled and the actual position closes reduce-only at market.",
+      "loss_exit": true
+    },
+    {
+      "id": "execution_fault_latch",
+      "kind": "exception_protection",
+      "trigger": "opening order rejected (other than a post-only cross) or denied, exit order rejected or denied, restart with an untracked position",
+      "basis": "strategy fault latch and shared Runtime execution safeguards",
+      "check_frequency": "execution events and the first bar after start",
+      "action": "A rejected/denied opening halts new openings until reset and closes the position reduce-only; a rejected exit falls back to a reduce-only market close; an untracked position at start is closed reduce-only; Runtime owns unknown-fill, disconnect and reconciliation protection."
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "actual cache orders and positions",
+      "check_frequency": "on stop",
+      "action": "Cancel the strategy's orders and close actual positions reduce-only."
+    }
+  ],
+  "strategy_details": {
+    "mechanism": "Fractal swing-level mean reversion on configured short-timeframe bars: the latest confirmed swing low and swing high act as resting maker levels.",
+    "entry_exit": "Post-only bid entry_offset_pct below the latest support fractal at least min_level_distance_pct under the close, ask above the latest resistance fractal at least that far over it; reduce-only limit take-profit take_profit_pct from the average entry; reduce-only stop-market stop_loss_pct away; reduce-only market close after max_hold_bars.",
+    "position_management": "One net position at a time (Weaver adds bounded ladder levels). Every opening is sized by the shared capital_fraction_decision from Runtime current equity, open position and reserved opening orders; the Runtime exposure hard gate re-checks every exposure-increasing order, including order modifications.",
+    "suitable_markets": "Liquid USDT-margined linear perpetuals with tight spreads and enough two-sided volume on configured short-timeframe bars.",
+    "primary_risks": "Backtests fill resting limit orders on a bar touch without queueing, which overstates live maker fills and turnover. Trending moves produce repeated time-limit or stop-loss exits; the native stop can slip in fast markets. Two resting entries need venue margin for both orders unless the venue nets opposite open orders.",
+    "tunable_directions": "Wider entry distances trade less often with higher per-trade edge; tighter take-profits raise win rate and turnover; max_hold_bars and stop_loss_pct bound adverse holding; order_fraction scales size linearly."
+  },
+  "keywords": [
+    "maker",
+    "post-only",
+    "scalping",
+    "high turnover",
+    "mean reversion",
+    "3-minute"
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits",
+    "current_equity_exposure_cap",
+    "percent_stop_loss",
+    "holding_time_limit",
+    "long_short"
+  ],
+  "limitations": [
+    "Historical backtests do not guarantee future returns.",
+    "Bar backtests fill resting limit orders on a bar touch without queue position; live maker fills, turnover and profit are lower.",
+    "Opening size is current equity x leverage x order_fraction; the cap is current equity x max_equivalent_leverage and counts resting opening orders.",
+    "Two resting opening orders need venue margin for both unless the venue nets opposite open orders; a margin rejection halts new openings."
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_source_sha256": "cb5259339d99268a54853108eb999b41a6038a754978d3648793c50fb49fa77f",
+    "preset_sha256": "99dc76c4b3f308ca10413a8ae83aae4529e3eba8db7e2e3ce9b7f233707748c6",
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "implementation": "strategy.py; configs/default.json; shared managed Runtime; strategies/ibis_fractal_maker_scalper/tests/test_strategy.py",
+        "evidence": "strategies/ibis_fractal_maker_scalper/tests/test_strategy.py: openings pass explicit current equity, gross position and reserved orders to capital_fraction_decision; an opening beyond current equity x max_equivalent_leverage is rejected with order_sizing_exposure_limit_exceeded; multiplier/contract scaling, minimum-notional code, AST check of every sizing call, declared-unit validation. Replay 20261101-231150-260696: 1687 opening fills, measured peak exposure fraction 2.0258 <= declared 2.1, peak equivalent leverage 2.0258 <= max_equivalent_leverage 3; 0 denied commands."
+      },
+      "risk_exit": {
+        "result": "passed",
+        "implementation": "strategy.py; configs/default.json; strategies/ibis_fractal_maker_scalper/tests/test_strategy.py",
+        "evidence": "strategies/ibis_fractal_maker_scalper/tests/test_strategy.py: reduce-only stop-market at stop_loss_pct from the actual average entry with the position quantity; reduce-only market close at max_hold_bars; stop_loss_pct must be 0.5-50 and max_hold_bars >= 1 (constructor and Manifest constraints). Current-source authoritative replay 20261101-231150-260696 (2025-10-16 to 2026-10-15) and the independent validation backtest passed; worst trade 12.01%."
+      },
+      "exception_protection": {
+        "result": "passed",
+        "implementation": "strategy.py; shared managed Runtime; strategies/ibis_fractal_maker_scalper/tests/test_strategy.py",
+        "evidence": "strategies/ibis_fractal_maker_scalper/tests/test_strategy.py: rejected or denied opening latches (no new openings) and closes reduce-only; post-only cross is not a fault; rejected exit falls back to a reduce-only market close; untracked position at start closes reduce-only. Shared Live test_v2_runtime_preflight (27 passed) requires order_reject, partial_fill, unknown_fill, disconnect, restart_guard 1.0.0; test_trading_reconcile.RiskTests (3 passed) blocks openings while unresolved and permits reduce-only/cancel, as recorded in 2026-10-22-four-imported-strategy-admission.md."
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "implementation": "strategy.py; configs/default.json; marketplace.json; strategies/ibis_fractal_maker_scalper/tests/test_strategy.py; scripts/test_maker_scalper_family_release.py",
+        "evidence": "scripts/test_maker_scalper_family_release.py: parameter definitions cover every default field, loss-exit floors, source/preset digests and admission; constructor rejects zero stop, zero time limit and undeclared exposure. Replay 20261101-231150-260696 binds the current package Python source and default preset; Manifest V2 release validation passed."
+      }
+    }
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261101-231150-260696",
+    "artifact_sha256": "e3e5e93aab086b360344273f487773ba0596ca30e43eeaa5a452dcffcd375441",
+    "evidence": {
+      "benchmark_start": "2025-10-16T00:00:00+00:00",
+      "benchmark_end": "2026-10-15T00:00:00+00:00",
+      "closed_positions": 1665,
+      "return_pct": 135.0160595063698,
+      "annualized_return_pct": 135.7025425838359,
+      "max_drawdown_pct": 48.22515631118781,
+      "sharpe": 1.7317228104767104,
+      "sortino": 2.391777071742224,
+      "profit_factor": 1.41530631505274,
+      "median_holding_minutes": 39.0,
+      "p90_holding_minutes": 357.0,
+      "trades_per_30d": 555.0,
+      "max_inactive_days": 2.05625,
+      "max_consecutive_losses": 4,
+      "loss_trade_ratio": 0.16876876876876876,
+      "worst_trade_pct": 12.009,
+      "tail_loss_p95_pct": 6.630999999999999,
+      "long_trade_ratio": 0.518918918918919,
+      "short_trade_ratio": 0.4810810810810811,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "cb5259339d99268a54853108eb999b41a6038a754978d3648793c50fb49fa77f",
+      "preset_sha256": "99dc76c4b3f308ca10413a8ae83aae4529e3eba8db7e2e3ce9b7f233707748c6"
+    }
+  },
+  "backtest": {
+    "start": "2025-10-16T00:00:00+00:00",
+    "end": "2026-10-15T00:00:00+00:00",
+    "return_pct": 135.0160595063698,
+    "max_drawdown_pct": 48.22515631118781,
+    "sharpe": 1.7317228104767104
+  },
+  "risk_profile": "aggressive",
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "923a05f95e06412ab8a23979511ab6cda0bbd5236be41d36969d8afcd23e5df8",
+    "samples": 400516,
+    "events": {
+      "Bar": 174720,
+      "OrderInitialized": 24164,
+      "command_reserved": 16914,
+      "OrderSubmitted": 24164,
+      "command_completed": 16914,
+      "AccountState": 56536,
+      "OrderAccepted": 23838,
+      "OrderPendingUpdate": 6748,
+      "OrderUpdated": 6369,
+      "OrderPendingCancel": 16259,
+      "OrderCanceled": 21821,
+      "OrderFilled": 4475,
+      "PositionOpened": 1665,
+      "OrderCancelRejected": 2706,
+      "PositionChanged": 1145,
+      "PositionClosed": 1665,
+      "OrderModifyRejected": 379,
+      "OrderRejected": 33,
+      "run_completed": 1
+    },
+    "opening_fills": 1687,
+    "leverage": 1.0,
+    "minimum_current_equity": 60906.093598420004,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 224679.75168000002,
+        "sample": {
+          "timestamp_ns": 1791766980000000000,
+          "event": "Bar",
+          "current_equity": 222518.19980258,
+          "leverage": 1.0,
+          "gross_exposure": 224679.75168000002,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 224679.75168000002,
+          "equivalent_leverage": 1.0097140453200582,
+          "total_exposure_fraction": 1.0097140453200582
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 448659.79026000004,
+        "sample": {
+          "timestamp_ns": 1791984420000000000,
+          "event": "command_reserved",
+          "current_equity": 233281.17882637001,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 448659.79026000004,
+          "total_exposure": 448659.79026000004,
+          "equivalent_leverage": 1.9232575577558069,
+          "total_exposure_fraction": 1.9232575577558069
+        }
+      },
+      "max_total_exposure": {
+        "value": 448659.79026000004,
+        "sample": {
+          "timestamp_ns": 1791984420000000000,
+          "event": "command_reserved",
+          "current_equity": 233281.17882637001,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 448659.79026000004,
+          "total_exposure": 448659.79026000004,
+          "equivalent_leverage": 1.9232575577558069,
+          "total_exposure_fraction": 1.9232575577558069
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 2.025780701280804,
+        "sample": {
+          "timestamp_ns": 1779478740000000000,
+          "event": "command_reserved",
+          "current_equity": 67757.24562546,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 137261.32056000002,
+          "total_exposure": 137261.32056000002,
+          "equivalent_leverage": 2.025780701280804,
+          "total_exposure_fraction": 2.025780701280804
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 2.025780701280804,
+        "sample": {
+          "timestamp_ns": 1779478740000000000,
+          "event": "command_reserved",
+          "current_equity": 67757.24562546,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 137261.32056000002,
+          "total_exposure": 137261.32056000002,
+          "equivalent_leverage": 2.025780701280804,
+          "total_exposure_fraction": 2.025780701280804
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261101-231150-260696",
+    "period": {
+      "start": "2025-10-16T00:00:00+00:00",
+      "end": "2026-10-15T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "cb5259339d99268a54853108eb999b41a6038a754978d3648793c50fb49fa77f",
+      "preset_sha256": "99dc76c4b3f308ca10413a8ae83aae4529e3eba8db7e2e3ce9b7f233707748c6"
+    },
+    "artifact_sha256": "e3e5e93aab086b360344273f487773ba0596ca30e43eeaa5a452dcffcd375441"
+  }
+}

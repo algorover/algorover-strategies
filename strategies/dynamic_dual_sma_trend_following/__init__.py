@@ -1,0 +1,5 @@
+from strategies.dynamic_dual_sma_trend_following.strategy import DynamicDualSmaTrendFollowing
+from strategies.dynamic_dual_sma_trend_following.strategy import DynamicDualSmaTrendFollowingConfig
+
+
+__all__ = ["DynamicDualSmaTrendFollowing", "DynamicDualSmaTrendFollowingConfig"]

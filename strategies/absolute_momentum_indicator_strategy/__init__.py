@@ -1,0 +1,4 @@
+from strategies.absolute_momentum_indicator_strategy.strategy import AbsoluteMomentumIndicatorStrategy
+from strategies.absolute_momentum_indicator_strategy.strategy import AbsoluteMomentumIndicatorStrategyConfig
+
+__all__ = ["AbsoluteMomentumIndicatorStrategy", "AbsoluteMomentumIndicatorStrategyConfig"]

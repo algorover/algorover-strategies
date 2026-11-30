@@ -1,0 +1,443 @@
+{
+  "manifest_version": 2,
+  "slug": "bb-atr-follow-line-flip",
+  "version": "1.0.4",
+  "name": "BB ATR Follow Line Flip",
+  "summary": "Follow-line trend flip from BB breach with optional HTF filter.",
+  "description": "BB breakout drives ATR-offset follow-line ratchet; long/short on trade-timeframe trend crossover with optional monthly HTF confirmation (default off). Bars at the configured timeframe.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "ETH"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-day"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 150000,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-19"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261030-012445-640039",
+    "artifact_sha256": "cb558cd6ba6c676838d6a57e40f0f7b0367494ea5d4d35d117fb47978ad4a265",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 2,
+      "return_pct": 0.8648619001200132,
+      "annualized_return_pct": 3.556518671493669,
+      "max_drawdown_pct": 4.48377743182915,
+      "sharpe": 1.2093970437756836,
+      "sortino": 5.087539467780692,
+      "profit_factor": 3.877118022399899,
+      "median_holding_minutes": 34560.0,
+      "p90_holding_minutes": 47520.0,
+      "trades_per_30d": 0.6666666666666666,
+      "max_inactive_days": 41.0,
+      "max_consecutive_losses": 1,
+      "loss_trade_ratio": 0.5,
+      "worst_trade_pct": 0.857,
+      "tail_loss_p95_pct": 0.857,
+      "long_trade_ratio": 0.5,
+      "short_trade_ratio": 0.5,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "7ac4d88214cf8c01f36b3b6f2ed802da45f48582f47ab413f834dd9c3d78c36f",
+      "preset_sha256": "1c03b5d586faae72f6c331f6aba7a39ce724a7e33252c0758dfb934c067383b5"
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "account_currency",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Starting equity for PnL and the configured sizing budget. The V3 exposure cap uses current equity, not this starting value."
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "minimum": 1
+      },
+      "description": "Order-sizing multiplier; also written to the venue or account leverage setting."
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      },
+      "description": "Fraction of sizing capital used for one exposure-increasing order before the envelope and equivalent-leverage caps."
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Measured maximum occupancy relative to current equity times leverage. Not a Workspace risk knob; defaults remain in configs/default.json."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Workspace maximum notional divided by current equity. Runtime applies this cap together with the measured envelope."
+    },
+    {
+      "name": "htf_bar_spec",
+      "path": "strategy.htf_bar_spec",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string"
+    },
+    {
+      "name": "use_htf_confirmation",
+      "path": "strategy.use_htf_confirmation",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "boolean"
+    },
+    {
+      "name": "atr_period",
+      "path": "strategy.atr_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    },
+    {
+      "name": "bb_period",
+      "path": "strategy.bb_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    },
+    {
+      "name": "bb_deviation",
+      "path": "strategy.bb_deviation",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "use_atr_filter",
+      "path": "strategy.use_atr_filter",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "boolean"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "v3_exposure_cap",
+      "kind": "position_control",
+      "trigger": "Current equity, filled gross exposure, reserved opening exposure, and max equivalent leverage are checked before every opening order.",
+      "basis": "current_equity_and_exposure_snapshot",
+      "check_frequency": "on_order",
+      "action": "reject_opening_order",
+      "loss_exit": false
+    },
+    {
+      "id": "reduce_only_exit",
+      "kind": "signal_exit",
+      "trigger": "Strategy signal or lifecycle exit closes the actual position reduce-only.",
+      "basis": "actual_position",
+      "check_frequency": "on_bar",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": false
+    }
+  ],
+  "strategy_details": {
+    "mechanism": "Native NautilusTrader port of FMZ index 4449. BB breakout drives ATR-offset follow-line ratchet; long/short on trade-timeframe trend crossover with optional monthly HTF confirmation (default off). Bars at the configured timeframe.",
+    "entry_exit": "Preserves the original signal and exit topology.",
+    "position_management": "Managed capital-fraction sizing uses current equity and counts filled and reserved opening exposure; exits use actual position quantity.",
+    "suitable_markets": "USDT-margined linear perpetual bars using the configured timeframe.",
+    "primary_risks": "Runtime exception handling remains a separate acceptance gate. Same-bar inflight reserved exposure depends on the shared snapshot.",
+    "tunable_directions": "Managed sizing and existing strategy parameters."
+  },
+  "capabilities": [
+    "capital_fraction_sizing",
+    "current_equity_exposure_cap",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "The measured exposure envelope is not Workspace-editable."
+  ],
+  "market_requirements": {
+    "family": "pair",
+    "base": "ETH",
+    "quote": "USDT",
+    "instrument_kind": "perpetual",
+    "settlement": "USDT",
+    "contract_form": "linear",
+    "data": {
+      "type": "bars",
+      "interval": "1d",
+      "price_type": "last"
+    }
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.0.2",
+    "strategy_source_sha256": "7ac4d88214cf8c01f36b3b6f2ed802da45f48582f47ab413f834dd9c3d78c36f",
+    "preset_sha256": "1c03b5d586faae72f6c331f6aba7a39ce724a7e33252c0758dfb934c067383b5",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "V3 sizing passes current gross and reserved opening exposure explicitly; focused tests reject a second opening once occupied and require those snapshot arguments.",
+        "implementation": "strategy.py managed sizing; tests/test_strategy.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Existing reduce-only or signal exits close the actual position; no extra stop overlay was added because it would change the published signal topology.",
+        "implementation": "strategy.py exit paths"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Shared Runtime hard gate owns current-equity, position, and reserved-opening snapshots. Same-bar inflight reserved exposure remains a shared-snapshot residual, not a per-strategy bypass.",
+        "implementation": "shared Runtime exposure guard; strategy.py uses sizing_snapshot"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "max_equivalent_leverage is the public Workspace risk parameter; max_total_exposure_fraction is a measured strategy_private envelope. Public parameter_definitions include unit, constraints, and descriptions; defaults remain in configs/default.json.",
+        "implementation": "marketplace.json and configs/default.json"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "distribution": "all",
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 0.8648619001200132,
+    "max_drawdown_pct": 4.48377743182915,
+    "sharpe": 1.2093970437756836
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX",
+      "DIGIFINEX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "BB ATR 추종선 반전",
+      "summary": "볼린저 밴드 돌파에 따른 추종선 추세 반전과 선택형 상위 주기 필터.",
+      "description": "BB 돌파가 ATR 오프셋 추종선을 래칫 방식으로 이동시킨다. 거래 주기의 추세 교차로 롱·숏 진입하며 월봉 상위 주기 확인을 선택할 수 있다(기본 비활성). 구성된 주기의 봉을 사용한다."
+    },
+    "zh-CN": {
+      "name": "BB ATR 跟随线反转",
+      "summary": "布林带突破驱动的跟随线趋势反转，可选高周期过滤。",
+      "description": "布林带突破驱动带 ATR 偏移的跟随线棘轮移动；交易周期趋势交叉时做多或做空，可选月线高周期确认（默认关闭）。使用所配置周期的 K 线。"
+    },
+    "zh-TW": {
+      "name": "BB ATR 跟隨線反轉",
+      "summary": "布林帶突破驅動的跟隨線趨勢反轉，可選高週期過濾。",
+      "description": "布林帶突破驅動帶 ATR 偏移的跟隨線棘輪移動；交易週期趨勢交叉時做多或做空，可選月線高週期確認（默認關閉）。使用所配置週期的 K 線。"
+    }
+  },
+  "keywords": [
+    "trend",
+    "momentum",
+    "long_short",
+    "v3_managed_sizing"
+  ],
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "61494b5895327339431f935b54a2abe4ed94ff2b49f9049d3a9c059761876805",
+    "samples": 119,
+    "events": {
+      "Bar": 90,
+      "OrderInitialized": 4,
+      "command_reserved": 4,
+      "OrderSubmitted": 4,
+      "command_completed": 4,
+      "OrderFilled": 4,
+      "AccountState": 4,
+      "PositionOpened": 2,
+      "PositionClosed": 2,
+      "run_completed": 1
+    },
+    "opening_fills": 2,
+    "leverage": 1.0,
+    "minimum_current_equity": 99073.78695775999,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 33737.92,
+        "sample": {
+          "timestamp_ns": 1790035200000000000,
+          "event": "Bar",
+          "current_equity": 103724.5656224,
+          "leverage": 1.0,
+          "gross_exposure": 33737.92,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 33737.92,
+          "equivalent_leverage": 0.32526450988302885,
+          "total_exposure_fraction": 0.32526450988302885
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 29998.355199999998,
+        "sample": {
+          "timestamp_ns": 1788998400000000000,
+          "event": "command_reserved",
+          "current_equity": 100000.0,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 29998.355199999998,
+          "total_exposure": 29998.355199999998,
+          "equivalent_leverage": 0.299983552,
+          "total_exposure_fraction": 0.299983552
+        }
+      },
+      "max_total_exposure": {
+        "value": 59658.92928,
+        "sample": {
+          "timestamp_ns": 1791849600000000000,
+          "event": "command_reserved",
+          "current_equity": 99728.0600224,
+          "leverage": 1.0,
+          "gross_exposure": 29741.4144,
+          "reserved_open_order_exposure": 29917.51488,
+          "total_exposure": 59658.92928,
+          "equivalent_leverage": 0.5982160814779708,
+          "total_exposure_fraction": 0.5982160814779708
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.5982160814779708,
+        "sample": {
+          "timestamp_ns": 1791849600000000000,
+          "event": "command_reserved",
+          "current_equity": 99728.0600224,
+          "leverage": 1.0,
+          "gross_exposure": 29741.4144,
+          "reserved_open_order_exposure": 29917.51488,
+          "total_exposure": 59658.92928,
+          "equivalent_leverage": 0.5982160814779708,
+          "total_exposure_fraction": 0.5982160814779708
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.5982160814779708,
+        "sample": {
+          "timestamp_ns": 1791849600000000000,
+          "event": "command_reserved",
+          "current_equity": 99728.0600224,
+          "leverage": 1.0,
+          "gross_exposure": 29741.4144,
+          "reserved_open_order_exposure": 29917.51488,
+          "total_exposure": 59658.92928,
+          "equivalent_leverage": 0.5982160814779708,
+          "total_exposure_fraction": 0.5982160814779708
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261030-012445-640039",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "7ac4d88214cf8c01f36b3b6f2ed802da45f48582f47ab413f834dd9c3d78c36f",
+      "preset_sha256": "1c03b5d586faae72f6c331f6aba7a39ce724a7e33252c0758dfb934c067383b5"
+    },
+    "artifact_sha256": "cb558cd6ba6c676838d6a57e40f0f7b0367494ea5d4d35d117fb47978ad4a265"
+  }
+}

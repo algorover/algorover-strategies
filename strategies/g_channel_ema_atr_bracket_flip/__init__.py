@@ -1,0 +1,4 @@
+from strategies.g_channel_ema_atr_bracket_flip.strategy import GChannelEmaAtrBracketFlip
+from strategies.g_channel_ema_atr_bracket_flip.strategy import GChannelEmaAtrBracketFlipConfig
+
+__all__ = ["GChannelEmaAtrBracketFlip", "GChannelEmaAtrBracketFlipConfig"]

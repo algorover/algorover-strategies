@@ -1,0 +1,8 @@
+from strategies.bollinger_bands_stochastic_oscillator_strategy.strategy import BollingerBandsStochasticOscillatorStrategy
+from strategies.bollinger_bands_stochastic_oscillator_strategy.strategy import BollingerBandsStochasticOscillatorStrategyConfig
+
+
+__all__ = [
+    "BollingerBandsStochasticOscillatorStrategy",
+    "BollingerBandsStochasticOscillatorStrategyConfig",
+]

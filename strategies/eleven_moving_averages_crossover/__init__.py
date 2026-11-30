@@ -1,0 +1,4 @@
+from strategies.eleven_moving_averages_crossover.strategy import ElevenMovingAveragesCrossover
+from strategies.eleven_moving_averages_crossover.strategy import ElevenMovingAveragesCrossoverConfig
+
+__all__ = ["ElevenMovingAveragesCrossover", "ElevenMovingAveragesCrossoverConfig"]

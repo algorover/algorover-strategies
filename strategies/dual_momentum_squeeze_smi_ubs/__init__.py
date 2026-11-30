@@ -1,0 +1,5 @@
+from strategies.dual_momentum_squeeze_smi_ubs.strategy import DualMomentumSqueezeSmiUbsStrategy
+from strategies.dual_momentum_squeeze_smi_ubs.strategy import DualMomentumSqueezeSmiUbsStrategyConfig
+
+
+__all__ = ["DualMomentumSqueezeSmiUbsStrategy", "DualMomentumSqueezeSmiUbsStrategyConfig"]

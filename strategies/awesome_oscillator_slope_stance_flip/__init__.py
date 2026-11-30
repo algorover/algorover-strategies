@@ -1,0 +1,4 @@
+from strategies.awesome_oscillator_slope_stance_flip.strategy import AwesomeOscillatorSlopeStanceFlip
+from strategies.awesome_oscillator_slope_stance_flip.strategy import AwesomeOscillatorSlopeStanceFlipConfig
+
+__all__ = ["AwesomeOscillatorSlopeStanceFlip", "AwesomeOscillatorSlopeStanceFlipConfig"]

@@ -1,0 +1,411 @@
+{
+  "manifest_version": 2,
+  "slug": "balance-of-power-projected-flip",
+  "version": "1.0.3",
+  "runtime_contract": "v3_managed_sizing",
+  "name": "Balance Of Power Projected Flip",
+  "summary": "BoP multi-EMA projected line zero-cross long/short flip.",
+  "description": "Balance of Power composite EMA projection crossing zero drives flip entries.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "ETH"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-day"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 150000,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-19"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261030-011747-288585",
+    "artifact_sha256": "5b4260a044cb979941598467f7fdf6502556b53f8cfc8dddf6c6c0dcdc6313f2",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 30,
+      "return_pct": -2.2180681346699713,
+      "annualized_return_pct": -8.700790457469632,
+      "max_drawdown_pct": 6.751322940129989,
+      "sharpe": -0.6784913694904934,
+      "sortino": -1.388779426364909,
+      "profit_factor": 0.788919375886372,
+      "median_holding_minutes": 2880.0,
+      "p90_holding_minutes": 5760.0,
+      "trades_per_30d": 10.0,
+      "max_inactive_days": 23.0,
+      "max_consecutive_losses": 9,
+      "loss_trade_ratio": 0.7,
+      "worst_trade_pct": 3.6799999999999997,
+      "tail_loss_p95_pct": 3.047,
+      "long_trade_ratio": 0.5,
+      "short_trade_ratio": 0.5,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "dafbdad34f402345d9e868271b88be81afee7b4ed65e9576d50d822c9ecbb253",
+      "preset_sha256": "a514a2276aca4cc2baba32628453eaa4e22374c0c2972e789228d725557368fd"
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "notional_fraction",
+      "path": "strategy.notional_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every exposure-increasing entry or reversal",
+      "basis": "current equity, gross position exposure, and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "shared managed sizing plus Runtime hard gate"
+    },
+    {
+      "id": "signal_exit",
+      "kind": "risk_exit",
+      "trigger": "projected balance-of-power zero cross",
+      "basis": "completed bars and position state",
+      "check_frequency": "every signal bar",
+      "action": "reduce-only close or managed reversal"
+    },
+    {
+      "id": "shutdown_cleanup",
+      "kind": "shutdown",
+      "trigger": "strategy stop or reset",
+      "basis": "open orders and current position",
+      "check_frequency": "on shutdown",
+      "action": "cancel opening orders and reduce-only close"
+    }
+  ],
+  "strategy_details": {
+    "mechanism": "Multi-EMA balance-of-power projection with managed capital-fraction sizing.",
+    "entry_exit": "Projected line zero-crosses drive long/short flips.",
+    "position_management": "Exposure-increasing entries use current-equity managed sizing; exits are reduce-only.",
+    "suitable_markets": "Liquid ETH linear perpetual bars.",
+    "primary_risks": "Sparse daily signals, reversal turnover and minimum-order constraints.",
+    "tunable_directions": "EMA periods, order fraction and leverage caps."
+  },
+  "keywords": [
+    "balance of power",
+    "EMA",
+    "zero cross",
+    "managed sizing"
+  ],
+  "capabilities": [
+    "long_short",
+    "managed_sizing",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Daily-bar benchmark; no intrabar stop guarantee."
+  ],
+  "market_requirements": {
+    "family": "pair",
+    "base": "ETH",
+    "quote": "USDT",
+    "instrument_kind": "perpetual",
+    "settlement": "USDT",
+    "contract_form": "linear",
+    "data": {
+      "type": "bars",
+      "interval": "1d",
+      "price_type": "last"
+    }
+  },
+  "distribution": "all",
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": -2.2180681346699713,
+    "max_drawdown_pct": 6.751322940129989,
+    "sharpe": -0.6784913694904934
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX",
+      "DIGIFINEX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "힘의 균형 투영 전환",
+      "summary": "BoP 다중 EMA 투영선의 기준선 교차 롱·숏 전환.",
+      "description": "힘의 균형 복합 EMA 투영의 기준선 교차로 전환 진입한다."
+    },
+    "zh-CN": {
+      "name": "力量平衡投影反转",
+      "summary": "BoP 多 EMA 投影线穿越零线进行多空反转。",
+      "description": "力量平衡复合 EMA 投影穿越零线驱动反转入场。"
+    },
+    "zh-TW": {
+      "name": "力量平衡投影反轉",
+      "summary": "BoP 多 EMA 投影線穿越零線進行多空反轉。",
+      "description": "力量平衡複合 EMA 投影穿越零線驅動反轉入場。"
+    }
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.0.1",
+    "strategy_source_sha256": "dafbdad34f402345d9e868271b88be81afee7b4ed65e9576d50d822c9ecbb253",
+    "preset_sha256": "a514a2276aca4cc2baba32628453eaa4e22374c0c2972e789228d725557368fd",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Managed sizing uses current equity, gross exposure, reserved opening orders, rounding, and minimum-order validation.",
+        "implementation": "strategy.py capital_fraction_decision; algorover_backtest_core.v3_snapshot"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Signal exits and shutdown cleanup remain reduce-only at the position boundary.",
+        "implementation": "strategy.py signal and shutdown exits"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Runtime owns execution failure classification, retry safety, and opening hard-gate enforcement.",
+        "implementation": "strategy-agent exception_protection actor"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Managed fields and strategy parameters match configs/default.json and marketplace.json.",
+        "implementation": "marketplace.json; configs/default.json"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "v3_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.0.1",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Managed sizing uses current equity, gross exposure, reserved opening orders, rounding, and minimum-order validation.",
+        "implementation": "strategy.py capital_fraction_decision; algorover_backtest_core.v3_snapshot"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Signal exits and shutdown cleanup remain reduce-only at the position boundary.",
+        "implementation": "strategy.py signal and shutdown exits"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Runtime owns execution failure classification, retry safety, and opening hard-gate enforcement.",
+        "implementation": "strategy-agent exception_protection actor"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Managed fields and strategy parameters match configs/default.json and marketplace.json.",
+        "implementation": "marketplace.json; configs/default.json"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "d8901e5d433d418ee2a449087e1553ac73aa77880c11a0152b4f42632c2bc0a5",
+    "samples": 511,
+    "events": {
+      "Bar": 90,
+      "OrderInitialized": 60,
+      "command_reserved": 60,
+      "OrderSubmitted": 60,
+      "command_completed": 60,
+      "OrderFilled": 60,
+      "AccountState": 60,
+      "PositionOpened": 30,
+      "PositionClosed": 30,
+      "run_completed": 1
+    },
+    "opening_fills": 30,
+    "leverage": 1.0,
+    "minimum_current_equity": 93248.67705987,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 31987.2105,
+        "sample": {
+          "timestamp_ns": 1790035200000000000,
+          "event": "Bar",
+          "current_equity": 97772.05142327,
+          "leverage": 1.0,
+          "gross_exposure": 31987.2105,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 31987.2105,
+          "equivalent_leverage": 0.3271610857536632,
+          "total_exposure_fraction": 0.3271610857536632
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 30068.15613,
+        "sample": {
+          "timestamp_ns": 1791590400000000000,
+          "event": "command_reserved",
+          "current_equity": 100228.02591551,
+          "leverage": 1.0,
+          "gross_exposure": 26945.225169999998,
+          "reserved_open_order_exposure": 30068.15613,
+          "total_exposure": 57013.381299999994,
+          "equivalent_leverage": 0.5688367178663282,
+          "total_exposure_fraction": 0.5688367178663282
+        }
+      },
+      "max_total_exposure": {
+        "value": 60991.352329999994,
+        "sample": {
+          "timestamp_ns": 1790121600000000000,
+          "event": "command_reserved",
+          "current_equity": 97520.60393327,
+          "leverage": 1.0,
+          "gross_exposure": 31735.76301,
+          "reserved_open_order_exposure": 29255.58932,
+          "total_exposure": 60991.352329999994,
+          "equivalent_leverage": 0.6254201663038744,
+          "total_exposure_fraction": 0.6254201663038744
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.6254201663038744,
+        "sample": {
+          "timestamp_ns": 1790121600000000000,
+          "event": "command_reserved",
+          "current_equity": 97520.60393327,
+          "leverage": 1.0,
+          "gross_exposure": 31735.76301,
+          "reserved_open_order_exposure": 29255.58932,
+          "total_exposure": 60991.352329999994,
+          "equivalent_leverage": 0.6254201663038744,
+          "total_exposure_fraction": 0.6254201663038744
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.6254201663038744,
+        "sample": {
+          "timestamp_ns": 1790121600000000000,
+          "event": "command_reserved",
+          "current_equity": 97520.60393327,
+          "leverage": 1.0,
+          "gross_exposure": 31735.76301,
+          "reserved_open_order_exposure": 29255.58932,
+          "total_exposure": 60991.352329999994,
+          "equivalent_leverage": 0.6254201663038744,
+          "total_exposure_fraction": 0.6254201663038744
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261030-011747-288585",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "dafbdad34f402345d9e868271b88be81afee7b4ed65e9576d50d822c9ecbb253",
+      "preset_sha256": "a514a2276aca4cc2baba32628453eaa4e22374c0c2972e789228d725557368fd"
+    },
+    "artifact_sha256": "5b4260a044cb979941598467f7fdf6502556b53f8cfc8dddf6c6c0dcdc6313f2"
+  }
+}

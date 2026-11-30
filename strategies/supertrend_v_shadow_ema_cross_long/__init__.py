@@ -1,0 +1,4 @@
+from strategies.supertrend_v_shadow_ema_cross_long.strategy import SupertrendVShadowEmaCrossLong
+from strategies.supertrend_v_shadow_ema_cross_long.strategy import SupertrendVShadowEmaCrossLongConfig
+
+__all__ = ["SupertrendVShadowEmaCrossLong", "SupertrendVShadowEmaCrossLongConfig"]

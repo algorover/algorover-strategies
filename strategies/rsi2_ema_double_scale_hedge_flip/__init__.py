@@ -1,0 +1,4 @@
+from strategies.rsi2_ema_double_scale_hedge_flip.strategy import Rsi2EmaDoubleScaleHedgeFlip
+from strategies.rsi2_ema_double_scale_hedge_flip.strategy import Rsi2EmaDoubleScaleHedgeFlipConfig
+
+__all__ = ["Rsi2EmaDoubleScaleHedgeFlip", "Rsi2EmaDoubleScaleHedgeFlipConfig"]

@@ -1,0 +1,4 @@
+from strategies.ema12_quad_pair_pyramid_flip.strategy import Ema12QuadPairPyramidFlip
+from strategies.ema12_quad_pair_pyramid_flip.strategy import Ema12QuadPairPyramidFlipConfig
+
+__all__ = ["Ema12QuadPairPyramidFlip", "Ema12QuadPairPyramidFlipConfig"]

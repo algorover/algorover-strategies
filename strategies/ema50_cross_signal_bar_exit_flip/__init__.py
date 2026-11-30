@@ -1,0 +1,4 @@
+from strategies.ema50_cross_signal_bar_exit_flip.strategy import Ema50CrossSignalBarExitFlip
+from strategies.ema50_cross_signal_bar_exit_flip.strategy import Ema50CrossSignalBarExitFlipConfig
+
+__all__ = ["Ema50CrossSignalBarExitFlip", "Ema50CrossSignalBarExitFlipConfig"]

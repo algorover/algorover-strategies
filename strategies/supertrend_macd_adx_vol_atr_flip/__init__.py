@@ -1,0 +1,4 @@
+from strategies.supertrend_macd_adx_vol_atr_flip.strategy import SupertrendMacdAdxVolAtrFlip
+from strategies.supertrend_macd_adx_vol_atr_flip.strategy import SupertrendMacdAdxVolAtrFlipConfig
+
+__all__ = ["SupertrendMacdAdxVolAtrFlip", "SupertrendMacdAdxVolAtrFlipConfig"]

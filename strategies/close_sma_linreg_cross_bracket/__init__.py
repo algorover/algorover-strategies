@@ -1,0 +1,4 @@
+from strategies.close_sma_linreg_cross_bracket.strategy import CloseSmaLinregCrossBracket
+from strategies.close_sma_linreg_cross_bracket.strategy import CloseSmaLinregCrossBracketConfig
+
+__all__ = ["CloseSmaLinregCrossBracket", "CloseSmaLinregCrossBracketConfig"]

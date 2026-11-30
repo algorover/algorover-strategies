@@ -1,0 +1,4 @@
+from strategies.ema_and_macd_based_btc_trading_strategy.strategy import EmaAndMacdBasedBtcTradingStrategy
+from strategies.ema_and_macd_based_btc_trading_strategy.strategy import EmaAndMacdBasedBtcTradingStrategyConfig
+
+__all__ = ["EmaAndMacdBasedBtcTradingStrategy", "EmaAndMacdBasedBtcTradingStrategyConfig"]

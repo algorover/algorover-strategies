@@ -1,0 +1,679 @@
+{
+  "manifest_version": 2,
+  "slug": "ar-mb-donchian-retest",
+  "version": "0.1.2",
+  "name": "Donchian Held Retest Maker",
+  "summary": "Short-only SOL maker strategy using a failed prior-range high, a later held retest and a frozen range-midpoint target.",
+  "description": "Completed bars at the configured timeframe define a prior lookback Donchian range. With the fast EMA below the slow EMA, a high that sweeps above the prior range and closes back inside arms a short setup. A distinct later bearish bar must retest and hold below that boundary without breaking the frozen sweep extreme or already reaching the range midpoint. The setup expires after a bar-count limit. A tick-valid post-only entry is accepted only with sufficient prospective midpoint reward relative to its initial stop, including a minimum stop distance in basis points. Current-equity sizing includes gross positions and reserved openings. Targets reduce the actual position at the frozen midpoint. Ordinary stop invalidation may attempt one passive reduction for at most one completed bar; larger observed gaps, failed execution or faults request cancel-acknowledged market reduction. A holding limit also exits the position. Stops are evaluated on completed bars and do not guarantee a price or intrabar loss cap.",
+  "taxonomy": {
+    "primary_profit_style": "reversal",
+    "secondary_profit_styles": [],
+    "strategy_family": "mean_reversion",
+    "directionality": "long_short",
+    "universe": "altcoins"
+  },
+  "markets": {
+    "assets": [
+      "SOL"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-minute"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1,
+    "required_leverage": 1,
+    "maximum_supported_leverage": 1,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "distribution": "all",
+  "capacity": {
+    "usd": 10000,
+    "method": "publisher_estimate",
+    "as_of": "2026-11-03"
+  },
+  "translations": {
+    "zh-CN": {
+      "name": "唐奇安持稳回踩挂单策略",
+      "summary": "默认仅做空 SOL：突破前高后回落，等待后续回测确认，以冻结区间中点为目标。",
+      "description": "使用已完成、所配置时间周期的 K 线计算此前的唐奇安回看区间。快周期 EMA 低于慢周期 EMA 时，价格扫过前高并收回区间后形成候选；必须由之后独立的阴线回测确认，且未突破冻结的极值或提前触及区间中点。候选在达到 K 根数上限后过期。按当前净值和已有及预留敞口审批真实 post-only 开仓，以实际仓位数量执行中点止盈。初始止损距离须满足基点最小距离要求，普通失效可最多尝试一根已完成 K 线的被动减仓；更大已观察缺口、异常或停止请求绕过等待。取消确认后按实际余量市价减仓。收盘检查不能保证成交价或盘中损失上限。"
+    },
+    "zh-TW": {
+      "name": "唐奇安持穩回踩掛單策略",
+      "summary": "預設僅做空 SOL：突破前高後回落，等待後續回測確認，以凍結區間中點為目標。",
+      "description": "使用已完成、所配置週期的 K 線計算此前的唐奇安回看區間。快週期 EMA 低於慢週期 EMA 時，價格掃過前高並收回區間後形成候選；必須由之後獨立的陰線回測確認，且未突破凍結極值或提前觸及中點。候選在達到 K 根數上限後過期。依目前淨值及已有與預留曝險審批 post-only 開倉，以實際部位數量執行中點止盈。初始停損距離須滿足基點最小距離要求，普通失效最多嘗試一根已完成 K 線的被動減倉；較大缺口、異常或停止請求繞過等待。取消確認後按實際餘量市價減倉，不能保證成交價或盤中損失上限。"
+    },
+    "ko": {
+      "name": "돈치안 유지 재시험 메이커",
+      "summary": "SOL 숏 전용 기본 설정: 이전 고점 돌파 실패와 이후 재시험 확인을 이용하며 고정된 범위 중간값을 목표로 합니다.",
+      "description": "구성된 시간프레임에서 완료된 봉으로 이전 돈치안 룩백 범위를 사용합니다. 빠른 EMA가 느린 EMA 아래일 때 고점을 넘었다가 범위 안으로 복귀하면 설정을 준비합니다. 이후 별도 하락 봉의 재시험 확인이 필요하며 설정은 봉 수 한도 후 만료됩니다. 현재 순자산, 총 노출과 예약 주문을 반영하여 post-only 진입을 승인하고 실제 수량으로 중간값 청산을 실행합니다. 초기 손절 거리는 최소 베이시스포인트 거리를 충족해야 합니다. 일반 손절 무효화는 완료된 봉 하나 동안만 수동적 감축을 시도할 수 있으며 큰 관측 갭이나 장애, 종료 요청은 대기 없이 취소 확인 후 실제 잔여 수량을 시장가로 감축합니다. 봉 기준 검사는 체결 가격이나 장중 손실 상한을 보장하지 않습니다."
+    }
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE"
+    ]
+  },
+  "parameter_definitions": [
+    {
+      "name": "allow_long",
+      "path": "strategy.allow_long",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "allow_short",
+      "path": "strategy.allow_short",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "signal_bar_spec",
+      "path": "strategy.signal_bar_spec",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "cooldown_bars",
+      "path": "strategy.cooldown_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "fast_ema_period",
+      "path": "strategy.fast_ema_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "slow_ema_period",
+      "path": "strategy.slow_ema_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "lookback",
+      "path": "strategy.lookback",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "compression_bps",
+      "path": "strategy.compression_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "entry_offset_bps",
+      "path": "strategy.entry_offset_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "entry_ttl_bars",
+      "path": "strategy.entry_ttl_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "max_hold_bars",
+      "path": "strategy.max_hold_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "min_body_fraction",
+      "path": "strategy.min_body_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "min_trend_spread_bps",
+      "path": "strategy.min_trend_spread_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "pullback_tolerance_bps",
+      "path": "strategy.pullback_tolerance_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0.01,
+        "exclusive_maximum": 100
+      }
+    },
+    {
+      "name": "take_profit_pct",
+      "path": "strategy.take_profit_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "use_trend_exit",
+      "path": "strategy.use_trend_exit",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "trend_confirmation",
+      "path": "strategy.trend_confirmation",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "breakout_displacement_bps",
+      "path": "strategy.breakout_displacement_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "passive_time_exit",
+      "path": "strategy.passive_time_exit",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "signal_mode",
+      "path": "strategy.signal_mode",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "entry_wick_fraction",
+      "path": "strategy.entry_wick_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "entry_mode",
+      "path": "strategy.entry_mode",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "min_reclaim_close_location",
+      "path": "strategy.min_reclaim_close_location",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "bracket_mode",
+      "path": "strategy.bracket_mode",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "range_stop_fraction",
+      "path": "strategy.range_stop_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "range_target_fraction",
+      "path": "strategy.range_target_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "min_range_bracket_pct",
+      "path": "strategy.min_range_bracket_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "exit_offset_bps",
+      "path": "strategy.exit_offset_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "manage_stop",
+      "path": "strategy.manage_stop",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "min_channel_width_bps",
+      "path": "strategy.min_channel_width_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "episode_wait_bars",
+      "path": "strategy.episode_wait_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "min_reward_risk",
+      "path": "strategy.min_reward_risk",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "min_target_bps",
+      "path": "strategy.min_target_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "episode_target_fraction",
+      "path": "strategy.episode_target_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "confirmation_price_trend",
+      "path": "strategy.confirmation_price_trend",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "long_confirmation_price_trend",
+      "path": "strategy.long_confirmation_price_trend",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "maker_invalidation_exit",
+      "path": "strategy.maker_invalidation_exit",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "maker_stop_max_multiple",
+      "path": "strategy.maker_stop_max_multiple",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening order",
+      "basis": "Runtime current equity, gross position and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "shared sizing and engine exposure hard gate; one position, entries only when flat with no open or in-flight orders; no reversal"
+    },
+    {
+      "id": "strategy_exit",
+      "kind": "risk_exit",
+      "check_frequency": "signal bar",
+      "loss_exit": true,
+      "trigger": "Frozen sweep-based initial stop with a 12bp floor, frozen range-midpoint target or maximum holding bars.",
+      "basis": "Actual average fill, frozen setup extreme and midpoint, completed one-minute closes.",
+      "action": "Actual-quantity post-only target. Ordinary invalidation allows one passive attempt for at most one completed minute; a gap beyond twice the ORIGINAL stop distance, rejection, stale data or faults requests cancel-acknowledged actual-residual market reduction. The threshold is not an intrabar loss cap."
+    },
+    {
+      "id": "runtime_exception",
+      "kind": "exception_protection",
+      "trigger": "reject, partial/unknown fill, disconnect or unreconciled restart",
+      "basis": "Observed bar freshness and strategy-owned cached orders/positions; shared Runtime exception capabilities.",
+      "check_frequency": "startup and execution events",
+      "action": "Unknown fills, denial, stale observed bars and unresolved live cancel rejection block new openings and latch protective reduction. Confirmed terminal cancel races continue protection. Persistent failures require Runtime/exchange recovery."
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cache orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "Finite event-driven cancel/actual-quantity reduce drain using the existing exit-attempt budget; no custom timer or unconditional venue recovery guarantee."
+    }
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Default trading direction is short-only SOL perpetual futures; configurable short-capable classification does not imply both directions are enabled.",
+    "Stop invalidation can delay market reduction for one completed minute. Gaps can exceed the original stop and the observed emergency threshold; this is not an intrabar loss cap.",
+    "Maker 0bp and taker 2bp are configurable modeled defaults. Funding, borrow, spread and market impact are not modeled.",
+    "Stale observed data, fatal execution faults and stopping bypass passive grace. Total stream silence and persistent venue failures require shared Runtime and exchange supervision; unconditional flattening is not guaranteed."
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Fifty-three focused signal and execution checks plus source review verify shared current-equity sizing, gross and reserved opening exposure, instrument rounding/minimums, pending/inflight duplicate guards and actual-position reduce quantities. Default fraction is 1.0 at 1x with a 1.0x opening ceiling; unchanged shared Runtime hard gate also covers direct submissions.",
+        "implementation": "strategy.py; configs/default.json; tests/test_strategy.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Frozen sweep-based loss invalidation and midpoint target reduce actual position quantity. Ordinary invalidation permits only one passive attempt for one completed minute using the ORIGINAL entry/stop reference; larger observed gaps and execution failures bypass the attempt. Cancellation acknowledgements and late/partial fills continue actual-residual market reduction. Completed-bar sampling does not enforce an intrabar cap.",
+        "implementation": "strategy.py; configs/default.json; tests/test_strategy.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Focused tests cover stale observed bars, unknown fills, denial/expiry, pending openings, terminal cancel races, shutdown rejection budgets and late partial fills. Faults block openings and bypass passive grace. Confirmed terminal cancellations continue cached-quantity protection; unknown/live rejection remains fail-closed. Shared Runtime supervises total disconnects and persistent venue failures; no unconditional flattening guarantee.",
+        "implementation": "strategy.py; configs/default.json; tests/test_strategy.py"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Source, canonical preset, market requirements and parameter definitions agree on SOL one-minute prior-range failed-high/held-retest episodes, prior EMA120/480 alignment, short-only default, frozen midpoint target, 12bp initial floor and prospective 1.0 reward/risk gate, one-bar passive invalidation, fraction1/1x and configurable maker0bp/taker2bp.",
+        "implementation": "strategy.py; configs/default.json; tests/test_strategy.py"
+      }
+    },
+    "strategy_source_sha256": "50425054c5c543e6336c0658a28d8c9ee9859f82b00551476e8cf2023345d1c1",
+    "preset_sha256": "edd86196dc25fb14d187f731c98f7fb81cec579d16b4e5b77c72c2a07ec01804"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261105-150400-625368",
+    "artifact_sha256": "dfb7e4656bbc75f64d331d186214260dd58edbedda2c6101c4cfd22147780ee6",
+    "evidence": {
+      "benchmark_start": "2025-11-05T00:00:00+00:00",
+      "benchmark_end": "2026-11-05T00:00:00+00:00",
+      "closed_positions": 1282,
+      "return_pct": 15.437090758779771,
+      "annualized_return_pct": 15.44810120397997,
+      "max_drawdown_pct": 6.7318356329927,
+      "sharpe": 1.2352867310424007,
+      "sortino": 1.9088363614921222,
+      "profit_factor": 1.2589030769386869,
+      "median_holding_minutes": 8.0,
+      "p90_holding_minutes": 28.0,
+      "trades_per_30d": 427.3333333333333,
+      "max_inactive_days": 2.9444444444444446,
+      "max_consecutive_losses": 10,
+      "loss_trade_ratio": 0.5530421216848674,
+      "worst_trade_pct": 1.0710000000000002,
+      "tail_loss_p95_pct": 0.461,
+      "long_trade_ratio": 0.0,
+      "short_trade_ratio": 1.0,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "50425054c5c543e6336c0658a28d8c9ee9859f82b00551476e8cf2023345d1c1",
+      "preset_sha256": "edd86196dc25fb14d187f731c98f7fb81cec579d16b4e5b77c72c2a07ec01804"
+    }
+  },
+  "backtest": {
+    "start": "2025-11-05T00:00:00+00:00",
+    "end": "2026-11-05T00:00:00+00:00",
+    "return_pct": 15.437090758779771,
+    "max_drawdown_pct": 6.7318356329927,
+    "sharpe": 1.2352867310424007
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "478d0194d3ec08185bbe3edae2d48775061601a4e7fcf12fdc406ff47bb89334",
+    "samples": 556699,
+    "events": {
+      "Bar": 525600,
+      "OrderInitialized": 3422,
+      "command_reserved": 3422,
+      "OrderSubmitted": 3422,
+      "command_completed": 3422,
+      "AccountState": 7064,
+      "OrderAccepted": 3286,
+      "OrderFilled": 2830,
+      "PositionOpened": 1282,
+      "PositionClosed": 1282,
+      "OrderCanceled": 943,
+      "OrderPendingCancel": 271,
+      "PositionChanged": 266,
+      "OrderCancelRejected": 181,
+      "OrderRejected": 5,
+      "run_completed": 1
+    },
+    "opening_fills": 1463,
+    "leverage": 1.0,
+    "minimum_current_equity": 99933.8686,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 115855.4103,
+        "sample": {
+          "timestamp_ns": 1793696820000000000,
+          "event": "Bar",
+          "current_equity": 115102.30324083999,
+          "leverage": 1.0,
+          "gross_exposure": 115855.4103,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 115855.4103,
+          "equivalent_leverage": 1.0065429364830711,
+          "total_exposure_fraction": 1.0065429364830711
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 115478.4813,
+        "sample": {
+          "timestamp_ns": 1793696400000000000,
+          "event": "command_reserved",
+          "current_equity": 115479.23224084,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 115478.4813,
+          "total_exposure": 115478.4813,
+          "equivalent_leverage": 0.9999934971784499,
+          "total_exposure_fraction": 0.9999934971784499
+        }
+      },
+      "max_total_exposure": {
+        "value": 115855.4103,
+        "sample": {
+          "timestamp_ns": 1793696820000000000,
+          "event": "Bar",
+          "current_equity": 115102.30324083999,
+          "leverage": 1.0,
+          "gross_exposure": 115855.4103,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 115855.4103,
+          "equivalent_leverage": 1.0065429364830711,
+          "total_exposure_fraction": 1.0065429364830711
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 1.0218532200010773,
+        "sample": {
+          "timestamp_ns": 1770150480000000000,
+          "event": "Bar",
+          "current_equity": 104005.86593042,
+          "leverage": 1.0,
+          "gross_exposure": 106278.729,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 106278.729,
+          "equivalent_leverage": 1.0218532200010773,
+          "total_exposure_fraction": 1.0218532200010773
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 1.0218532200010773,
+        "sample": {
+          "timestamp_ns": 1770150480000000000,
+          "event": "Bar",
+          "current_equity": 104005.86593042,
+          "leverage": 1.0,
+          "gross_exposure": 106278.729,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 106278.729,
+          "equivalent_leverage": 1.0218532200010773,
+          "total_exposure_fraction": 1.0218532200010773
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261105-150400-625368",
+    "period": {
+      "start": "2025-11-05T00:00:00+00:00",
+      "end": "2026-11-05T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "50425054c5c543e6336c0658a28d8c9ee9859f82b00551476e8cf2023345d1c1",
+      "preset_sha256": "edd86196dc25fb14d187f731c98f7fb81cec579d16b4e5b77c72c2a07ec01804"
+    },
+    "artifact_sha256": "dfb7e4656bbc75f64d331d186214260dd58edbedda2c6101c4cfd22147780ee6"
+  }
+}

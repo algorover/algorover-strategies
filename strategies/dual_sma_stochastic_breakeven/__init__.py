@@ -1,0 +1,5 @@
+from strategies.dual_sma_stochastic_breakeven.strategy import DualSmaStochasticBreakeven
+from strategies.dual_sma_stochastic_breakeven.strategy import DualSmaStochasticBreakevenConfig
+
+
+__all__ = ["DualSmaStochasticBreakevenConfig", "DualSmaStochasticBreakeven"]

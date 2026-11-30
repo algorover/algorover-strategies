@@ -1,0 +1,4 @@
+from strategies.moving_average_trend_following.strategy import MovingAverageTrendFollowing
+from strategies.moving_average_trend_following.strategy import MovingAverageTrendFollowingConfig
+
+__all__ = ["MovingAverageTrendFollowing", "MovingAverageTrendFollowingConfig"]

@@ -1,0 +1,4 @@
+from strategies.momentum_indicator_trend_following.strategy import MomentumIndicatorTrendFollowing
+from strategies.momentum_indicator_trend_following.strategy import MomentumIndicatorTrendFollowingConfig
+
+__all__ = ["MomentumIndicatorTrendFollowing", "MomentumIndicatorTrendFollowingConfig"]

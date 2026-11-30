@@ -1,0 +1,5 @@
+from strategies.ma_single_moving_average_trend.strategy import MaSingleMovingAverageTrend
+from strategies.ma_single_moving_average_trend.strategy import MaSingleMovingAverageTrendConfig
+
+
+__all__ = ["MaSingleMovingAverageTrend", "MaSingleMovingAverageTrendConfig"]

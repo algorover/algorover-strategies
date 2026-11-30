@@ -1,0 +1,4 @@
+from strategies.noro_3bars_channel_stop_flip.strategy import Noro3barsChannelStopFlip
+from strategies.noro_3bars_channel_stop_flip.strategy import Noro3barsChannelStopFlipConfig
+
+__all__ = ["Noro3barsChannelStopFlip", "Noro3barsChannelStopFlipConfig"]

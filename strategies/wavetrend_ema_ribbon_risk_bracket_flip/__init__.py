@@ -1,0 +1,4 @@
+from strategies.wavetrend_ema_ribbon_risk_bracket_flip.strategy import WavetrendEmaRibbonRiskBracketFlip
+from strategies.wavetrend_ema_ribbon_risk_bracket_flip.strategy import WavetrendEmaRibbonRiskBracketFlipConfig
+
+__all__ = ["WavetrendEmaRibbonRiskBracketFlip", "WavetrendEmaRibbonRiskBracketFlipConfig"]

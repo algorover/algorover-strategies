@@ -1,0 +1,4 @@
+from strategies.supertrend_roc_bracket_flip.strategy import SupertrendRocBracketFlip
+from strategies.supertrend_roc_bracket_flip.strategy import SupertrendRocBracketFlipConfig
+
+__all__ = ["SupertrendRocBracketFlip", "SupertrendRocBracketFlipConfig"]

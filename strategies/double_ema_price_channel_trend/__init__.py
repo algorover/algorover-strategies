@@ -1,0 +1,5 @@
+from strategies.double_ema_price_channel_trend.strategy import DoubleEmaPriceChannelTrend
+from strategies.double_ema_price_channel_trend.strategy import DoubleEmaPriceChannelTrendConfig
+
+
+__all__ = ["DoubleEmaPriceChannelTrend", "DoubleEmaPriceChannelTrendConfig"]

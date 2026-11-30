@@ -1,0 +1,4 @@
+from strategies.ema_dual_moving_average_crossover.strategy import EmaDualMovingAverageCrossover
+from strategies.ema_dual_moving_average_crossover.strategy import EmaDualMovingAverageCrossoverConfig
+
+__all__ = ["EmaDualMovingAverageCrossover", "EmaDualMovingAverageCrossoverConfig"]

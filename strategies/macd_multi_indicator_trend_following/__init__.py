@@ -1,0 +1,5 @@
+from strategies.macd_multi_indicator_trend_following.strategy import MacdMultiIndicatorTrendFollowing
+from strategies.macd_multi_indicator_trend_following.strategy import MacdMultiIndicatorTrendFollowingConfig
+
+
+__all__ = ["MacdMultiIndicatorTrendFollowing", "MacdMultiIndicatorTrendFollowingConfig"]

@@ -1,0 +1,4 @@
+from strategies.flexible_ma_asymmetric_cross_flip.strategy import FlexibleMaAsymmetricCrossFlip
+from strategies.flexible_ma_asymmetric_cross_flip.strategy import FlexibleMaAsymmetricCrossFlipConfig
+
+__all__ = ["FlexibleMaAsymmetricCrossFlip", "FlexibleMaAsymmetricCrossFlipConfig"]

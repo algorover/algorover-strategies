@@ -1,0 +1,4 @@
+from strategies.trend_ma_channel_extreme_flip.strategy import TrendMaChannelExtremeFlip
+from strategies.trend_ma_channel_extreme_flip.strategy import TrendMaChannelExtremeFlipConfig
+
+__all__ = ["TrendMaChannelExtremeFlip", "TrendMaChannelExtremeFlipConfig"]

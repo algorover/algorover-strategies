@@ -1,0 +1,5 @@
+from strategies.dual_channel_donchian_breakout.strategy import DualChannelDonchianBreakout
+from strategies.dual_channel_donchian_breakout.strategy import DualChannelDonchianBreakoutConfig
+
+
+__all__ = ["DualChannelDonchianBreakout", "DualChannelDonchianBreakoutConfig"]

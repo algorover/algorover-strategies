@@ -1,0 +1,5 @@
+from strategies.dpo_ema_trend_crossover.strategy import DpoEmaTrendCrossoverStrategy
+from strategies.dpo_ema_trend_crossover.strategy import DpoEmaTrendCrossoverStrategyConfig
+
+
+__all__ = ["DpoEmaTrendCrossoverStrategy", "DpoEmaTrendCrossoverStrategyConfig"]

@@ -1,0 +1,4 @@
+from strategies.momentum_breakthrough_ema_34_crossover.strategy import MomentumBreakthroughEma34Crossover
+from strategies.momentum_breakthrough_ema_34_crossover.strategy import MomentumBreakthroughEma34CrossoverConfig
+
+__all__ = ["MomentumBreakthroughEma34Crossover", "MomentumBreakthroughEma34CrossoverConfig"]

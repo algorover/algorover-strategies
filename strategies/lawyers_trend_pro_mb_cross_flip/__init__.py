@@ -1,0 +1,4 @@
+from strategies.lawyers_trend_pro_mb_cross_flip.strategy import LawyersTrendProMbCrossFlip
+from strategies.lawyers_trend_pro_mb_cross_flip.strategy import LawyersTrendProMbCrossFlipConfig
+
+__all__ = ["LawyersTrendProMbCrossFlip", "LawyersTrendProMbCrossFlipConfig"]

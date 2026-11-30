@@ -1,0 +1,359 @@
+from __future__ import annotations
+
+from datetime import timedelta
+
+from algorover_backtest_core.exposure_gate import account_exposure_snapshot
+from algorover_backtest_core.managed_config import ManagedStrategyConfig
+from algorover_backtest_core.order_sizing import (
+    OrderSizingError, capital_fraction_decision, round_order_quantity, validate_order_minimums,
+)
+from algorover_backtest_core.runtime_events import emit_order_sizing_approved, emit_order_sizing_rejection
+from nautilus_trader.config import PositiveFloat
+from nautilus_trader.config import PositiveInt
+from nautilus_trader.model.data import Bar
+from nautilus_trader.model.data import BarType
+from nautilus_trader.model.enums import OrderSide
+from nautilus_trader.model.identifiers import InstrumentId
+from nautilus_trader.model.instruments import Instrument
+from nautilus_trader.trading.strategy import Strategy
+
+from strategies.koala.scoring import empty_state
+from strategies.koala.scoring import prune_signaled
+from strategies.koala.scoring import record_entry
+from strategies.koala.scoring import record_exit
+from strategies.koala.scoring import should_enter
+from strategies.koala.scoring import was_recently_signaled
+
+
+STRATEGY_SLUG = "koala"
+
+
+def _trailing_lock_pct(peak_roe_pct: float) -> float | None:
+    if peak_roe_pct >= 300.0:
+        return 88.0
+    if peak_roe_pct >= 120.0:
+        return 80.0
+    if peak_roe_pct >= 50.0:
+        return 68.0
+    if peak_roe_pct >= 25.0:
+        return 55.0
+    if peak_roe_pct >= 12.0:
+        return 35.0
+    return None
+
+
+class KoalaConfig(ManagedStrategyConfig, frozen=True, kw_only=True):
+    """Set-and-forget trail HODL adapted from Senpi's Koala strategy."""
+
+    instrument_id: InstrumentId
+    bar_type: BarType
+    signal_bar_spec: str = "1-HOUR-LAST-INTERNAL"
+    roe_leverage: PositiveFloat = 2.0
+    fire_once_mode: bool = True
+    re_entry_cooldown_hours: PositiveFloat = 168.0
+    recent_signal_ttl_seconds: PositiveInt = 240
+    phase1_max_loss_pct: PositiveFloat = 30.0
+    phase1_consecutive_breaches: PositiveInt = 3
+    hard_timeout_days: PositiveInt = 90
+    allow_short: bool = False
+    warmup_days: PositiveInt = 1
+    initial_capital: PositiveFloat = 100000.0
+    leverage: PositiveFloat = 1.0
+    order_fraction: PositiveFloat = 1.0
+    max_equivalent_leverage: PositiveFloat = 10.0
+    max_total_exposure_fraction: PositiveFloat = 1.0
+
+
+class Koala(Strategy):
+    """Single-asset fire-once HODL with Koala's ultra-wide DSL-style exit.
+
+    Enters long once when flat and eligible, then holds until the wide trailing
+    ladder, catastrophic stop, or hard timeout fires. No scoring or smart-money
+    gates — the deploy decision is the thesis.
+
+    Strategy Refactor V3: the source ``margin_pct x min(leverage, max_leverage)`` sizing
+    (50% x 2) maps to ``order_fraction`` 1.0 at venue leverage 1 with a 1.0 envelope;
+    every opening goes through the shared managed capital-fraction decision with the
+    Runtime exposure snapshot. The source leverage survives only as ``roe_leverage``,
+    which scales price moves into the ROE used by every exit threshold, measured from the
+    actual average fill. After a restart the entry state is rebuilt from the actual
+    average entry; a net position without a strategy long record is closed. Every exit
+    latches: cancel open orders and keep closing reduce-only until flat with nothing
+    pending, with no entry on that path.
+    """
+
+    def __init__(self, config: KoalaConfig) -> None:
+        super().__init__(config)
+        if config.leverage < 1.0:
+            raise ValueError("leverage must be >= 1")
+        if config.order_fraction > config.max_total_exposure_fraction:
+            raise ValueError("order_fraction exceeds exposure envelope")
+        if config.max_total_exposure_fraction > 1.0:
+            raise ValueError("max_total_exposure_fraction must be <= 1")
+        if not 0.1 <= config.phase1_max_loss_pct < 100.0 * config.roe_leverage:
+            raise ValueError("phase1_max_loss_pct must be at least 0.1 and below 100 x roe_leverage")
+        self._exit_pending = False
+        self.instrument: Instrument | None = None
+        self.signal_bar_type, self.composite_bar_type = self._resolve_bar_type(config.signal_bar_spec)
+        self._asset_key = str(config.instrument_id.symbol).split("-")[0].upper()
+        self._koala_state = empty_state()
+        self._signaled: dict[str, float] = {}
+        self._entry_price: float | None = None
+        self._entry_leverage: float = 1.0
+        self._entry_ns: int | None = None
+        self._peak_roe_pct: float = 0.0
+        self._loss_breach_count: int = 0
+
+    def _resolve_bar_type(self, bar_spec: str) -> tuple[BarType, BarType | None]:
+        requested = BarType.from_str(f"{self.config.instrument_id}-{bar_spec}")
+        if self.config.bar_type.spec.timedelta == requested.spec.timedelta:
+            return self.config.bar_type, None
+
+        source_spec = str(self.config.bar_type).removeprefix(f"{self.config.instrument_id}-")
+        source_prefix, _, source_origin = source_spec.rsplit("-", 2)
+        composite = BarType.from_str(f"{requested}@{source_prefix}-{source_origin}")
+        return requested, composite
+
+    def on_start(self) -> None:
+        self.instrument = self.cache.instrument(self.config.instrument_id)
+        if self.instrument is None:
+            self.log.error(f"Instrument unavailable: {self.config.instrument_id}")
+            self.stop()
+            return
+
+        start = self.clock.utc_now() - timedelta(days=self.config.warmup_days)
+        if self.composite_bar_type is None:
+            self.request_bars(self.signal_bar_type, start=start)
+            self.subscribe_bars(self.signal_bar_type)
+        else:
+            self.request_aggregated_bars([self.composite_bar_type], start=start)
+            self.subscribe_bars(self.composite_bar_type)
+
+    def _is_signal_bar(self, bar: Bar) -> bool:
+        if bar.bar_type == self.signal_bar_type:
+            return True
+        return self.composite_bar_type is not None and bar.bar_type == self.composite_bar_type
+
+    def on_historical_data(self, data) -> None:
+        if isinstance(data, Bar) and self._is_signal_bar(data):
+            self._evaluate_bar(data, historical=True)
+
+    def on_bar(self, bar: Bar) -> None:
+        if not self._is_signal_bar(bar):
+            return
+        self._evaluate_bar(bar, historical=False)
+
+    def _evaluate_bar(self, bar: Bar, *, historical: bool) -> None:
+        if self.instrument is None:
+            return
+        if not historical and self._exit_pending:
+            if self._continue_exit(not self.portfolio.is_flat(self.config.instrument_id)):
+                return
+        if self._has_pending():
+            return
+
+        close = bar.close.as_double()
+        now_ts = bar.ts_event / 1_000_000_000.0
+        self._signaled = prune_signaled(self._signaled, float(self.config.recent_signal_ttl_seconds), now_ts)
+
+        is_long = self.portfolio.is_net_long(self.config.instrument_id)
+        if is_long:
+            if self._manage_long(close, bar.ts_event, historical=historical):
+                return
+            return
+
+        if historical:
+            return
+
+        if not self.portfolio.is_flat(self.config.instrument_id):
+            # A net position this long-only strategy did not open: exit rather than hold.
+            self._close_position("unknown_position", bar.ts_event)
+            return
+
+        if not should_enter(
+            self._koala_state,
+            self.config.fire_once_mode,
+            float(self.config.re_entry_cooldown_hours),
+            now_ts,
+        ):
+            return
+        if was_recently_signaled(
+            self._signaled,
+            self._asset_key,
+            float(self.config.recent_signal_ttl_seconds),
+            now_ts,
+        ):
+            return
+
+        self._signaled[self._asset_key] = now_ts
+        self._koala_state = record_entry(self._koala_state, now_ts)
+        self._koala_state["last_exit_at"] = None
+        self._enter(close)
+
+    def _manage_long(self, close: float, ts_event: int, *, historical: bool) -> bool:
+        entry = self._average_entry_price()
+        if entry is None or entry <= 0:
+            if historical:
+                return False
+            # Net long without a strategy position record: exit rather than hold unprotected.
+            self._close_position("unknown_entry_state", ts_event)
+            return True
+
+        if self._entry_price is None:
+            self._entry_price = entry
+            self._entry_leverage = float(self.config.roe_leverage)
+            self._entry_ns = ts_event
+            self._peak_roe_pct = 0.0
+            self._loss_breach_count = 0
+
+        roe_pct = self._position_roe_pct(close)
+        self._peak_roe_pct = max(self._peak_roe_pct, roe_pct)
+
+        if historical:
+            return False
+
+        if roe_pct <= -float(self.config.phase1_max_loss_pct):
+            self._loss_breach_count += 1
+            if self._loss_breach_count >= int(self.config.phase1_consecutive_breaches):
+                self._close_position("phase1_stop", ts_event)
+                return True
+        else:
+            self._loss_breach_count = 0
+
+        if self._entry_ns is not None:
+            elapsed_days = (ts_event - self._entry_ns) / (86_400 * 1_000_000_000)
+            if elapsed_days >= float(self.config.hard_timeout_days):
+                self._close_position("hard_timeout", ts_event)
+                return True
+
+        lock_pct = _trailing_lock_pct(self._peak_roe_pct)
+        if lock_pct is not None and self._peak_roe_pct > 0.0:
+            floor_roe = self._peak_roe_pct * (lock_pct / 100.0)
+            if roe_pct <= floor_roe:
+                self._close_position("trailing_lock", ts_event)
+                return True
+
+        return False
+
+    def _position_roe_pct(self, price: float) -> float:
+        entry = self._average_entry_price() or self._entry_price
+        if entry is None or entry <= 0:
+            return 0.0
+        return ((price - entry) / entry) * 100.0 * self._entry_leverage
+
+    def _average_entry_price(self) -> float | None:
+        positions = self.cache.positions_open(
+            instrument_id=self.config.instrument_id,
+            strategy_id=self.id,
+        )
+        if not positions:
+            return None
+        return float(positions[0].avg_px_open)
+
+    def _close_position(self, reason: str, ts_event: int) -> None:
+        self.log.info(f"Closing Koala position: {reason}")
+        self._exit_pending = True
+        self.cancel_all_orders(self.config.instrument_id)
+        self.close_all_positions(self.config.instrument_id, reduce_only=True)
+        now_ts = ts_event / 1_000_000_000.0
+        self._koala_state = record_exit(self._koala_state, now_ts)
+        self._entry_price = None
+        self._entry_leverage = 1.0
+        self._entry_ns = None
+        self._peak_roe_pct = 0.0
+        self._loss_breach_count = 0
+
+    def _enter(self, price: float) -> None:
+        assert self.instrument is not None
+        quantity = self._position_quantity(price)
+        if quantity is None:
+            return
+        order = self.order_factory.market(
+            instrument_id=self.config.instrument_id,
+            order_side=OrderSide.BUY,
+            quantity=quantity,
+        )
+        self.submit_order(order)
+        self._entry_price = price
+        self._entry_leverage = float(self.config.roe_leverage)
+        self._entry_ns = None
+        self._peak_roe_pct = 0.0
+        self._loss_breach_count = 0
+
+    def _continue_exit(self, in_position: bool) -> bool:
+        """Keep closing until actually flat with nothing pending; True while in progress."""
+        self.cancel_all_orders(self.config.instrument_id)
+        if in_position:
+            self.close_all_positions(self.config.instrument_id, reduce_only=True)
+            return True
+        if self._has_pending():
+            return True
+        self._exit_pending = False
+        return False
+
+    def _has_pending(self) -> bool:
+        return bool(
+            self.cache.orders_open(instrument_id=self.config.instrument_id, strategy_id=self.id)
+            or self.cache.orders_inflight(instrument_id=self.config.instrument_id, strategy_id=self.id)
+        )
+
+    def _position_quantity(self, price: float):
+        """Use the Runtime snapshot; never assume flat equity or zero reservations."""
+        try:
+            snapshot = account_exposure_snapshot(
+                self.portfolio, self.cache, [self.config.instrument_id], fallback_price=price,
+            )
+            c = self.config
+            decision = capital_fraction_decision(
+                initial_capital=c.initial_capital, leverage=c.leverage,
+                order_fraction=c.order_fraction,
+                max_total_exposure_fraction=c.max_total_exposure_fraction,
+                max_equivalent_leverage=c.max_equivalent_leverage,
+                current_equity=snapshot.current_equity,
+                current_gross_exposure=snapshot.current_gross_exposure,
+                reserved_open_order_exposure=snapshot.reserved_open_order_exposure,
+                price=price, contract_multiplier=float(self.instrument.multiplier),
+            )
+            quantity = round_order_quantity(
+                raw_quantity=decision.raw_quantity,
+                rounder=lambda raw: self.instrument.make_qty(raw, round_down=True),
+            )
+            minimums = validate_order_minimums(
+                quantity=float(quantity), price=price,
+                contract_multiplier=float(self.instrument.multiplier),
+                min_quantity=(float(self.instrument.min_quantity)
+                              if self.instrument.min_quantity is not None else None),
+                min_notional=(float(self.instrument.min_notional)
+                              if self.instrument.min_notional is not None else None),
+            )
+        except OrderSizingError as error:
+            emit_order_sizing_rejection(
+                strategy_slug=STRATEGY_SLUG, instrument_id=str(self.config.instrument_id),
+                error=error,
+            )
+            return None
+        emit_order_sizing_approved(
+            strategy_slug=STRATEGY_SLUG, instrument_id=str(self.config.instrument_id),
+            context={"target_notional": decision.target_notional,
+                     "current_equity": snapshot.current_equity,
+                     "current_gross_exposure": snapshot.current_gross_exposure,
+                     "reserved_open_order_exposure": snapshot.reserved_open_order_exposure,
+                     "maximum_notional": decision.maximum_notional,
+                     "quantity": float(quantity), "actual_notional": minimums.actual_notional},
+        )
+        return quantity
+
+    def on_stop(self) -> None:
+        self.cancel_all_orders(self.config.instrument_id)
+        self.close_all_positions(self.config.instrument_id, reduce_only=True)
+        self.unsubscribe_bars(self.composite_bar_type or self.signal_bar_type)
+
+    def on_reset(self) -> None:
+        self._koala_state = empty_state()
+        self._signaled.clear()
+        self._entry_price = None
+        self._entry_leverage = 1.0
+        self._entry_ns = None
+        self._peak_roe_pct = 0.0
+        self._loss_breach_count = 0
+        self._exit_pending = False

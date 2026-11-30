@@ -1,0 +1,4 @@
+from strategies.avg_stoch_cross_pyramid_flip.strategy import AvgStochCrossPyramidFlip
+from strategies.avg_stoch_cross_pyramid_flip.strategy import AvgStochCrossPyramidFlipConfig
+
+__all__ = ["AvgStochCrossPyramidFlip", "AvgStochCrossPyramidFlipConfig"]

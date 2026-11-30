@@ -1,0 +1,4 @@
+from strategies.solid_moving_average_system.strategy import SolidMovingAverageSystem
+from strategies.solid_moving_average_system.strategy import SolidMovingAverageSystemConfig
+
+__all__ = ["SolidMovingAverageSystem", "SolidMovingAverageSystemConfig"]

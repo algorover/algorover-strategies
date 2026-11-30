@@ -1,0 +1,4 @@
+from strategies.sma200_rsi2_regime_dual_size_long.strategy import Sma200Rsi2RegimeDualSizeLong
+from strategies.sma200_rsi2_regime_dual_size_long.strategy import Sma200Rsi2RegimeDualSizeLongConfig
+
+__all__ = ["Sma200Rsi2RegimeDualSizeLong", "Sma200Rsi2RegimeDualSizeLongConfig"]

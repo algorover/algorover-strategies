@@ -1,0 +1,2 @@
+from strategies.multi_indicator_confirm_bracket_flip.strategy import MultiIndicatorConfirmBracketFlip
+from strategies.multi_indicator_confirm_bracket_flip.strategy import MultiIndicatorConfirmBracketFlipConfig

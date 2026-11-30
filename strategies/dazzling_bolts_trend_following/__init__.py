@@ -1,0 +1,4 @@
+from strategies.dazzling_bolts_trend_following.strategy import DazzlingBoltsTrendFollowing
+from strategies.dazzling_bolts_trend_following.strategy import DazzlingBoltsTrendFollowingConfig
+
+__all__ = ["DazzlingBoltsTrendFollowing", "DazzlingBoltsTrendFollowingConfig"]

@@ -1,0 +1,4 @@
+from strategies.tv_3x_supertrend_bs5e8.strategy import Tv3xSupertrendBs5e8Strategy
+from strategies.tv_3x_supertrend_bs5e8.strategy import Tv3xSupertrendBs5e8StrategyConfig
+
+__all__ = ["Tv3xSupertrendBs5e8Strategy", "Tv3xSupertrendBs5e8StrategyConfig"]

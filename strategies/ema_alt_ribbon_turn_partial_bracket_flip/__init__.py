@@ -1,0 +1,3 @@
+from strategies.ema_alt_ribbon_turn_partial_bracket_flip.strategy import EmaAltRibbonTurnPartialBracketFlip, EmaAltRibbonTurnPartialBracketFlipConfig
+
+__all__ = ["EmaAltRibbonTurnPartialBracketFlip", "EmaAltRibbonTurnPartialBracketFlipConfig"]

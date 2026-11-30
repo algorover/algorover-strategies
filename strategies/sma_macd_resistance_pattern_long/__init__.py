@@ -1,0 +1,4 @@
+from strategies.sma_macd_resistance_pattern_long.strategy import SmaMacdResistancePatternLong
+from strategies.sma_macd_resistance_pattern_long.strategy import SmaMacdResistancePatternLongConfig
+
+__all__ = ["SmaMacdResistancePatternLong", "SmaMacdResistancePatternLongConfig"]

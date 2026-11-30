@@ -1,0 +1,4 @@
+from strategies.vegas_supertrend_enhanced_flip.strategy import VegasSupertrendEnhancedFlip
+from strategies.vegas_supertrend_enhanced_flip.strategy import VegasSupertrendEnhancedFlipConfig
+
+__all__ = ["VegasSupertrendEnhancedFlip", "VegasSupertrendEnhancedFlipConfig"]

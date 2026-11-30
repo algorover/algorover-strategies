@@ -1,0 +1,5 @@
+from strategies.knn_adaptive_parametric_trend_following.strategy import KNNAdaptiveTrendFollowing
+from strategies.knn_adaptive_parametric_trend_following.strategy import KNNAdaptiveTrendFollowingConfig
+
+
+__all__ = ["KNNAdaptiveTrendFollowing", "KNNAdaptiveTrendFollowingConfig"]

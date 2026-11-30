@@ -1,0 +1,4 @@
+from strategies.ma10_candle_pivot_trend_flip.strategy import Ma10CandlePivotTrendFlip
+from strategies.ma10_candle_pivot_trend_flip.strategy import Ma10CandlePivotTrendFlipConfig
+
+__all__ = ["Ma10CandlePivotTrendFlip", "Ma10CandlePivotTrendFlipConfig"]

@@ -1,0 +1,4 @@
+from strategies.consecutive_up_down_reverse_sl_tp.strategy import ConsecutiveUpDownReverseSlTp
+from strategies.consecutive_up_down_reverse_sl_tp.strategy import ConsecutiveUpDownReverseSlTpConfig
+
+__all__ = ["ConsecutiveUpDownReverseSlTp", "ConsecutiveUpDownReverseSlTpConfig"]

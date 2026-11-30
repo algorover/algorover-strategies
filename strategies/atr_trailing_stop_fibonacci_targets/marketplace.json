@@ -1,0 +1,438 @@
+{
+  "manifest_version": 2,
+  "slug": "atr-trailing-stop-fibonacci-targets",
+  "version": "0.2.4",
+  "name": "ATR Trailing Stop with Fibonacci Targets",
+  "summary": "Daily bidirectional entries from an ATR trail-stop calculation.",
+  "description": "A NautilusTrader migration of the FMZ Pine strategy, preserving its daily bar logic, ATR trail-stop entries, plotted Fibonacci calculations, and position reversals.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "mixed"
+  },
+  "markets": {
+    "assets": [
+      "SOL"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-day"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 150000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261030-011700-630599",
+    "artifact_sha256": "205c2ba6f8020c7b78d5adecbead344412e513f177986604e642aee625e548e1",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 30,
+      "return_pct": 11.942252138650018,
+      "annualized_return_pct": 58.06294279915034,
+      "max_drawdown_pct": 4.067164775632515,
+      "sharpe": 1.9639485782072565,
+      "sortino": 6.6402327926322995,
+      "profit_factor": 2.2655841692908494,
+      "median_holding_minutes": 2880.0,
+      "p90_holding_minutes": 11520.0,
+      "trades_per_30d": 10.0,
+      "max_inactive_days": 9.0,
+      "max_consecutive_losses": 5,
+      "loss_trade_ratio": 0.5666666666666667,
+      "worst_trade_pct": 5.686,
+      "tail_loss_p95_pct": 5.686,
+      "long_trade_ratio": 0.5,
+      "short_trade_ratio": 0.5,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "9b86d2bf78c556917c41a8c93136ace310f995ffae1fc45c27dee975f874175e",
+      "preset_sha256": "0f2bca699cd63e1562cb2303387b9ee6d3c5d862f5c8d78eeaf3efc77ddaa1dd"
+    }
+  },
+  "distribution": "all",
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 11.942252138650018,
+    "max_drawdown_pct": 4.067164775632515,
+    "sharpe": 1.9639485782072565
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "ATR 추적 손절과 피보나치 목표",
+      "summary": "ATR 추적 손절 계산에서 나오는 일봉 양방향 진입.",
+      "description": "일봉 로직, ATR 추적 손절 진입, 표시용 피보나치 계산, 포지션 반전을 유지한다."
+    },
+    "zh-CN": {
+      "name": "ATR 跟踪止损与斐波那契目标",
+      "summary": "由 ATR 跟踪止损计算产生的日线双向入场。",
+      "description": "保留日线逻辑、ATR 跟踪止损入场、用于绘图的斐波那契计算及持仓反转。"
+    },
+    "zh-TW": {
+      "name": "ATR 跟蹤止損與斐波那契目標",
+      "summary": "由 ATR 跟蹤止損計算產生的日線雙向入場。",
+      "description": "保留日線邏輯、ATR 跟蹤止損入場、用於繪圖的斐波那契計算及持倉反轉。"
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "atr_period",
+      "path": "strategy.atr_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "atr_factor",
+      "path": "strategy.atr_factor",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "fib1_level",
+      "path": "strategy.fib1_level",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "fib2_level",
+      "path": "strategy.fib2_level",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "fib3_level",
+      "path": "strategy.fib3_level",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure_cap",
+      "kind": "exposure_limit",
+      "trigger": "before each exposure-increasing order",
+      "basis": "current equity, gross exposure, and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "reject opening order"
+    },
+    {
+      "id": "signal_exit",
+      "kind": "signal_exit",
+      "trigger": "strategy signal or stop condition",
+      "basis": "strategy signal and position state",
+      "check_frequency": "on bar",
+      "action": "reduce-only close or reversal",
+      "loss_exit": true
+    },
+    {
+      "id": "shutdown_cleanup",
+      "kind": "shutdown",
+      "trigger": "strategy stop or reset",
+      "basis": "open orders and current position",
+      "check_frequency": "on shutdown",
+      "action": "cancel opening orders and reduce-only close"
+    }
+  ],
+  "strategy_details": {
+    "mechanism": "Native NautilusTrader strategy preserving the source indicator and signal topology.",
+    "entry_exit": "Signal conditions remain unchanged; exposure-increasing entries use managed capital-fraction sizing and exits use actual position quantity.",
+    "position_management": "Managed capital fraction sizing includes current-equity, gross-exposure, reserved-order, rounding, and minimum checks.",
+    "suitable_markets": "Linear perpetual SOL/USDT bar markets with instrument quantity and minimum rules.",
+    "primary_risks": "Bar-based signals can gap through levels; Runtime owns exchange execution and reconciliation.",
+    "tunable_directions": "Strategy-private indicator parameters and managed sizing parameters in configs/default.json."
+  },
+  "capabilities": [
+    "capital_fraction_sizing",
+    "managed_exposure_limits",
+    "reduce_only_exits",
+    "long_short"
+  ],
+  "limitations": [
+    "Signals use completed bars; Runtime owns exchange effect and reconciliation."
+  ],
+  "market_requirements": {
+    "family": "pair",
+    "base": "SOL",
+    "quote": "USDT",
+    "instrument_kind": "perpetual",
+    "settlement": "USDT",
+    "contract_form": "linear",
+    "data": {
+      "type": "bars",
+      "interval": "1d",
+      "price_type": "last"
+    }
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "0.2.2",
+    "strategy_source_sha256": "9b86d2bf78c556917c41a8c93136ace310f995ffae1fc45c27dee975f874175e",
+    "preset_sha256": "0f2bca699cd63e1562cb2303387b9ee6d3c5d862f5c8d78eeaf3efc77ddaa1dd",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Managed sizing uses current equity, gross exposure, reserved opening orders, rounding, and minimum-order validation.",
+        "implementation": "strategy.py managed sizing helper"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Signal exits and shutdown cleanup remain reduce-only at the position boundary.",
+        "implementation": "strategy.py signal and shutdown exits"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Runtime owns execution failure classification, retry safety, and opening hard-gate enforcement.",
+        "implementation": "algorover-backtest-core runtime events"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Managed fields and strategy parameters match configs/default.json and marketplace.json.",
+        "implementation": "marketplace.json; configs/default.json"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "v3_admission": {
+    "schema_version": 1,
+    "strategy_version": "0.2.2",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Managed sizing uses current equity, gross exposure, reserved opening orders, rounding, and minimum-order validation.",
+        "implementation": "strategy.py managed sizing helper"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Signal exits and shutdown cleanup remain reduce-only at the position boundary.",
+        "implementation": "strategy.py signal and shutdown exits"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Runtime owns execution failure classification, retry safety, and opening hard-gate enforcement.",
+        "implementation": "algorover-backtest-core runtime events"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Managed fields and strategy parameters match configs/default.json and marketplace.json.",
+        "implementation": "marketplace.json; configs/default.json"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "runtime_contract": "v3_managed_sizing",
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "762dce333a462d4f35c335d2f487904212cad16b04a06ea2c7c3d01e856dd367",
+    "samples": 511,
+    "events": {
+      "Bar": 90,
+      "OrderInitialized": 60,
+      "command_reserved": 60,
+      "OrderSubmitted": 60,
+      "command_completed": 60,
+      "OrderFilled": 60,
+      "AccountState": 60,
+      "PositionOpened": 30,
+      "PositionClosed": 30,
+      "run_completed": 1
+    },
+    "opening_fills": 30,
+    "leverage": 1.0,
+    "minimum_current_equity": 97976.3769492,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 38422.209599999995,
+        "sample": {
+          "timestamp_ns": 1787616000000000000,
+          "event": "Bar",
+          "current_equity": 107234.95638855,
+          "leverage": 1.0,
+          "gross_exposure": 38422.209599999995,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 38422.209599999995,
+          "equivalent_leverage": 0.35829929804589844,
+          "total_exposure_fraction": 0.35829929804589844
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 34291.53,
+        "sample": {
+          "timestamp_ns": 1791763200000000000,
+          "event": "command_reserved",
+          "current_equity": 114306.71543995,
+          "leverage": 1.0,
+          "gross_exposure": 30901.332,
+          "reserved_open_order_exposure": 34291.53,
+          "total_exposure": 65192.861999999994,
+          "equivalent_leverage": 0.5703327380992631,
+          "total_exposure_fraction": 0.5703327380992631
+        }
+      },
+      "max_total_exposure": {
+        "value": 69381.2568,
+        "sample": {
+          "timestamp_ns": 1787702400000000000,
+          "event": "command_reserved",
+          "current_equity": 106303.13238855,
+          "leverage": 1.0,
+          "gross_exposure": 37490.3856,
+          "reserved_open_order_exposure": 31890.871199999998,
+          "total_exposure": 69381.2568,
+          "equivalent_leverage": 0.6526736817726466,
+          "total_exposure_fraction": 0.6526736817726466
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.6526736817726466,
+        "sample": {
+          "timestamp_ns": 1787702400000000000,
+          "event": "command_reserved",
+          "current_equity": 106303.13238855,
+          "leverage": 1.0,
+          "gross_exposure": 37490.3856,
+          "reserved_open_order_exposure": 31890.871199999998,
+          "total_exposure": 69381.2568,
+          "equivalent_leverage": 0.6526736817726466,
+          "total_exposure_fraction": 0.6526736817726466
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.6526736817726466,
+        "sample": {
+          "timestamp_ns": 1787702400000000000,
+          "event": "command_reserved",
+          "current_equity": 106303.13238855,
+          "leverage": 1.0,
+          "gross_exposure": 37490.3856,
+          "reserved_open_order_exposure": 31890.871199999998,
+          "total_exposure": 69381.2568,
+          "equivalent_leverage": 0.6526736817726466,
+          "total_exposure_fraction": 0.6526736817726466
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261030-011700-630599",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "9b86d2bf78c556917c41a8c93136ace310f995ffae1fc45c27dee975f874175e",
+      "preset_sha256": "0f2bca699cd63e1562cb2303387b9ee6d3c5d862f5c8d78eeaf3efc77ddaa1dd"
+    },
+    "artifact_sha256": "205c2ba6f8020c7b78d5adecbead344412e513f177986604e642aee625e548e1"
+  }
+}

@@ -1,0 +1,489 @@
+{
+  "manifest_version": 2,
+  "slug": "atr-rsi-trend-following",
+  "version": "0.2.5",
+  "name": "ATR and RSI Trend Following Strategy",
+  "summary": "Bidirectional RSI trend entries gated by normalized ATR volatility.",
+  "description": "A migration of FMZ 428792 preserving its hourly signals, marketable limit entries, trailing stops, and asymmetric profit targets.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "mixed"
+  },
+  "markets": {
+    "assets": [
+      "BTC"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-hour"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261030-011638-574646",
+    "artifact_sha256": "477926b0725d483b9b14062d313c6a52cb47308d0ff8b60184b98fcc082979eb",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 72,
+      "return_pct": 2.989015044800035,
+      "annualized_return_pct": 12.696048637132606,
+      "max_drawdown_pct": 3.200678364500942,
+      "sharpe": 1.1149864516650618,
+      "sortino": 2.357267088133197,
+      "profit_factor": 1.3032612734326867,
+      "median_holding_minutes": 780.0,
+      "p90_holding_minutes": 2520.0,
+      "trades_per_30d": 24.0,
+      "max_inactive_days": 9.166666666666666,
+      "max_consecutive_losses": 9,
+      "loss_trade_ratio": 0.5833333333333334,
+      "worst_trade_pct": 1.4489999999999998,
+      "tail_loss_p95_pct": 1.422,
+      "long_trade_ratio": 0.5416666666666666,
+      "short_trade_ratio": 0.4583333333333333,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "8e83e4db3fa0c9a18e48f236d29fa07a4697c543d8fac2248652103e47c706ce",
+      "preset_sha256": "c0ae8055e8288af9c5df1cd6061cc678b9a22188613edcf157223adabc114b36"
+    }
+  },
+  "distribution": "all",
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 2.989015044800035,
+    "max_drawdown_pct": 3.200678364500942,
+    "sharpe": 1.1149864516650618
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX",
+      "DIGIFINEX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "ATR·RSI 추세 추종 전략",
+      "summary": "정규화 ATR 변동성 조건을 적용한 양방향 RSI 추세 진입.",
+      "description": "시간봉 신호, 즉시 체결 가능한 지정가 진입, 추적 손절, 비대칭 이익 목표를 유지한다."
+    },
+    "zh-CN": {
+      "name": "ATR 与 RSI 趋势跟踪策略",
+      "summary": "由归一化 ATR 波动率门槛控制的双向 RSI 趋势入场。",
+      "description": "保留小时信号、可成交限价入场、跟踪止损及非对称盈利目标。"
+    },
+    "zh-TW": {
+      "name": "ATR 與 RSI 趨勢跟蹤策略",
+      "summary": "由歸一化 ATR 波動率門檻控制的雙向 RSI 趨勢入場。",
+      "description": "保留小時信號、可成交限價入場、跟蹤止損及非對稱盈利目標。"
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "atr_length",
+      "path": "strategy.atr_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "atr_ma_length",
+      "path": "strategy.atr_ma_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "rsi_length",
+      "path": "strategy.rsi_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "rsi_entry",
+      "path": "strategy.rsi_entry",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "atr_ma_norm_min",
+      "path": "strategy.atr_ma_norm_min",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "atr_ma_norm_max",
+      "path": "strategy.atr_ma_norm_max",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "trailing_percent",
+      "path": "strategy.trailing_percent",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "entry_offset",
+      "path": "strategy.entry_offset",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "account_currency",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Workspace maximum notional exposure divided by current equity; Runtime applies this cap together with the measured envelope."
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "trade_start_ns",
+      "path": "strategy.trade_start_ns",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure_cap",
+      "kind": "exposure_limit",
+      "trigger": "Before each opening order, current and reserved exposure are evaluated against the managed envelope.",
+      "basis": "current equity, gross exposure, reserved opening exposure, max_equivalent_leverage",
+      "check_frequency": "on_order",
+      "action": "reject_opening_order",
+      "loss_exit": false
+    },
+    {
+      "id": "shutdown_flatten",
+      "kind": "lifecycle_exit",
+      "trigger": "Strategy on_stop",
+      "basis": "strategy_lifecycle",
+      "check_frequency": "on_stop",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": false
+    }
+  ],
+  "strategy_details": {
+    "mechanism": "A migration of FMZ 428792 preserving its hourly signals, marketable limit entries, trailing stops, and asymmetric profit targets.",
+    "entry_exit": "Signals and existing exit behavior are preserved; opening orders use managed capital-fraction sizing.",
+    "position_management": "Managed order_fraction sizing with current-equity, gross-exposure, and reserved-order checks; exits remain reduce-only where implemented.",
+    "suitable_markets": "BTC/USDT linear perpetual bars.",
+    "primary_risks": "Exposure caps reject orders that exceed available managed capacity; bar-based exits can gap through trigger levels.",
+    "tunable_directions": "Strategy-private indicator parameters and managed sizing parameters."
+  },
+  "capabilities": [
+    "capital_fraction_sizing",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Bar-based signals and exits may gap through market levels.",
+    "Single logical market; Runtime market resolution is required for Live."
+  ],
+  "market_requirements": {
+    "family": "pair",
+    "base": "BTC",
+    "quote": "USDT",
+    "instrument_kind": "perpetual",
+    "settlement": "USDT",
+    "contract_form": "linear",
+    "data": {
+      "type": "bars",
+      "interval": "1h",
+      "price_type": "last"
+    }
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "0.2.3",
+    "strategy_source_sha256": "8e83e4db3fa0c9a18e48f236d29fa07a4697c543d8fac2248652103e47c706ce",
+    "preset_sha256": "c0ae8055e8288af9c5df1cd6061cc678b9a22188613edcf157223adabc114b36",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Managed sizing rejects over-limit exposure through capital_fraction_decision with explicit current equity, gross exposure, reserved opening exposure, quantity rounding, and minimum-order validation.",
+        "implementation": "strategy.py managed sizing helper"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Existing reduce-only signal and lifecycle exits are retained; managed exposure rejection is enforced before opening orders.",
+        "implementation": "strategy.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Runtime exception protection declaration and fail-closed opening-order gate are retained.",
+        "implementation": "strategy-agent exception protection actor"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Preset and Manifest parameter definitions match the managed runtime fields and measured exposure envelope.",
+        "implementation": "marketplace.json; configs/default.json"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "v3_admission": {
+    "schema_version": 1,
+    "strategy_version": "0.2.3",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Authoritative replay validated V3 sizing with current equity, gross exposure, reserved opening exposure, quantity rounding, and minimum-order validation.",
+        "implementation": "strategy.py managed sizing helper and algorover_backtest_core.v3_snapshot"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Existing signal and exit behavior retained; managed exposure rejection is enforced before opening orders.",
+        "implementation": "strategy.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Runtime exception protection declaration retained.",
+        "implementation": "marketplace.json"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Preset and Manifest declarations match the V3 public sizing parameters and measured exposure envelope.",
+        "implementation": "marketplace.json; configs/default.json"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "runtime_contract": "v3_managed_sizing",
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "0ffc5b91e7aab12a06a93bcd3f5d59a9022aaea74a57541212689cb78f7ee92b",
+    "samples": 24926,
+    "events": {
+      "Bar": 2160,
+      "OrderInitialized": 2831,
+      "command_reserved": 2831,
+      "OrderSubmitted": 2831,
+      "command_completed": 2831,
+      "AccountState": 5646,
+      "OrderAccepted": 2815,
+      "OrderFilled": 149,
+      "PositionOpened": 72,
+      "OrderCanceled": 2667,
+      "PositionChanged": 5,
+      "PositionClosed": 72,
+      "OrderRejected": 15,
+      "run_completed": 1
+    },
+    "opening_fills": 72,
+    "leverage": 1.0,
+    "minimum_current_equity": 99220.44565305,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 31920.873600000003,
+        "sample": {
+          "timestamp_ns": 1790002800000000000,
+          "event": "Bar",
+          "current_equity": 104578.69134065,
+          "leverage": 1.0,
+          "gross_exposure": 31920.873600000003,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 31920.873600000003,
+          "equivalent_leverage": 0.30523305647440513,
+          "total_exposure_fraction": 0.30523305647440513
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 31473.5162,
+        "sample": {
+          "timestamp_ns": 1790265600000000000,
+          "event": "command_reserved",
+          "current_equity": 104962.63376293001,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 31473.5162,
+          "total_exposure": 31473.5162,
+          "equivalent_leverage": 0.2998544822254222,
+          "total_exposure_fraction": 0.2998544822254222
+        }
+      },
+      "max_total_exposure": {
+        "value": 31920.873600000003,
+        "sample": {
+          "timestamp_ns": 1790002800000000000,
+          "event": "Bar",
+          "current_equity": 104578.69134065,
+          "leverage": 1.0,
+          "gross_exposure": 31920.873600000003,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 31920.873600000003,
+          "equivalent_leverage": 0.30523305647440513,
+          "total_exposure_fraction": 0.30523305647440513
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.30797663472063247,
+        "sample": {
+          "timestamp_ns": 1787302800000000000,
+          "event": "Bar",
+          "current_equity": 102439.79069587,
+          "leverage": 1.0,
+          "gross_exposure": 31549.062,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 31549.062,
+          "equivalent_leverage": 0.30797663472063247,
+          "total_exposure_fraction": 0.30797663472063247
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.30797663472063247,
+        "sample": {
+          "timestamp_ns": 1787302800000000000,
+          "event": "Bar",
+          "current_equity": 102439.79069587,
+          "leverage": 1.0,
+          "gross_exposure": 31549.062,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 31549.062,
+          "equivalent_leverage": 0.30797663472063247,
+          "total_exposure_fraction": 0.30797663472063247
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261030-011638-574646",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "8e83e4db3fa0c9a18e48f236d29fa07a4697c543d8fac2248652103e47c706ce",
+      "preset_sha256": "c0ae8055e8288af9c5df1cd6061cc678b9a22188613edcf157223adabc114b36"
+    },
+    "artifact_sha256": "477926b0725d483b9b14062d313c6a52cb47308d0ff8b60184b98fcc082979eb"
+  }
+}

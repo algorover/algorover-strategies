@@ -1,0 +1,4 @@
+from strategies.trend_analysis_index_stance_flip.strategy import TrendAnalysisIndexStanceFlip
+from strategies.trend_analysis_index_stance_flip.strategy import TrendAnalysisIndexStanceFlipConfig
+
+__all__ = ["TrendAnalysisIndexStanceFlip", "TrendAnalysisIndexStanceFlipConfig"]

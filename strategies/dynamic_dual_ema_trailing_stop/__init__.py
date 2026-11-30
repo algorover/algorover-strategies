@@ -1,0 +1,5 @@
+from strategies.dynamic_dual_ema_trailing_stop.strategy import DynamicDualEmaTrailingStop
+from strategies.dynamic_dual_ema_trailing_stop.strategy import DynamicDualEmaTrailingStopConfig
+
+
+__all__ = ["DynamicDualEmaTrailingStop", "DynamicDualEmaTrailingStopConfig"]

@@ -1,0 +1,4 @@
+from strategies.first_candle_breakout_trail_eod_flip.strategy import FirstCandleBreakoutTrailEodFlip
+from strategies.first_candle_breakout_trail_eod_flip.strategy import FirstCandleBreakoutTrailEodFlipConfig
+
+__all__ = ["FirstCandleBreakoutTrailEodFlip", "FirstCandleBreakoutTrailEodFlipConfig"]

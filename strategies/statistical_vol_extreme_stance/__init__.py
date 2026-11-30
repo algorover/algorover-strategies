@@ -1,0 +1,4 @@
+from strategies.statistical_vol_extreme_stance.strategy import StatisticalVolExtremeStance
+from strategies.statistical_vol_extreme_stance.strategy import StatisticalVolExtremeStanceConfig
+
+__all__ = ["StatisticalVolExtremeStance", "StatisticalVolExtremeStanceConfig"]

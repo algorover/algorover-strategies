@@ -1,0 +1,4 @@
+from strategies.bb_kc_squeeze_breakout_8ema_flip.strategy import BbKcSqueezeBreakout8emaFlip
+from strategies.bb_kc_squeeze_breakout_8ema_flip.strategy import BbKcSqueezeBreakout8emaFlipConfig
+
+__all__ = ["BbKcSqueezeBreakout8emaFlip", "BbKcSqueezeBreakout8emaFlipConfig"]

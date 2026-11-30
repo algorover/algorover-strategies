@@ -1,0 +1,4 @@
+from strategies.triple_smoothed_ma_filter_bracket_flip.strategy import TripleSmoothedMaFilterBracketFlip
+from strategies.triple_smoothed_ma_filter_bracket_flip.strategy import TripleSmoothedMaFilterBracketFlipConfig
+
+__all__ = ["TripleSmoothedMaFilterBracketFlip", "TripleSmoothedMaFilterBracketFlipConfig"]

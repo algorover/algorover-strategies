@@ -1,0 +1,4 @@
+from strategies.bb_keltner_dual_revert_bracket.strategy import BbKeltnerDualRevertBracket
+from strategies.bb_keltner_dual_revert_bracket.strategy import BbKeltnerDualRevertBracketConfig
+
+__all__ = ["BbKeltnerDualRevertBracket", "BbKeltnerDualRevertBracketConfig"]

@@ -1,0 +1,5 @@
+from strategies.dual_moving_average_reversal_strategy.strategy import DualMovingAverageReversal
+from strategies.dual_moving_average_reversal_strategy.strategy import DualMovingAverageReversalConfig
+
+
+__all__ = ["DualMovingAverageReversal", "DualMovingAverageReversalConfig"]

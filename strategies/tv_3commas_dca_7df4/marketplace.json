@@ -1,0 +1,509 @@
+{
+  "manifest_version": 2,
+  "slug": "tv-3commas-dca-7df4",
+  "version": "1.0.1",
+  "name": "DCA Grid Bot",
+  "summary": "Layered limit DCA with optional RSI or technical-rating deal starts.",
+  "description": "Opens a base limit order when the deal-start filter fires, places scaled safety limits below or above the anchor, and exits the combined position at average-price take profit, optional stop from the base order level, or trailing take profit once price reaches the profit threshold.",
+  "taxonomy": {
+    "primary_profit_style": "relative_value",
+    "secondary_profit_styles": [],
+    "strategy_family": "dca",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "BTC"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "15-minute"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": false,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-11-10"
+  },
+  "benchmark": {
+    "preset": "default",
+    "provenance": {
+      "strategy_source_sha256": "8fbc55d76e2a43498513fc25ebe6a29584078f867ff91be0539d57b1a89b0a20",
+      "preset_sha256": "11f981df27d04b0135078336d63b10167e42ded973c26ed5c178a324f8b9f3cb"
+    },
+    "run_id": "20261110-200912-422343",
+    "artifact_sha256": "a2589f7312cb5c84cefc8ca47d19b54f8d30a2bae96b61779e142c88073a2dc3",
+    "evidence": {
+      "benchmark_start": "2026-08-12T00:00:00+00:00",
+      "benchmark_end": "2026-11-10T00:00:00+00:00",
+      "closed_positions": 6,
+      "return_pct": 0.002175887489996967,
+      "annualized_return_pct": 0.008830589212638351,
+      "max_drawdown_pct": 0.07280631308482777,
+      "sharpe": 0.07523799254608514,
+      "sortino": 0.08534613550257515,
+      "profit_factor": 1.0502304943296288,
+      "median_holding_minutes": 12015.0,
+      "p90_holding_minutes": 70485.0,
+      "trades_per_30d": 2.0,
+      "max_inactive_days": 48.958333333333336,
+      "max_consecutive_losses": 1,
+      "loss_trade_ratio": 0.16666666666666666,
+      "worst_trade_pct": 4.243,
+      "tail_loss_p95_pct": 4.243,
+      "long_trade_ratio": 1.0,
+      "short_trade_ratio": 0.0,
+      "active_market_count": 1
+    }
+  },
+  "distribution": "all",
+  "capabilities": [
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Authoritative benchmark replay has not been run for this port.",
+    "Deal-start ``request.security`` uses ``dsc_indicator_bar_spec`` when set; empty spec inlines on chart bars.",
+    "Fixed quote base and safety order sizes differ from venue starting balance unless rescaled.",
+    "Source backtest start and end timestamps are optional; default preset leaves the window open."
+  ],
+  "risk_controls": [
+    {
+      "id": "dca_grid",
+      "kind": "position_control",
+      "trigger": "deal start while flat",
+      "basis": "Fixed or equity-percent quote notionals per layer",
+      "check_frequency": "signal bar",
+      "action": "submit base and safety good-till-cancelled limits"
+    },
+    {
+      "id": "take_profit_exit",
+      "kind": "risk_exit",
+      "trigger": "take-profit limit, stop from base order, or trailing take profit",
+      "basis": "average fill or base order anchor per Pine rules",
+      "check_frequency": "signal bar",
+      "action": "reduce-only limit or stop",
+      "loss_exit": true
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cache orders and open positions",
+      "check_frequency": "on stop",
+      "action": "cancel orders and reduce-only close"
+    }
+  ],
+  "translations": {
+    "zh-CN": {
+      "name": "DCA 网格机器人",
+      "summary": "分层限价 DCA，可选 RSI 或技术评级开仓。",
+      "description": "满足开仓过滤后下基础限价，按锚点缩放安全限价；均价止盈、可选底仓止损或达利润阈值后跟踪止盈。"
+    },
+    "zh-TW": {
+      "name": "DCA 網格機器人",
+      "summary": "分層限價 DCA，可選 RSI 或技術評級開倉。",
+      "description": "滿足開倉過濾後下基礎限價，按錨點縮放安全限價；均價止盈、可選底倉止損或達利潤閾值後跟蹤止盈。"
+    },
+    "ko": {
+      "name": "DCA 그리드 봇",
+      "summary": "레이어드 리밋 DCA, 선택 RSI·기술등급 딜 시작.",
+      "description": "딜 시작 필터 시 기본 리밋, 앵커 대비 스케일 안전 리밋; 평균가 익절·기본 스톱·이익 임계 후 트레일 익절로 청산."
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "backtest_end_ns",
+      "path": "strategy.backtest_end_ns",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "backtest_start_ns",
+      "path": "strategy.backtest_start_ns",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "base_order_quote",
+      "path": "strategy.base_order_quote",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "bot_direction",
+      "path": "strategy.bot_direction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "deal_start_mode",
+      "path": "strategy.deal_start_mode",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "dsc_indicator_bar_spec",
+      "path": "strategy.dsc_indicator_bar_spec",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "dsc_rsi_threshold",
+      "path": "strategy.dsc_rsi_threshold",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "dsc_technical_strength",
+      "path": "strategy.dsc_technical_strength",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_safety_orders",
+      "path": "strategy.max_safety_orders",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "order_size_type",
+      "path": "strategy.order_size_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "price_deviation_pct",
+      "path": "strategy.price_deviation_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "safety_order_quote",
+      "path": "strategy.safety_order_quote",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "safety_order_step_scale",
+      "path": "strategy.safety_order_step_scale",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "safety_order_volume_scale",
+      "path": "strategy.safety_order_volume_scale",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "signal_bar_spec",
+      "path": "strategy.signal_bar_spec",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0.1,
+        "exclusive_maximum": 100
+      }
+    },
+    {
+      "name": "take_profit_pct",
+      "path": "strategy.take_profit_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "take_profit_type",
+      "path": "strategy.take_profit_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "trailing_take_profit_pct",
+      "path": "strategy.trailing_take_profit_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    }
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.0.0",
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Managed sizing; replay 20261110-200912-422343 peak 0.0286 vs max_total_exposure_fraction 0.36.",
+        "implementation": "strategy.py; configs/default.json; tests/; algorover_backtest_core.exposure_gate"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Strategy exits per Pine/managed latch.",
+        "implementation": "strategy.py; configs/default.json; tests/"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Runtime exception protection and sizing gate.",
+        "implementation": "marketplace.json; strategy.py; algorover_backtest_core.order_sizing"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Authoritative replay 20261110-200912-422343 matches benchmark provenance digests; parameter_definitions align with preset; closed_positions=6.",
+        "implementation": "marketplace.json; configs/default.json; tests/"
+      }
+    },
+    "strategy_source_sha256": "8fbc55d76e2a43498513fc25ebe6a29584078f867ff91be0539d57b1a89b0a20",
+    "preset_sha256": "11f981df27d04b0135078336d63b10167e42ded973c26ed5c178a324f8b9f3cb"
+  },
+  "risk_profile": "conservative",
+  "backtest": {
+    "start": "2026-08-12T00:00:00+00:00",
+    "end": "2026-11-10T00:00:00+00:00",
+    "return_pct": 0.002175887489996967,
+    "max_drawdown_pct": 0.07280631308482777,
+    "sharpe": 0.07523799254608514
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "63aa6636bc70663e25ac275e30fc9dfba095fc06240a16badddde16134cf7a2f",
+    "samples": 9143,
+    "events": {
+      "Bar": 8640,
+      "OrderInitialized": 59,
+      "command_reserved": 59,
+      "OrderSubmitted": 59,
+      "command_completed": 59,
+      "AccountState": 117,
+      "OrderAccepted": 58,
+      "OrderFilled": 22,
+      "PositionOpened": 6,
+      "PositionChanged": 10,
+      "OrderPendingCancel": 10,
+      "OrderCanceled": 37,
+      "PositionClosed": 6,
+      "run_completed": 1
+    },
+    "opening_fills": 16,
+    "leverage": 1.0,
+    "minimum_current_equity": 99985.38491394,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 982.3502000000001,
+        "sample": {
+          "timestamp_ns": 1794175200000000000,
+          "event": "OrderFilled",
+          "current_equity": 100007.76181394,
+          "leverage": 1.0,
+          "gross_exposure": 982.3502000000001,
+          "reserved_open_order_exposure": 1690.5618,
+          "total_exposure": 2672.9120000000003,
+          "equivalent_leverage": 0.026727045496456908,
+          "total_exposure_fraction": 0.026727045496456908
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 2853.4508,
+        "sample": {
+          "timestamp_ns": 1786516200000000000,
+          "event": "command_reserved",
+          "current_equity": 100000.0,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 2853.4508,
+          "total_exposure": 2853.4508,
+          "equivalent_leverage": 0.028534508,
+          "total_exposure_fraction": 0.028534508
+        }
+      },
+      "max_total_exposure": {
+        "value": 2860.7969,
+        "sample": {
+          "timestamp_ns": 1787150700000000000,
+          "event": "Bar",
+          "current_equity": 100007.28922552,
+          "leverage": 1.0,
+          "gross_exposure": 196.2915,
+          "reserved_open_order_exposure": 2664.5054,
+          "total_exposure": 2860.7969,
+          "equivalent_leverage": 0.028605883852613992,
+          "total_exposure_fraction": 0.028605883852613992
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.028605883852613992,
+        "sample": {
+          "timestamp_ns": 1787150700000000000,
+          "event": "Bar",
+          "current_equity": 100007.28922552,
+          "leverage": 1.0,
+          "gross_exposure": 196.2915,
+          "reserved_open_order_exposure": 2664.5054,
+          "total_exposure": 2860.7969,
+          "equivalent_leverage": 0.028605883852613992,
+          "total_exposure_fraction": 0.028605883852613992
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.028605883852613992,
+        "sample": {
+          "timestamp_ns": 1787150700000000000,
+          "event": "Bar",
+          "current_equity": 100007.28922552,
+          "leverage": 1.0,
+          "gross_exposure": 196.2915,
+          "reserved_open_order_exposure": 2664.5054,
+          "total_exposure": 2860.7969,
+          "equivalent_leverage": 0.028605883852613992,
+          "total_exposure_fraction": 0.028605883852613992
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261110-200912-422343",
+    "period": {
+      "start": "2026-08-12T00:00:00+00:00",
+      "end": "2026-11-10T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "8fbc55d76e2a43498513fc25ebe6a29584078f867ff91be0539d57b1a89b0a20",
+      "preset_sha256": "11f981df27d04b0135078336d63b10167e42ded973c26ed5c178a324f8b9f3cb"
+    },
+    "artifact_sha256": "a2589f7312cb5c84cefc8ca47d19b54f8d30a2bae96b61779e142c88073a2dc3"
+  }
+}

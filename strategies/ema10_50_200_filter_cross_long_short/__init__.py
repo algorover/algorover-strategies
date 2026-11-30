@@ -1,0 +1,4 @@
+from strategies.ema10_50_200_filter_cross_long_short.strategy import Ema1050200FilterCrossLongShort
+from strategies.ema10_50_200_filter_cross_long_short.strategy import Ema1050200FilterCrossLongShortConfig
+
+__all__ = ["Ema1050200FilterCrossLongShort", "Ema1050200FilterCrossLongShortConfig"]

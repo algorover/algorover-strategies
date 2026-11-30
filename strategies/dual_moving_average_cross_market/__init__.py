@@ -1,0 +1,5 @@
+from strategies.dual_moving_average_cross_market.strategy import DualMovingAverageCrossMarket
+from strategies.dual_moving_average_cross_market.strategy import DualMovingAverageCrossMarketConfig
+
+
+__all__ = ["DualMovingAverageCrossMarket", "DualMovingAverageCrossMarketConfig"]

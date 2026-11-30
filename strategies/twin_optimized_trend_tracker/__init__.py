@@ -1,0 +1,4 @@
+from strategies.twin_optimized_trend_tracker.strategy import TwinOptimizedTrendTracker
+from strategies.twin_optimized_trend_tracker.strategy import TwinOptimizedTrendTrackerConfig
+
+__all__ = ["TwinOptimizedTrendTracker", "TwinOptimizedTrendTrackerConfig"]

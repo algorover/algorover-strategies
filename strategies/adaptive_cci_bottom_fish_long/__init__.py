@@ -1,0 +1,4 @@
+from strategies.adaptive_cci_bottom_fish_long.strategy import AdaptiveCciBottomFishLong
+from strategies.adaptive_cci_bottom_fish_long.strategy import AdaptiveCciBottomFishLongConfig
+
+__all__ = ["AdaptiveCciBottomFishLong", "AdaptiveCciBottomFishLongConfig"]

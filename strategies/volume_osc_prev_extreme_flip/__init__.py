@@ -1,0 +1,4 @@
+from strategies.volume_osc_prev_extreme_flip.strategy import VolumeOscPrevExtremeFlip
+from strategies.volume_osc_prev_extreme_flip.strategy import VolumeOscPrevExtremeFlipConfig
+
+__all__ = ["VolumeOscPrevExtremeFlip", "VolumeOscPrevExtremeFlipConfig"]

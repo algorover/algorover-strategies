@@ -1,0 +1,4 @@
+from strategies.triple_moving_average_crossover.strategy import TripleMovingAverageCrossover
+from strategies.triple_moving_average_crossover.strategy import TripleMovingAverageCrossoverConfig
+
+__all__ = ["TripleMovingAverageCrossover", "TripleMovingAverageCrossoverConfig"]

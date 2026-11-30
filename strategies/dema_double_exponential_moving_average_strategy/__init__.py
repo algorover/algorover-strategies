@@ -1,0 +1,7 @@
+from strategies.dema_double_exponential_moving_average_strategy.strategy import DemaDoubleExponentialMovingAverageStrategy
+from strategies.dema_double_exponential_moving_average_strategy.strategy import DemaDoubleExponentialMovingAverageStrategyConfig
+
+__all__ = [
+    "DemaDoubleExponentialMovingAverageStrategy",
+    "DemaDoubleExponentialMovingAverageStrategyConfig",
+]

@@ -1,0 +1,382 @@
+{
+  "manifest_version": 2,
+  "slug": "nr-20261125-c-rank",
+  "version": "0.1.1",
+  "name": "Ranked Trend Confirmation",
+  "summary": "Trades fresh close-rank crossings confirmed by directional high and low movement.",
+  "description": "Each completed close is ranked against prior closes and checked against changes in highs and lows. An exponential moving average filters direction. Entries and resting profit targets are post-only. Protective and time exits cancel outstanding orders before reducing the actual position.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "ETH"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-minute"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 2.0,
+    "required_leverage": 2.0,
+    "maximum_supported_leverage": 2.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "distribution": "none",
+  "capacity": {
+    "usd": 10000,
+    "method": "publisher_estimate",
+    "as_of": "2026-11-25"
+  },
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE"
+    ]
+  },
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits"
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening order",
+      "basis": "current equity, account gross exposure and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "Shared sizing and Runtime hard gate apply max equivalent leverage; measured exposure fraction does not raise the opening limit."
+    },
+    {
+      "id": "strategy_exit",
+      "kind": "risk_exit",
+      "trigger": "loss stop, profit target or maximum holding time",
+      "basis": "actual average entry and completed signal bars",
+      "check_frequency": "signal bar",
+      "loss_exit": true,
+      "action": "Reduce actual quantity; cancel and await acknowledgment before market reduction where required."
+    },
+    {
+      "id": "runtime_exception",
+      "kind": "exception_protection",
+      "trigger": "stale bars, unknown fill, reduce rejection or unresolved cancellation",
+      "basis": "cached orders and positions plus shared Runtime supervision",
+      "check_frequency": "execution events",
+      "action": "Latch fault and block new openings while unresolved; attempt bounded protective reduction."
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cached orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "Latch no-new-entry state, cancel orders and request actual-quantity reduction where state is known. Running callbacks can continue the drain; after STOPPED, residual orders and positions require Runtime reconciliation."
+    }
+  ],
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "signal_bar_spec",
+      "path": "strategy.signal_bar_spec",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "lookback",
+      "path": "strategy.lookback",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "trend_length",
+      "path": "strategy.trend_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "trend_filter",
+      "path": "strategy.trend_filter",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "session_start_hour",
+      "path": "strategy.session_start_hour",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "session_end_hour",
+      "path": "strategy.session_end_hour",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "session_timezone",
+      "path": "strategy.session_timezone",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "weekdays_only",
+      "path": "strategy.weekdays_only",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "atr_length",
+      "path": "strategy.atr_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "signal_threshold",
+      "path": "strategy.signal_threshold",
+      "description": "Threshold for the signed rank of the completed close among prior closes, confirmed by high and low movement.",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "stop_atr",
+      "path": "strategy.stop_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "short_stop_atr",
+      "path": "strategy.short_stop_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "take_profit_atr",
+      "path": "strategy.take_profit_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "min_stop_bps",
+      "path": "strategy.min_stop_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "max_hold_bars",
+      "path": "strategy.max_hold_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "short_max_hold_bars",
+      "path": "strategy.short_max_hold_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "entry_offset_bps",
+      "path": "strategy.entry_offset_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "entry_ttl_bars",
+      "path": "strategy.entry_ttl_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "resting_target",
+      "path": "strategy.resting_target",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "allow_long",
+      "path": "strategy.allow_long",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "allow_short",
+      "path": "strategy.allow_short",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "description": "Exposure measurement field; not a public opening-risk limit. Opening targets remain bounded by current equity and max_equivalent_leverage."
+    }
+  ],
+  "translations": {
+    "zh-CN": {
+      "name": "排序趋势确认",
+      "summary": "交易经高低价方向变化确认的新收盘价排序穿越。",
+      "description": "策略比较收盘价在历史收盘价中的排名，用高点和低点的变化确认方向，并通过指数移动均线筛选信号。入场和止盈仅挂单。保护性退出和持仓到期退出均先撤销未成交委托，再按实际持仓减仓。"
+    },
+    "zh-TW": {
+      "name": "排序趨勢確認",
+      "summary": "交易經高低價方向變化確認的新收盤價排序穿越。",
+      "description": "策略比較收盤價在歷史收盤價中的排名，以高點和低點的變化確認方向，並透過指數移動平均線篩選訊號。進場和停利只掛單。保護性出場和持有到期出場均先撤銷未成交委託，再依實際部位減倉。"
+    },
+    "ko": {
+      "name": "순위 추세 확인",
+      "summary": "고저가 방향 움직임으로 확인한 종가 순위의 새 교차를 거래합니다.",
+      "description": "완성된 종가를 과거 종가와 비교해 순위를 매기고 고점과 저점의 변화로 방향을 확인합니다. 지수이동평균으로 진입 방향을 걸러냅니다. 진입과 익절은 지정가로 주문하며 보호 또는 시간 청산 시 미체결 주문을 취소한 뒤 실제 보유 수량을 줄입니다."
+    }
+  },
+  "required_order_types": [
+    "MARKET",
+    "LIMIT"
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_source_sha256": "4d53bd4300fdec806abe0a13e6ad55c05576d6e0e40b6921b868e2eafb533e97",
+    "preset_sha256": "f2ac910d2ba0c3e169c0b49dd08b9998b5836971be4d85460c004882e8d20a01",
+    "consumption_status": "research_only",
+    "checks": {
+      "position_control": {
+        "result": "pending",
+        "implementation": "strategy.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      },
+      "risk_exit": {
+        "result": "pending",
+        "implementation": "strategy.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      },
+      "exception_protection": {
+        "result": "pending",
+        "implementation": "strategy.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      },
+      "declaration_consistency": {
+        "result": "pending",
+        "implementation": "strategy.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      }
+    }
+  }
+}

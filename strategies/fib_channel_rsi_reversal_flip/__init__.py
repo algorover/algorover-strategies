@@ -1,0 +1,4 @@
+from strategies.fib_channel_rsi_reversal_flip.strategy import FibChannelRsiReversalFlip
+from strategies.fib_channel_rsi_reversal_flip.strategy import FibChannelRsiReversalFlipConfig
+
+__all__ = ["FibChannelRsiReversalFlip", "FibChannelRsiReversalFlipConfig"]

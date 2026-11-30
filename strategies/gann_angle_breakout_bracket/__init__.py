@@ -1,0 +1,4 @@
+from strategies.gann_angle_breakout_bracket.strategy import GannAngleBreakoutBracket
+from strategies.gann_angle_breakout_bracket.strategy import GannAngleBreakoutBracketConfig
+
+__all__ = ["GannAngleBreakoutBracket", "GannAngleBreakoutBracketConfig"]

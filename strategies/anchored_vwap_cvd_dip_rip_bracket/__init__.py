@@ -1,0 +1,4 @@
+from strategies.anchored_vwap_cvd_dip_rip_bracket.strategy import AnchoredVwapCvdDipRipBracket
+from strategies.anchored_vwap_cvd_dip_rip_bracket.strategy import AnchoredVwapCvdDipRipBracketConfig
+
+__all__ = ["AnchoredVwapCvdDipRipBracket", "AnchoredVwapCvdDipRipBracketConfig"]

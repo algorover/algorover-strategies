@@ -1,0 +1,4 @@
+from strategies.hma_candle_linreg_supertrend_long.strategy import HmaCandleLinregSupertrendLong
+from strategies.hma_candle_linreg_supertrend_long.strategy import HmaCandleLinregSupertrendLongConfig
+
+__all__ = ["HmaCandleLinregSupertrendLong", "HmaCandleLinregSupertrendLongConfig"]

@@ -1,0 +1,2 @@
+from strategies.cci_momentum_rsi_ema_reversal_flip.strategy import CciMomentumRsiEmaReversalFlip
+from strategies.cci_momentum_rsi_ema_reversal_flip.strategy import CciMomentumRsiEmaReversalFlipConfig

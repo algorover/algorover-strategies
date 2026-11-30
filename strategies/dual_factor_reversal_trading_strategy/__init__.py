@@ -1,0 +1,4 @@
+from strategies.dual_factor_reversal_trading_strategy.strategy import DualFactorReversalStrategy
+from strategies.dual_factor_reversal_trading_strategy.strategy import DualFactorReversalStrategyConfig
+
+__all__ = ["DualFactorReversalStrategy", "DualFactorReversalStrategyConfig"]

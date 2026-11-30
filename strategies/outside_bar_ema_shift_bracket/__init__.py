@@ -1,0 +1,4 @@
+from strategies.outside_bar_ema_shift_bracket.strategy import OutsideBarEmaShiftBracket
+from strategies.outside_bar_ema_shift_bracket.strategy import OutsideBarEmaShiftBracketConfig
+
+__all__ = ["OutsideBarEmaShiftBracket", "OutsideBarEmaShiftBracketConfig"]

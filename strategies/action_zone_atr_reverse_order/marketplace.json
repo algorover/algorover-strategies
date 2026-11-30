@@ -1,0 +1,516 @@
+{
+  "manifest_version": 2,
+  "slug": "action-zone-atr-reverse-order",
+  "version": "0.3.5",
+  "name": "Action Zone ATR Reverse Order",
+  "summary": "EMA crossover reversals with minimum holding time and a ratcheting ATR stop.",
+  "description": "It preserves hour-level EMA crossover direction, delayed reversal lifecycle, and ATR stop behavior.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "mixed"
+  },
+  "markets": {
+    "assets": [
+      "HYPE"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-hour"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-222407-616996",
+    "artifact_sha256": "dea26819e4996d1f488d2dae8e2358c7d08b62cbfc1588a573d8bb2d23beadbb",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 94,
+      "return_pct": 35.894597352129814,
+      "annualized_return_pct": 247.1904673232551,
+      "max_drawdown_pct": 16.600560242911598,
+      "sharpe": 1.5271974679074296,
+      "sortino": 4.960173628000648,
+      "profit_factor": 1.6165198593720846,
+      "median_holding_minutes": 840.0,
+      "p90_holding_minutes": 2220.0,
+      "trades_per_30d": 31.333333333333332,
+      "max_inactive_days": 3.0,
+      "max_consecutive_losses": 6,
+      "loss_trade_ratio": 0.5319148936170213,
+      "worst_trade_pct": 4.03,
+      "tail_loss_p95_pct": 3.02,
+      "long_trade_ratio": 0.5106382978723404,
+      "short_trade_ratio": 0.48936170212765956,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "b8a2e581832cafd4ba19f9c9079e45f8939a714c3325a5f6313c076540457e70",
+      "preset_sha256": "6172c74b18b7d92b11ca1063569a71b4c119f4e3f7bdcc5f2665cf2d65999e49"
+    }
+  },
+  "distribution": "all",
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 35.894597352129814,
+    "max_drawdown_pct": 16.600560242911598,
+    "sharpe": 1.5271974679074296
+  },
+  "risk_profile": "balanced",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "Action Zone ATR 반대 주문",
+      "summary": "최소 보유 시간과 한 방향으로 조이는 ATR 손절을 적용한 EMA 교차 반전.",
+      "description": "시간봉 급 EMA 교차 방향, 지연 반전 수명주기, ATR 손절 동작을 유지한다."
+    },
+    "zh-CN": {
+      "name": "Action Zone ATR 反向订单",
+      "summary": "EMA 交叉反转，配有最短持仓时间及单向收紧 ATR 止损。",
+      "description": "保留小时级别 EMA 交叉方向、延迟反转生命周期及 ATR 止损行为。"
+    },
+    "zh-TW": {
+      "name": "Action Zone ATR 反向訂單",
+      "summary": "EMA 交叉反轉，配有最短持倉時間及單向收緊 ATR 止損。",
+      "description": "保留小時級別 EMA 交叉方向、延遲反轉生命週期及 ATR 止損行為。"
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "fast_ma_period",
+      "path": "strategy.fast_ma_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars"
+    },
+    {
+      "name": "slow_ma_period",
+      "path": "strategy.slow_ma_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars"
+    },
+    {
+      "name": "atr_period",
+      "path": "strategy.atr_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars"
+    },
+    {
+      "name": "atr_inner_multiplier",
+      "path": "strategy.atr_inner_multiplier",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "atr_mid_multiplier",
+      "path": "strategy.atr_mid_multiplier",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0.1
+      }
+    },
+    {
+      "name": "atr_outer_multiplier",
+      "path": "strategy.atr_outer_multiplier",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "min_hold_bars",
+      "path": "strategy.min_hold_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "account_currency",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Workspace maximum notional exposure divided by current equity; Runtime applies this cap together with the measured envelope."
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_hold_bars",
+      "path": "strategy.max_hold_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars",
+      "constraints": {
+        "minimum": 1
+      },
+      "description": "Maximum bars a position may remain open before a reduce-only flatten. Entry signals are unchanged; this bar is not used to re-enter."
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "days"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "ratcheting_atr_stop",
+      "kind": "stop_loss",
+      "trigger": "After entry, a long stop ratchets up with fast EMA minus atr_mid_multiplier times ATR and closes reduce-only when the bar low reaches it; shorts mirror with a downward ratchet and bar high.",
+      "basis": "configs/default.json strategy.atr_mid_multiplier and the live ATR/EMA values",
+      "check_frequency": "on_bar",
+      "action": "close_position_reduce_only",
+      "loss_exit": true
+    },
+    {
+      "id": "delayed_ema_reversal",
+      "kind": "signal_exit",
+      "trigger": "After min_hold_bars, an opposite EMA crossover can flatten the position reduce-only; over-band/under-band updates may replace the stop instead of reversing immediately.",
+      "basis": "configs/default.json strategy.min_hold_bars plus EMA crossover and ATR bands",
+      "check_frequency": "on_bar",
+      "action": "close_position_reduce_only",
+      "loss_exit": false
+    },
+    {
+      "id": "max_hold_bars",
+      "kind": "holding_time_limit",
+      "trigger": "Bars since entry reach max_hold_bars.",
+      "basis": "bars_since_entry",
+      "check_frequency": "on_bar",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": false
+    },
+    {
+      "id": "shutdown_flatten",
+      "kind": "lifecycle_exit",
+      "trigger": "Strategy on_stop",
+      "basis": "strategy_lifecycle",
+      "check_frequency": "on_stop",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": false
+    }
+  ],
+  "strategy_details": {
+    "mechanism": "Native NautilusTrader port of FMZ strategy 433125. Fast/slow EMA crossovers define action-zone direction, a minimum hold delays reversal, and a mid-multiplier ATR stop ratchets with the position.",
+    "entry_exit": "Flat strategies enter on crossover or a delayed reverse flag. Open longs and shorts are flattened by the ratcheting ATR stop or, after min_hold_bars, by an opposite crossover.",
+    "position_management": "Single position sized with full configured order_fraction in the default preset, still gated by max_total_exposure_fraction. Exits use actual position quantity.",
+    "suitable_markets": "USDT-margined linear perpetual bars at the configured timeframe; default logical requirement is HYPE/USDT perpetual.",
+    "primary_risks": "Existing price stop plus a max-hold flatten bound duration. Exits are reduce-only and do not guarantee fills. Paper, demo, and live exception handling remain Runtime-owned.",
+    "tunable_directions": "EMA periods, ATR period and multipliers, min_hold_bars, managed sizing, and warmup_days."
+  },
+  "keywords": [
+    "ema-crossover",
+    "action-zone",
+    "atr-stop",
+    "hourly"
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "long_short",
+    "ratcheting_atr_stop",
+    "minimum_hold",
+    "reduce_only_exits",
+    "holding_time_limit"
+  ],
+  "limitations": [
+    "Max-hold flatten skips re-entry on the same bar.",
+    "Intra-bar gaps can pass through bar-based stops.",
+    "Single logical market; Publisher/Server admission and Runtime market resolution are still required for Live."
+  ],
+  "market_requirements": {
+    "family": "pair",
+    "base": "HYPE",
+    "quote": "USDT",
+    "instrument_kind": "perpetual",
+    "settlement": "USDT",
+    "contract_form": "linear",
+    "data": {
+      "type": "bars",
+      "interval": "1h",
+      "price_type": "last"
+    }
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "0.3.3",
+    "strategy_source_sha256": "b8a2e581832cafd4ba19f9c9079e45f8939a714c3325a5f6313c076540457e70",
+    "preset_sha256": "6172c74b18b7d92b11ca1063569a71b4c119f4e3f7bdcc5f2665cf2d65999e49",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Managed sizing rejects over-limit exposure via capital_fraction_decision, round_order_quantity, and validate_order_minimums.",
+        "implementation": "strategy.py capital_fraction_decision"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Percent stop and/or ATR stop plus max-hold flatten close reduce-only; same-bar re-entry is blocked.",
+        "implementation": "strategy.py _flatten_if_risk_exit"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Live start checks exception capability versions. The Runtime actor consumes order events, opening commands, instrument close/halt/delete or data errors, and subscribed bars for stale-bar halt; install_opening_deny_on_risk_engine replaces RiskEngine.execute on the message bus so should_deny_opening rejects this blocked SubmitOrder and emits OrderDenied. A real Nautilus TradingNode LiveRiskEngine send was proven, and ExecEngine.execute did not receive the command. on_start still stops when the instrument is missing.",
+        "implementation": "strategy-agent exception_protection actor"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "2026-10-29: 19 early-package suites passed (138 tests), including actual protective-exit calls and current-core equivalent-leverage rejection. Current preset parameter definitions and current benchmark provenance validated; existing strategy source identity unchanged. Default preset and distribution retained.",
+        "implementation": "marketplace.json; strategy-agent parameter_definitions"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "v3_admission": {
+    "schema_version": 1,
+    "strategy_version": "0.3.3",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "V3 sizing replay validated with current equity, filled gross exposure, reserved opening exposure, max_equivalent_leverage, quantity rounding, and minimum-order validation.",
+        "implementation": "strategy.py _qty; algorover_backtest_core.v3_snapshot"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Existing reduce-only exits and holding/stop controls retained; no signal behavior changed.",
+        "implementation": "strategy.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Existing Runtime exception protection declaration retained.",
+        "implementation": "marketplace.json"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Preset and Manifest declarations match the V3 public max_equivalent_leverage parameter and measured max_total_exposure_fraction envelope.",
+        "implementation": "marketplace.json; configs/default.json"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "f47dbf06f9bf29cba598be5452df9ca120be6da4c41544e1fa75f81699403f3e",
+    "samples": 3477,
+    "events": {
+      "Bar": 2160,
+      "OrderInitialized": 188,
+      "command_reserved": 188,
+      "OrderSubmitted": 188,
+      "command_completed": 188,
+      "OrderFilled": 188,
+      "AccountState": 188,
+      "PositionOpened": 94,
+      "PositionClosed": 94,
+      "run_completed": 1
+    },
+    "opening_fills": 94,
+    "leverage": 1.0,
+    "minimum_current_equity": 89073.80546015,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 151944.97148,
+        "sample": {
+          "timestamp_ns": 1791540000000000000,
+          "event": "Bar",
+          "current_equity": 159794.57857346,
+          "leverage": 1.0,
+          "gross_exposure": 151944.97148,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 151944.97148,
+          "equivalent_leverage": 0.950876887291571,
+          "total_exposure_fraction": 0.950876887291571
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 150564.87133999998,
+        "sample": {
+          "timestamp_ns": 1791525600000000000,
+          "event": "command_reserved",
+          "current_equity": 158489.76086913,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 150564.87133999998,
+          "total_exposure": 150564.87133999998,
+          "equivalent_leverage": 0.9499974668037146,
+          "total_exposure_fraction": 0.9499974668037146
+        }
+      },
+      "max_total_exposure": {
+        "value": 151944.97148,
+        "sample": {
+          "timestamp_ns": 1791540000000000000,
+          "event": "Bar",
+          "current_equity": 159794.57857346,
+          "leverage": 1.0,
+          "gross_exposure": 151944.97148,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 151944.97148,
+          "equivalent_leverage": 0.950876887291571,
+          "total_exposure_fraction": 0.950876887291571
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 1.0306394028283403,
+        "sample": {
+          "timestamp_ns": 1787490000000000000,
+          "event": "Bar",
+          "current_equity": 115265.67170243,
+          "leverage": 1.0,
+          "gross_exposure": 118797.34304999998,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 118797.34304999998,
+          "equivalent_leverage": 1.0306394028283403,
+          "total_exposure_fraction": 1.0306394028283403
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 1.0306394028283403,
+        "sample": {
+          "timestamp_ns": 1787490000000000000,
+          "event": "Bar",
+          "current_equity": 115265.67170243,
+          "leverage": 1.0,
+          "gross_exposure": 118797.34304999998,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 118797.34304999998,
+          "equivalent_leverage": 1.0306394028283403,
+          "total_exposure_fraction": 1.0306394028283403
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-222407-616996",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "b8a2e581832cafd4ba19f9c9079e45f8939a714c3325a5f6313c076540457e70",
+      "preset_sha256": "6172c74b18b7d92b11ca1063569a71b4c119f4e3f7bdcc5f2665cf2d65999e49"
+    },
+    "artifact_sha256": "dea26819e4996d1f488d2dae8e2358c7d08b62cbfc1588a573d8bb2d23beadbb"
+  }
+}

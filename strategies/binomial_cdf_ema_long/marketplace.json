@@ -1,0 +1,411 @@
+{
+  "manifest_version": 2,
+  "slug": "binomial-cdf-ema-long",
+  "version": "1.0.6",
+  "name": "Binomial CDF EMA Long",
+  "summary": "Binomial CDF dual-EMA long-only reversion entries.",
+  "description": "md). Computes binomial CDF of recent up-bar counts versus long-run up-rate, then goes long when the fast EMA of CDF exceeds the slow EMA; closes reduce-only on the inverse. Long-only per Pine strategy.entry, with current-equity managed sizing.",
+  "taxonomy": {
+    "primary_profit_style": "reversal",
+    "secondary_profit_styles": [],
+    "strategy_family": "mean_reversion",
+    "directionality": "long_only",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "ETH"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-hour"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_only",
+    "shorting_required": false,
+    "shorting_supported": false
+  },
+  "capacity": {
+    "usd": 150000,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-13"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-225513-566427",
+    "artifact_sha256": "9de396f4a08cdd3a9931aa7e6a56030b4efb3f6dc0728d09916f9a9ba61bcab1",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 128,
+      "return_pct": -0.3535358182899945,
+      "annualized_return_pct": -1.426999336656909,
+      "max_drawdown_pct": 5.9629319646109185,
+      "sharpe": -0.03678327323543825,
+      "sortino": -0.09406876777156839,
+      "profit_factor": 0.9886868700321592,
+      "median_holding_minutes": 180.0,
+      "p90_holding_minutes": 1560.0,
+      "trades_per_30d": 42.666666666666664,
+      "max_inactive_days": 4.333333333333333,
+      "max_consecutive_losses": 13,
+      "loss_trade_ratio": 0.609375,
+      "worst_trade_pct": 3.175,
+      "tail_loss_p95_pct": 2.052,
+      "long_trade_ratio": 1.0,
+      "short_trade_ratio": 0.0,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "a4bc51a44535c9e239cc0feb4fafb7c5cb1d341af9830e1af1995d1d8f15f803",
+      "preset_sha256": "e08d9916481f4101d89361d5be845473111f82126ccdc9ffb522733df330cd4a"
+    }
+  },
+  "distribution": "all",
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "unit": "instrument_id"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "unit": "bar_type"
+    },
+    {
+      "name": "lt_lookback",
+      "path": "strategy.lt_lookback",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "cdf_lookback",
+      "path": "strategy.cdf_lookback",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "ema_fast",
+      "path": "strategy.ema_fast",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "ema_slow",
+      "path": "strategy.ema_slow",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "days",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "account_currency",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Measured one-long exposure envelope derived from the source 30% notional fraction."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Maximum notional exposure divided by current equity."
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "v3_exposure_cap",
+      "kind": "position_control",
+      "trigger": "Before every opening order",
+      "basis": "current_equity_filled_and_reserved_exposure",
+      "check_frequency": "on_order",
+      "action": "reject_opening_order",
+      "loss_exit": false
+    },
+    {
+      "id": "inverse_cdf_ema",
+      "kind": "signal_exit",
+      "trigger": "Fast CDF EMA crosses below slow CDF EMA",
+      "basis": "binomial_cdf_of_recent_up_bars",
+      "check_frequency": "on_bar",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": false
+    }
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.0.4",
+    "strategy_source_sha256": "a4bc51a44535c9e239cc0feb4fafb7c5cb1d341af9830e1af1995d1d8f15f803",
+    "preset_sha256": "e08d9916481f4101d89361d5be845473111f82126ccdc9ffb522733df330cd4a",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Long-only managed sizing derives entry quantity from current equity and checks explicit filled/reserved gross exposure.",
+        "implementation": "strategy.py _qty; tests/test_strategy.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Inverse EMA signal and shutdown close long positions reduce-only.",
+        "implementation": "strategy.py on_bar and on_stop; tests cover exit topology"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Shared Runtime exposure hard gate protects current-equity, position, reserved-order, and bypass paths.",
+        "implementation": "shared Runtime exposure guard"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Managed 30% entry, private measured envelope, public maximum-equivalent-leverage input, and exit behavior agree.",
+        "implementation": "strategy.py; configs/default.json; marketplace.json; tests/test_strategy.py"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "translations": {
+    "ko": {
+      "name": "이항 CDF EMA 매수",
+      "summary": "이항 CDF의 이중 EMA를 사용하는 롱 전용 회귀 진입 전략이다.",
+      "description": "FMZ 번호 2994(Price-Extreme-Reversion-Strategy-Based-on-Binomial-Distribution.md)의 NautilusTrader 네이티브 이식판이다. 장기 상승 비율을 기준으로 최근 상승 봉 수의 이항 CDF를 계산한다. CDF의 빠른 EMA가 느린 EMA보다 높으면 롱에 진입하고 반대이면 청산한다. Pine strategy.entry에 따라 롱 전용이다."
+    },
+    "zh-CN": {
+      "name": "二项分布 CDF EMA 做多",
+      "summary": "二项分布 CDF 双 EMA 仅做多回归入场。",
+      "description": "按长期上涨比例计算近期上涨 K 线数量的二项分布 CDF，CDF 的快速 EMA 高于慢速 EMA 时做多，反之平仓。依照 Pine strategy.entry，仅做多。"
+    },
+    "zh-TW": {
+      "name": "二項分布 CDF EMA 做多",
+      "summary": "二項分布 CDF 雙 EMA 僅做多回歸進場。",
+      "description": "按長期上漲比例計算近期上漲 K 線數量的二項分布 CDF，CDF 的快速 EMA 高於慢速 EMA 時做多，反之平倉。依照 Pine strategy.entry，僅做多。"
+    }
+  },
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": -0.3535358182899945,
+    "max_drawdown_pct": 5.9629319646109185,
+    "sharpe": -0.03678327323543825
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX",
+      "DIGIFINEX"
+    ]
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "c01b53b9023e6b3427f22c5337e9ca14bef1a8916665286a6df86b7d1840b706",
+    "samples": 3953,
+    "events": {
+      "Bar": 2160,
+      "OrderInitialized": 256,
+      "command_reserved": 256,
+      "OrderSubmitted": 256,
+      "command_completed": 256,
+      "OrderFilled": 256,
+      "AccountState": 256,
+      "PositionOpened": 128,
+      "PositionClosed": 128,
+      "run_completed": 1
+    },
+    "opening_fills": 128,
+    "leverage": 1.0,
+    "minimum_current_equity": 98510.47238800999,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 35615.46348,
+        "sample": {
+          "timestamp_ns": 1787176800000000000,
+          "event": "Bar",
+          "current_equity": 105134.82100366999,
+          "leverage": 1.0,
+          "gross_exposure": 35615.46348,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 35615.46348,
+          "equivalent_leverage": 0.3387599193111933,
+          "total_exposure_fraction": 0.3387599193111933
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 31617.7914,
+        "sample": {
+          "timestamp_ns": 1787248800000000000,
+          "event": "command_reserved",
+          "current_equity": 105398.63505067001,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 31617.7914,
+          "total_exposure": 31617.7914,
+          "equivalent_leverage": 0.2999829303747611,
+          "total_exposure_fraction": 0.2999829303747611
+        }
+      },
+      "max_total_exposure": {
+        "value": 35615.46348,
+        "sample": {
+          "timestamp_ns": 1787176800000000000,
+          "event": "Bar",
+          "current_equity": 105134.82100366999,
+          "leverage": 1.0,
+          "gross_exposure": 35615.46348,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 35615.46348,
+          "equivalent_leverage": 0.3387599193111933,
+          "total_exposure_fraction": 0.3387599193111933
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.3387599193111933,
+        "sample": {
+          "timestamp_ns": 1787176800000000000,
+          "event": "Bar",
+          "current_equity": 105134.82100366999,
+          "leverage": 1.0,
+          "gross_exposure": 35615.46348,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 35615.46348,
+          "equivalent_leverage": 0.3387599193111933,
+          "total_exposure_fraction": 0.3387599193111933
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.3387599193111933,
+        "sample": {
+          "timestamp_ns": 1787176800000000000,
+          "event": "Bar",
+          "current_equity": 105134.82100366999,
+          "leverage": 1.0,
+          "gross_exposure": 35615.46348,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 35615.46348,
+          "equivalent_leverage": 0.3387599193111933,
+          "total_exposure_fraction": 0.3387599193111933
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-225513-566427",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "a4bc51a44535c9e239cc0feb4fafb7c5cb1d341af9830e1af1995d1d8f15f803",
+      "preset_sha256": "e08d9916481f4101d89361d5be845473111f82126ccdc9ffb522733df330cd4a"
+    },
+    "artifact_sha256": "9de396f4a08cdd3a9931aa7e6a56030b4efb3f6dc0728d09916f9a9ba61bcab1"
+  }
+}

@@ -1,0 +1,573 @@
+{
+  "manifest_version": 2,
+  "slug": "argo-range-breakout",
+  "version": "0.2.4",
+  "name": "ARGO Range Breakout Strategy",
+  "summary": "Rolling range breakout with source lifecycle exits.",
+  "description": "A faithful migration of FMZ 428623 using the current rolling high and low channel. It preserves close crossovers, lagged-extreme lifecycle exits, disabled default profit target, and tick-based stop and trailing protection.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "mixed"
+  },
+  "markets": {
+    "assets": [
+      "BTC"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "4-hour"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 10.0,
+    "required_leverage": 10.0,
+    "maximum_supported_leverage": 10.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-20"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261030-011556-584701",
+    "artifact_sha256": "46061eb9ec0b64ba0c525fed5896dc123b142a8f49b77dceb17acbfe9b02cd61",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 57,
+      "return_pct": 1.3475479778000155,
+      "annualized_return_pct": 5.582418189382632,
+      "max_drawdown_pct": 1.8626698060419722,
+      "sharpe": 0.8769508131428505,
+      "sortino": 1.5837102737349809,
+      "profit_factor": 1.3071551478364714,
+      "median_holding_minutes": 240.0,
+      "p90_holding_minutes": 240.0,
+      "trades_per_30d": 19.0,
+      "max_inactive_days": 10.166666666666666,
+      "max_consecutive_losses": 6,
+      "loss_trade_ratio": 0.40350877192982454,
+      "worst_trade_pct": 1.817,
+      "tail_loss_p95_pct": 1.25,
+      "long_trade_ratio": 0.6140350877192983,
+      "short_trade_ratio": 0.38596491228070173,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "fa4320ec15e6cc7f4c07b382a1549f81e86ec1dabcb23139ef3352a6c6622656",
+      "preset_sha256": "e4a97c9c2ef6fcfb846462f09539e9dd599a0b18cb6e8ac620e7f3d406316101"
+    }
+  },
+  "distribution": "all",
+  "translations": {
+    "ko": {
+      "name": "ARGO 범위 돌파 전략",
+      "summary": "원본 포지션 생애주기 청산을 유지하는 이동 범위 돌파.",
+      "description": "현재 이동 고저가 채널을 사용하는 FMZ 428623의 충실한 이식판. 종가 교차, 지연된 극값에 따른 포지션 생애주기 청산, 기본적으로 비활성화된 이익 목표, 틱 기반 손절과 추적 보호를 유지한다."
+    },
+    "zh-CN": {
+      "name": "ARGO 区间突破策略",
+      "summary": "滚动区间突破，保留原策略持仓生命周期的平仓规则。",
+      "description": "使用当前滚动高低价通道。保留收盘价交叉、基于滞后极值的持仓生命周期平仓、默认禁用的止盈目标，以及基于最小价格跳动单位的止损和追踪保护。"
+    },
+    "zh-TW": {
+      "name": "ARGO 區間突破策略",
+      "summary": "滾動區間突破，保留原策略持倉生命週期的平倉規則。",
+      "description": "使用當前滾動高低價通道。保留收盤價交叉、基於落後極值的持倉生命週期平倉、預設停用的停利目標，以及基於最小價格跳動單位的停損和追蹤保護。"
+    }
+  },
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 1.3475479778000155,
+    "max_drawdown_pct": 1.8626698060419722,
+    "sharpe": 0.8769508131428505
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX",
+      "DIGIFINEX"
+    ]
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "value_source": "configs/default.json",
+      "role": "legacy_market",
+      "value_type": "string",
+      "editable": true
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "value_source": "configs/default.json",
+      "role": "legacy_market",
+      "value_type": "string",
+      "editable": true
+    },
+    {
+      "name": "risk",
+      "path": "strategy.risk",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "number",
+      "editable": true
+    },
+    {
+      "name": "length",
+      "path": "strategy.length",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "integer",
+      "editable": true,
+      "unit": "bars",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "stop_bound",
+      "path": "strategy.stop_bound",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "integer",
+      "editable": true
+    },
+    {
+      "name": "stop_plot",
+      "path": "strategy.stop_plot",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "integer",
+      "editable": true,
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "deviation",
+      "path": "strategy.deviation",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "number",
+      "editable": true,
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "past_bars",
+      "path": "strategy.past_bars",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "integer",
+      "editable": true,
+      "unit": "bars",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "target_input",
+      "path": "strategy.target_input",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "integer",
+      "editable": true,
+      "description": "Tick-based profit target in units of 10 ticks; 0 disables the target."
+    },
+    {
+      "name": "stop_input",
+      "path": "strategy.stop_input",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "integer",
+      "editable": true,
+      "constraints": {
+        "minimum": 1
+      },
+      "description": "Tick-based stop distance in units of 10 ticks from the recorded entry."
+    },
+    {
+      "name": "trailing_input",
+      "path": "strategy.trailing_input",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "integer",
+      "editable": true,
+      "constraints": {
+        "minimum": 1
+      },
+      "description": "Tick-based trailing distance in units of 10 ticks from the favorable extreme."
+    },
+    {
+      "name": "max_hold_bars",
+      "path": "strategy.max_hold_bars",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "integer",
+      "editable": true,
+      "unit": "bars",
+      "constraints": {
+        "minimum": 1
+      },
+      "description": "Maximum bars a position may remain open before a reduce-only flatten. Entry signals are unchanged; this bar is not used to re-enter."
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "value_source": "configs/default.json",
+      "role": "public_runtime",
+      "value_type": "integer",
+      "editable": true,
+      "unit": "account_currency",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "value_source": "configs/default.json",
+      "role": "public_runtime",
+      "value_type": "number",
+      "editable": true,
+      "unit": "multiplier",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "value_source": "configs/default.json",
+      "role": "public_runtime",
+      "value_type": "number",
+      "editable": true,
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "number",
+      "editable": false,
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "value_source": "configs/default.json",
+      "role": "public_runtime",
+      "value_type": "number",
+      "editable": true,
+      "unit": "multiplier",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Workspace maximum notional exposure divided by current equity; Runtime applies this cap together with the measured envelope."
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "integer",
+      "editable": true,
+      "unit": "days"
+    },
+    {
+      "name": "trade_start_ns",
+      "path": "strategy.trade_start_ns",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "integer",
+      "editable": true,
+      "unit": "nanoseconds",
+      "constraints": {
+        "minimum": 1
+      }
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "channel_lifecycle_close",
+      "kind": "signal_exit",
+      "trigger": "Lagged extreme crossing the rolling channel closes the matching side reduce-only.",
+      "basis": "indicator_signal",
+      "check_frequency": "on_bar",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": false
+    },
+    {
+      "id": "tick_stop_loss",
+      "kind": "stop_loss",
+      "trigger": "High or low reaches stop_input times 10 ticks against the recorded entry price.",
+      "basis": "entry_price",
+      "check_frequency": "on_bar",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": true
+    },
+    {
+      "id": "tick_trailing_stop",
+      "kind": "trailing_stop",
+      "trigger": "Price retraces trailing_input times 10 ticks from the favorable extreme.",
+      "basis": "favorable_extreme",
+      "check_frequency": "on_bar",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": false
+    },
+    {
+      "id": "max_hold_bars",
+      "kind": "holding_time_limit",
+      "trigger": "Bars since entry reach max_hold_bars.",
+      "basis": "bars_since_entry",
+      "check_frequency": "on_bar",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": false
+    },
+    {
+      "id": "shutdown_flatten",
+      "kind": "lifecycle_exit",
+      "trigger": "Strategy on_stop",
+      "basis": "strategy_lifecycle",
+      "check_frequency": "on_stop",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": false
+    }
+  ],
+  "strategy_details": {
+    "mechanism": "FMZ 428623 ARGO rolling high/low channel breakout with lagged-extreme lifecycle exits and tick-based protective stops.",
+    "entry_exit": "Close crossing the channel can reverse with a multiple of managed quantity. Protective tick stop and trailing remain; max-hold flatten is additive and does not change entry signals.",
+    "position_management": "Single net position. Reversal sizes the replacement target through shared sizing while counting current gross exposure. Exits use actual position quantity.",
+    "suitable_markets": "USDT-margined linear perpetual bars at the configured timeframe; default logical requirement is BTC/USDT perpetual.",
+    "primary_risks": "Tick stop, trailing, and max-hold flatten bound losing holds; they do not guarantee fills. Hour-level bars can gap through intra-bar protection. Paper, demo, and live exception handling remain Runtime-owned.",
+    "tunable_directions": "Channel length/deviation, stop_input, trailing_input, max_hold_bars, managed sizing, and warmup_days."
+  },
+  "keywords": [
+    "argo",
+    "range-breakout",
+    "channel",
+    "tick-stop",
+    "4-hour"
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "long_short",
+    "netting_reversal",
+    "reduce_only_exits",
+    "holding_time_limit",
+    "tick_stop_loss"
+  ],
+  "limitations": [
+    "Protective exits use completed-bar high/low against tick distances, not exchange stop orders.",
+    "Max-hold flatten skips re-entry on the same bar; unbounded Runtime disconnects are not strategy-owned.",
+    "Single logical market; Publisher/Server admission and Runtime market resolution are still required for Live."
+  ],
+  "market_requirements": {
+    "family": "pair",
+    "base": "BTC",
+    "quote": "USDT",
+    "instrument_kind": "perpetual",
+    "settlement": "USDT",
+    "contract_form": "linear",
+    "data": {
+      "type": "bars",
+      "interval": "4h",
+      "price_type": "last"
+    }
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "0.2.2",
+    "strategy_source_sha256": "fa4320ec15e6cc7f4c07b382a1549f81e86ec1dabcb23139ef3352a6c6622656",
+    "preset_sha256": "e4a97c9c2ef6fcfb846462f09539e9dd599a0b18cb6e8ac620e7f3d406316101",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Managed sizing rejects over-limit exposure via capital_fraction_decision, round_order_quantity, and validate_order_minimums with explicit current equity, gross exposure, and reserved opening exposure.",
+        "implementation": "strategy.py capital_fraction_decision"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Percent stop and/or tick stop plus max-hold flatten close reduce-only; same-bar re-entry is blocked on the risk-exit bar.",
+        "implementation": "strategy.py protective_exit and max_hold_bars"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Live start checks exception capability versions. The Runtime actor consumes order events, opening commands, instrument close/halt/delete or data errors, and subscribed bars for stale-bar halt; install_opening_deny_on_risk_engine replaces RiskEngine.execute on the message bus so should_deny_opening rejects this blocked SubmitOrder and emits OrderDenied. A real Nautilus TradingNode LiveRiskEngine send was proven, and ExecEngine.execute did not receive the command. on_start still stops when the instrument is missing.",
+        "implementation": "strategy-agent exception_protection actor"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Workspace and resolve consume the same parameter_definitions; loss-exit floors reject ordinary zero or near-zero tuning; stop-hit tests remain.",
+        "implementation": "marketplace.json; strategy-agent parameter_definitions"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "v3_admission": {
+    "schema_version": 1,
+    "strategy_version": "0.2.2",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "V3 sizing uses current equity, filled gross exposure, reserved opening exposure, max_equivalent_leverage, quantity rounding, and minimum-order validation.",
+        "implementation": "strategy.py _qty; algorover_backtest_core.v3_snapshot"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Reduce-only exits and holding/stop controls are declared and tested; entry signals are unchanged.",
+        "implementation": "strategy.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Existing Runtime exception protection declaration retained.",
+        "implementation": "marketplace.json"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Preset and Manifest declarations match the V3 public max_equivalent_leverage parameter and measured max_total_exposure_fraction envelope.",
+        "implementation": "marketplace.json; configs/default.json"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "runtime_contract": "v3_managed_sizing",
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "2d71a397b2df9986f715c9c85df99f273c565a440836f47e790b9a716137b6a4",
+    "samples": 1339,
+    "events": {
+      "Bar": 540,
+      "OrderInitialized": 114,
+      "command_reserved": 114,
+      "OrderSubmitted": 114,
+      "command_completed": 114,
+      "OrderFilled": 114,
+      "AccountState": 114,
+      "PositionOpened": 57,
+      "PositionClosed": 57,
+      "run_completed": 1
+    },
+    "opening_fills": 57,
+    "leverage": 10.0,
+    "minimum_current_equity": 99481.25957885,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 52267.538400000005,
+        "sample": {
+          "timestamp_ns": 1789992000000000000,
+          "event": "Bar",
+          "current_equity": 102635.05111310001,
+          "leverage": 10.0,
+          "gross_exposure": 52267.538400000005,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 52267.538400000005,
+          "equivalent_leverage": 0.5092562222471456,
+          "total_exposure_fraction": 0.050925622224714556
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 51573.368,
+        "sample": {
+          "timestamp_ns": 1791763200000000000,
+          "event": "command_reserved",
+          "current_equity": 103191.62136065,
+          "leverage": 10.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 51573.368,
+          "total_exposure": 51573.368,
+          "equivalent_leverage": 0.49978251451010197,
+          "total_exposure_fraction": 0.049978251451010196
+        }
+      },
+      "max_total_exposure": {
+        "value": 52267.538400000005,
+        "sample": {
+          "timestamp_ns": 1789992000000000000,
+          "event": "Bar",
+          "current_equity": 102635.05111310001,
+          "leverage": 10.0,
+          "gross_exposure": 52267.538400000005,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 52267.538400000005,
+          "equivalent_leverage": 0.5092562222471456,
+          "total_exposure_fraction": 0.050925622224714556
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.5136261799025024,
+        "sample": {
+          "timestamp_ns": 1791864000000000000,
+          "event": "Bar",
+          "current_equity": 101524.6874875,
+          "leverage": 10.0,
+          "gross_exposure": 52145.737400000005,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 52145.737400000005,
+          "equivalent_leverage": 0.5136261799025024,
+          "total_exposure_fraction": 0.05136261799025023
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.05136261799025023,
+        "sample": {
+          "timestamp_ns": 1791864000000000000,
+          "event": "Bar",
+          "current_equity": 101524.6874875,
+          "leverage": 10.0,
+          "gross_exposure": 52145.737400000005,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 52145.737400000005,
+          "equivalent_leverage": 0.5136261799025024,
+          "total_exposure_fraction": 0.05136261799025023
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261030-011556-584701",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "fa4320ec15e6cc7f4c07b382a1549f81e86ec1dabcb23139ef3352a6c6622656",
+      "preset_sha256": "e4a97c9c2ef6fcfb846462f09539e9dd599a0b18cb6e8ac620e7f3d406316101"
+    },
+    "artifact_sha256": "46061eb9ec0b64ba0c525fed5896dc123b142a8f49b77dceb17acbfe9b02cd61"
+  }
+}

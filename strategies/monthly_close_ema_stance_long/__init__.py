@@ -1,0 +1,4 @@
+from strategies.monthly_close_ema_stance_long.strategy import MonthlyCloseEmaStanceLong
+from strategies.monthly_close_ema_stance_long.strategy import MonthlyCloseEmaStanceLongConfig
+
+__all__ = ["MonthlyCloseEmaStanceLong", "MonthlyCloseEmaStanceLongConfig"]

@@ -1,0 +1,484 @@
+{
+  "manifest_version": 2,
+  "slug": "dual-rsi-breakout",
+  "version": "0.2.2",
+  "name": "Dual RSI Indicator Breakout Strategy",
+  "summary": "Dual RSI long entries with a trend filter and independent exits.",
+  "description": "Fast and slow `OHLC` RSI signals can build a two-entry long position above the lookback close SMA. Each logical leg has its own RSI exit, while a shared percentage stop follows the combined average entry price. Each leg is sized from the managed capital budget under a current-equity exposure cap, and the stop latches a reduce-only exit until flat.",
+  "taxonomy": {
+    "primary_profit_style": "reversal",
+    "secondary_profit_styles": [
+      "trend"
+    ],
+    "strategy_family": "mean_reversion",
+    "directionality": "long_only",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "HYPE"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "15-minute"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_only",
+    "shorting_required": false,
+    "shorting_supported": false
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261030-002133-134437",
+    "artifact_sha256": "0c06e33beb7d8434a5f93ddb68469b1085d30cd8c350f4b22e11d4180b5a7107",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 1,
+      "return_pct": 26.913047812539997,
+      "annualized_return_pct": 163.05970918236295,
+      "max_drawdown_pct": 15.509082007526265,
+      "sharpe": 1.6811147826731068,
+      "sortino": 1811.9174043815883,
+      "profit_factor": 1077.79524616789,
+      "median_holding_minutes": 125610.0,
+      "p90_holding_minutes": 125610.0,
+      "trades_per_30d": 0.3333333333333333,
+      "max_inactive_days": 87.23958333333333,
+      "max_consecutive_losses": 0,
+      "loss_trade_ratio": 0.0,
+      "worst_trade_pct": 0,
+      "tail_loss_p95_pct": 0,
+      "long_trade_ratio": 1.0,
+      "short_trade_ratio": 0.0,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "ae36c00abadf22c36924a32e153f3b96c5936f33bc01f856412b4fe7823e00ed",
+      "preset_sha256": "c92f610c059fcdad45abcbaf94c660cad31e1807a6233dec4d857a8ede832e49"
+    }
+  },
+  "distribution": "all",
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 26.913047812539997,
+    "max_drawdown_pct": 15.509082007526265,
+    "sharpe": 1.6811147826731068
+  },
+  "risk_profile": "balanced",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "이중 RSI 지표 돌파 전략",
+      "summary": "추세 필터·독립 청산을 사용하는 이중 RSI 롱 진입.",
+      "description": "빠른·느린 `OHLC` RSI 신호로 룩백 종가 SMA 위에서 두 번 진입하는 롱 포지션을 구축할 수 있다. 각 논리적 구성 포지션은 자체 RSI 청산을 갖고 공통 비율 손절은 합산 평균 진입가를 따른다. 각 구성 포지션은 관리형 자본 예산과 현재 자산 기준 익스포저 한도로 산정되며, 손절은 평탄해질 때까지 reduce-only 청산을 유지한다."
+    },
+    "zh-CN": {
+      "name": "双 RSI 指标突破策略",
+      "summary": "双 RSI 做多入场，采用趋势过滤及独立退出。",
+      "description": "快慢 `OHLC` RSI 信号可在回看收盘价 SMA 上方建立两次入场的多仓。每个逻辑分仓有独立 RSI 退出，共享百分比止损跟随合并平均入场价。每个分仓按托管资金预算。止损触发后持续只减仓平仓直至空仓。"
+    },
+    "zh-TW": {
+      "name": "雙 RSI 指標突破策略",
+      "summary": "雙 RSI 做多入場，採用趨勢過濾及獨立退出。",
+      "description": "快慢 `OHLC` RSI 信號可在回看收盤價 SMA 上方建立兩次入場的多倉。每個邏輯分倉有獨立 RSI 退出，共享百分比止損跟隨合併平均入場價。每個分倉按託管資金預算並受當前權益敞口上限約束，止損觸發後持續只減倉平倉直至空倉。"
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "fast_rsi_length",
+      "path": "strategy.fast_rsi_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Fast Wilder RSI length on OHLC4."
+    },
+    {
+      "name": "slow_rsi_length",
+      "path": "strategy.slow_rsi_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Slow Wilder RSI length on OHLC4."
+    },
+    {
+      "name": "oversold",
+      "path": "strategy.oversold",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 100
+      },
+      "description": "A leg enters when its RSI is below this level and close is above the SMA."
+    },
+    {
+      "name": "fast_exit_level",
+      "path": "strategy.fast_exit_level",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 100
+      },
+      "description": "Fast leg closes when fast RSI is above this level."
+    },
+    {
+      "name": "slow_exit_level",
+      "path": "strategy.slow_exit_level",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 100
+      },
+      "description": "Slow leg closes when slow RSI is above this level."
+    },
+    {
+      "name": "sma_length",
+      "path": "strategy.sma_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Close SMA trend filter length."
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0.1,
+        "exclusive_maximum": 100
+      },
+      "unit": "percent",
+      "description": "Source loss exit: distance below the actual combined average entry price, checked on completed bars; cannot be disabled."
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "settlement currency",
+      "description": "Sizing budget base; the preset matches the backtest venue starting_balance. Not used as the exposure-cap base."
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 5.0
+      },
+      "unit": "multiple",
+      "description": "Order budget multiple, also applied as the venue/account leverage setting; bounded by execution_profile.maximum_supported_leverage."
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 0.5
+      },
+      "unit": "fraction",
+      "description": "Fraction of initial_capital x leverage per leg (at most 2 legs); order_fraction x 2 must not exceed max_total_exposure_fraction (validated at construction). Preset 0.25 keeps the source 25% notional per entry at leverage 1."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple",
+      "description": "Maximum gross notional divided by Runtime current equity, independent of order leverage."
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      },
+      "unit": "fraction",
+      "description": "Measured strategy envelope: gross position plus reserved opening notional divided by current equity x leverage. Two-leg pyramid topology (2 x order_fraction plus buffer); the preset value is a candidate pending authoritative replay exposure_measurement. Not a Workspace risk parameter or a future guarantee."
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening order",
+      "basis": "Runtime current equity, gross position and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "shared per-leg sizing and engine exposure hard gate; at most 2 legs; a leg submitted earlier on the same bar is reserved for the next leg"
+    },
+    {
+      "id": "strategy_exit",
+      "kind": "risk_exit",
+      "trigger": "completed bar low breaches stop_loss_pct below the actual combined average entry price, or a net position without a strategy position record",
+      "basis": "cache position avg_px_open and signal bar low",
+      "check_frequency": "signal bar (15-minute)",
+      "action": "cancel open orders and reduce-only close; latches until actually flat with no pending orders; no entry on that path",
+      "loss_exit": true
+    },
+    {
+      "id": "runtime_exception",
+      "kind": "exception_protection",
+      "trigger": "reject, partial/unknown fill, disconnect or unreconciled restart",
+      "basis": "Live exception capabilities 1.0.0 checked by apply_manifest_exception_preflight",
+      "check_frequency": "startup and execution events",
+      "action": "Runtime blocks new openings; reconciliation and recovery remain Runtime owned"
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cache orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "cancel orders and reduce-only close"
+    }
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Risk exits require data delivery and executable venue orders; fills are not guaranteed.",
+    "Live exception protection depends on Runtime capabilities 1.0.0; no strategy-local execution retry.",
+    "Exposure evidence samples native engine events and bar marks, not unseen intra-bar ticks or future markets.",
+    "Each leg is sized from initial_capital, not compounding account balance; the current-equity cap rejects a new leg when open plus reserved exposure would exceed the envelope of current equity.",
+    "stop_loss_pct is a bar-close check on 15-minute bars, not a resting venue stop order; the close executes at market after the breach and can slip past the level.",
+    "After a stop, no leg re-enters until the position is flat with no pending orders, including on the stop bar itself."
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "0.2.0",
+    "strategy_source_sha256": "ae36c00abadf22c36924a32e153f3b96c5936f33bc01f856412b4fe7823e00ed",
+    "preset_sha256": "c92f610c059fcdad45abcbaf94c660cad31e1807a6233dec4d857a8ede832e49",
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "2026-10-29 current-core behavioral/AST exposure tests passed: test_sizing_rejects_excess_exposure[position], test_sizing_rejects_excess_exposure[reservation]",
+        "implementation": "strategy.py sizing; tests/test_strategy.py; batch contract test; core exposure_gate c9ed95a"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "2026-10-29 current applicable risk-exit tests passed: test_stop_boundary_uses_scaled_comparison, test_stop_cancels_closes_reduce_only_latches_and_skips_entries, test_exit_latch_holds_until_flat_without_pending",
+        "implementation": "strategy.py risk exit / exit latch / on_stop; package tests"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "2026-10-29 audited core exposure_gate, order_sizing, runtime_events: 46 passed. Applicable strategy tests passed; topology-inapplicable skips retained. No new live venue testing claimed.",
+        "implementation": "strategy-agent python/algorover-live tests test_v2_runtime_preflight.py, test_v3_opening_reservations.py"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "2026-10-29: 24 package tests passed, no failures; current preset parameter definitions validated. Existing channels and non-passed checks preserved. Authoritative replay remains a separate gate.",
+        "implementation": "configs/default.json; marketplace.json; batch contract test; scripts/audit_v3_exposure_measurements.py"
+      }
+    }
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "389a1af75baa0729732ce979169b9ef0c86ef3b69668c97802ce05ab3a286e8d",
+    "samples": 8662,
+    "events": {
+      "Bar": 8640,
+      "OrderInitialized": 3,
+      "command_reserved": 3,
+      "OrderSubmitted": 3,
+      "command_completed": 3,
+      "OrderFilled": 3,
+      "AccountState": 3,
+      "PositionOpened": 1,
+      "PositionChanged": 1,
+      "PositionClosed": 1,
+      "run_completed": 1
+    },
+    "opening_fills": 2,
+    "leverage": 1.0,
+    "minimum_current_equity": 99592.55035024,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 93414.0643,
+        "sample": {
+          "timestamp_ns": 1790140500000000000,
+          "event": "Bar",
+          "current_equity": 143389.24489024,
+          "leverage": 1.0,
+          "gross_exposure": 93414.0643,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 93414.0643,
+          "equivalent_leverage": 0.6514719034297556,
+          "total_exposure_fraction": 0.6514719034297556
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 49999.8195,
+        "sample": {
+          "timestamp_ns": 1785694500000000000,
+          "event": "command_reserved",
+          "current_equity": 100000.0,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 49999.8195,
+          "total_exposure": 49999.8195,
+          "equivalent_leverage": 0.499998195,
+          "total_exposure_fraction": 0.499998195
+        }
+      },
+      "max_total_exposure": {
+        "value": 93414.0643,
+        "sample": {
+          "timestamp_ns": 1790140500000000000,
+          "event": "Bar",
+          "current_equity": 143389.24489024,
+          "leverage": 1.0,
+          "gross_exposure": 93414.0643,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 93414.0643,
+          "equivalent_leverage": 0.6514719034297556,
+          "total_exposure_fraction": 0.6514719034297556
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.6514719034297556,
+        "sample": {
+          "timestamp_ns": 1790140500000000000,
+          "event": "Bar",
+          "current_equity": 143389.24489024,
+          "leverage": 1.0,
+          "gross_exposure": 93414.0643,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 93414.0643,
+          "equivalent_leverage": 0.6514719034297556,
+          "total_exposure_fraction": 0.6514719034297556
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.6514719034297556,
+        "sample": {
+          "timestamp_ns": 1790140500000000000,
+          "event": "Bar",
+          "current_equity": 143389.24489024,
+          "leverage": 1.0,
+          "gross_exposure": 93414.0643,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 93414.0643,
+          "equivalent_leverage": 0.6514719034297556,
+          "total_exposure_fraction": 0.6514719034297556
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261030-002133-134437",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "ae36c00abadf22c36924a32e153f3b96c5936f33bc01f856412b4fe7823e00ed",
+      "preset_sha256": "c92f610c059fcdad45abcbaf94c660cad31e1807a6233dec4d857a8ede832e49"
+    },
+    "artifact_sha256": "0c06e33beb7d8434a5f93ddb68469b1085d30cd8c350f4b22e11d4180b5a7107"
+  }
+}

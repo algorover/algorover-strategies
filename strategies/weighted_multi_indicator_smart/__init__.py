@@ -1,0 +1,4 @@
+from strategies.weighted_multi_indicator_smart.strategy import WeightedMultiIndicatorSmart
+from strategies.weighted_multi_indicator_smart.strategy import WeightedMultiIndicatorSmartConfig
+
+__all__ = ["WeightedMultiIndicatorSmart", "WeightedMultiIndicatorSmartConfig"]

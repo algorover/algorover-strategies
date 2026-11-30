@@ -1,0 +1,4 @@
+from strategies.fib_golden_pocket_cross_flip.strategy import FibGoldenPocketCrossFlip
+from strategies.fib_golden_pocket_cross_flip.strategy import FibGoldenPocketCrossFlipConfig
+
+__all__ = ["FibGoldenPocketCrossFlip", "FibGoldenPocketCrossFlipConfig"]

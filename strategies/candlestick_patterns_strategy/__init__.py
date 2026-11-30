@@ -1,0 +1,4 @@
+from strategies.candlestick_patterns_strategy.strategy import CandlestickPatternsStrategy
+from strategies.candlestick_patterns_strategy.strategy import CandlestickPatternsStrategyConfig
+
+__all__ = ["CandlestickPatternsStrategy", "CandlestickPatternsStrategyConfig"]

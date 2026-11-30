@@ -1,0 +1,4 @@
+from strategies.rsi2_weekly_filter_studio_long.strategy import Rsi2WeeklyFilterStudioLong
+from strategies.rsi2_weekly_filter_studio_long.strategy import Rsi2WeeklyFilterStudioLongConfig
+
+__all__ = ["Rsi2WeeklyFilterStudioLong", "Rsi2WeeklyFilterStudioLongConfig"]

@@ -1,0 +1,4 @@
+from strategies.composite_survival_trail_long.strategy import CompositeSurvivalTrailLong
+from strategies.composite_survival_trail_long.strategy import CompositeSurvivalTrailLongConfig
+
+__all__ = ["CompositeSurvivalTrailLong", "CompositeSurvivalTrailLongConfig"]

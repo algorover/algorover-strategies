@@ -1,0 +1,4 @@
+from strategies.momentum_breakthrough_golden_cross.strategy import MomentumBreakthroughGoldenCross
+from strategies.momentum_breakthrough_golden_cross.strategy import MomentumBreakthroughGoldenCrossConfig
+
+__all__ = ["MomentumBreakthroughGoldenCross", "MomentumBreakthroughGoldenCrossConfig"]

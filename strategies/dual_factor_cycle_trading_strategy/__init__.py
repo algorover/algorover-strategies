@@ -1,0 +1,4 @@
+from strategies.dual_factor_cycle_trading_strategy.strategy import DualFactorCycleTradingStrategy
+from strategies.dual_factor_cycle_trading_strategy.strategy import DualFactorCycleTradingStrategyConfig
+
+__all__ = ["DualFactorCycleTradingStrategy", "DualFactorCycleTradingStrategyConfig"]

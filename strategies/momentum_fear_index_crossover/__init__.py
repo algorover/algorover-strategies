@@ -1,0 +1,4 @@
+from strategies.momentum_fear_index_crossover.strategy import MomentumFearIndexCrossover
+from strategies.momentum_fear_index_crossover.strategy import MomentumFearIndexCrossoverConfig
+
+__all__ = ["MomentumFearIndexCrossover", "MomentumFearIndexCrossoverConfig"]

@@ -1,0 +1,381 @@
+{
+  "manifest_version": 2,
+  "slug": "nr-20261125-b-sign-balance",
+  "version": "0.1.0",
+  "name": "Directional Close Count Balance",
+  "summary": "Trades fresh imbalances in counts of rising and falling closes.",
+  "description": "The oscillator compares falling and rising closes and scales their difference by the number of price changes. A fresh threshold crossing signals a possible reversal. The trend filter can restrict direction. Entries and profit targets are post-only, and protective exits reduce actual holdings after cancellation.",
+  "taxonomy": {
+    "primary_profit_style": "reversal",
+    "secondary_profit_styles": [],
+    "strategy_family": "mean_reversion",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "SOL"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-minute"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 1.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "distribution": "none",
+  "capacity": {
+    "usd": 10000,
+    "method": "publisher_estimate",
+    "as_of": "2026-11-25"
+  },
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE"
+    ]
+  },
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits"
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening order",
+      "basis": "current equity, account gross exposure and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "Shared sizing and Runtime hard gate apply max equivalent leverage; measured exposure fraction does not raise the opening limit."
+    },
+    {
+      "id": "strategy_exit",
+      "kind": "risk_exit",
+      "trigger": "loss stop, profit target or maximum holding time",
+      "basis": "actual average entry and completed signal bars",
+      "check_frequency": "signal bar",
+      "loss_exit": true,
+      "action": "Reduce actual quantity; cancel and await acknowledgment before market reduction where required."
+    },
+    {
+      "id": "runtime_exception",
+      "kind": "exception_protection",
+      "trigger": "stale bars, unknown fill, reduce rejection or unresolved cancellation",
+      "basis": "cached orders and positions plus shared Runtime supervision",
+      "check_frequency": "execution events",
+      "action": "Latch fault and block new openings while unresolved; attempt bounded protective reduction."
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cached orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "Latch no-new-entry state, cancel orders and request actual-quantity reduction where state is known. Running callbacks can continue the drain; after STOPPED, residual orders and positions require Runtime reconciliation."
+    }
+  ],
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "signal_bar_spec",
+      "path": "strategy.signal_bar_spec",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "lookback",
+      "path": "strategy.lookback",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "trend_length",
+      "path": "strategy.trend_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "trend_filter",
+      "path": "strategy.trend_filter",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "session_start_hour",
+      "path": "strategy.session_start_hour",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "session_end_hour",
+      "path": "strategy.session_end_hour",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "session_timezone",
+      "path": "strategy.session_timezone",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "weekdays_only",
+      "path": "strategy.weekdays_only",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "atr_length",
+      "path": "strategy.atr_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "signal_threshold",
+      "path": "strategy.signal_threshold",
+      "description": "Fresh crossing threshold for the bounded rising and falling close-count imbalance.",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "stop_atr",
+      "path": "strategy.stop_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "short_stop_atr",
+      "path": "strategy.short_stop_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "take_profit_atr",
+      "path": "strategy.take_profit_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "min_stop_bps",
+      "path": "strategy.min_stop_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "max_hold_bars",
+      "path": "strategy.max_hold_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "short_max_hold_bars",
+      "path": "strategy.short_max_hold_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "entry_offset_bps",
+      "path": "strategy.entry_offset_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "entry_ttl_bars",
+      "path": "strategy.entry_ttl_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "resting_target",
+      "path": "strategy.resting_target",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "allow_long",
+      "path": "strategy.allow_long",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "allow_short",
+      "path": "strategy.allow_short",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    }
+  ],
+  "translations": {
+    "zh-CN": {
+      "name": "涨跌收盘计数平衡",
+      "summary": "交易上涨和下跌收盘计数失衡的新穿越。",
+      "description": "策略比较收盘下跌与上涨的次数，以价格发生变化的次数归一化。指标越过阈值时寻找反转，趋势过滤器可限制入场方向。入场和止盈仅挂单，保护性退出按撤单后的实际持仓执行。"
+    },
+    "zh-TW": {
+      "name": "漲跌收盤計數平衡",
+      "summary": "交易上漲和下跌收盤計數失衡的新穿越。",
+      "description": "策略比較收盤下跌與上漲的次數，以價格發生變化的次數正規化。指標跨過門檻時尋找反轉，趨勢過濾器可限制進場方向。進場和停利只掛單，保護性出場依撤單後的實際部位執行。"
+    },
+    "ko": {
+      "name": "상승·하락 종가 횟수 균형",
+      "summary": "상승 및 하락 종가 횟수 불균형의 새로운 교차를 거래합니다.",
+      "description": "종가가 하락한 횟수와 상승한 횟수의 차이를 가격이 변한 횟수로 나눕니다. 지표가 기준선을 넘으면 반전을 찾고 추세 필터로 진입 방향을 제한할 수 있습니다. 진입과 익절은 지정가로 하고 보호 청산은 취소 확인 후 실제 수량을 줄입니다."
+    }
+  },
+  "required_order_types": [
+    "MARKET",
+    "LIMIT"
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_source_sha256": "82d04805c80b787a2f21ac1c390798e1c548d642d69036cf5f4d066653861fd0",
+    "preset_sha256": "f6f54c6ebb0b1f47050706acdafbb016d5f1f2a9d5c69e03e22c6f3e773dae6d",
+    "consumption_status": "research_only",
+    "checks": {
+      "position_control": {
+        "result": "pending",
+        "implementation": "strategy.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      },
+      "risk_exit": {
+        "result": "pending",
+        "implementation": "strategy.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      },
+      "exception_protection": {
+        "result": "pending",
+        "implementation": "strategy.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      },
+      "declaration_consistency": {
+        "result": "pending",
+        "implementation": "strategy.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      }
+    }
+  }
+}

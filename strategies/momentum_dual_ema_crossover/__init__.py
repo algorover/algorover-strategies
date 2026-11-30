@@ -1,0 +1,4 @@
+from strategies.momentum_dual_ema_crossover.strategy import MomentumDualEmaCrossover
+from strategies.momentum_dual_ema_crossover.strategy import MomentumDualEmaCrossoverConfig
+
+__all__ = ["MomentumDualEmaCrossover", "MomentumDualEmaCrossoverConfig"]

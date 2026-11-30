@@ -1,0 +1,4 @@
+from strategies.chande_percentile_extreme_flip.strategy import ChandePercentileExtremeFlip
+from strategies.chande_percentile_extreme_flip.strategy import ChandePercentileExtremeFlipConfig
+
+__all__ = ["ChandePercentileExtremeFlip", "ChandePercentileExtremeFlipConfig"]

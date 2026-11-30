@@ -1,0 +1,5 @@
+from strategies.momentum_moving_average_crossover.strategy import MomentumMovingAverageCrossover
+from strategies.momentum_moving_average_crossover.strategy import MomentumMovingAverageCrossoverConfig
+
+
+__all__ = ["MomentumMovingAverageCrossover", "MomentumMovingAverageCrossoverConfig"]

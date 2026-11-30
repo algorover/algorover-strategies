@@ -1,0 +1,1 @@
+"""Swing Index Trend tests."""

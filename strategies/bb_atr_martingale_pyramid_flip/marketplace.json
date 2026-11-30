@@ -1,0 +1,375 @@
+{
+  "manifest_version": 2,
+  "slug": "bb-atr-martingale-pyramid-flip",
+  "version": "1.0.6",
+  "name": "BB ATR Martingale Pyramid Flip",
+  "summary": "Bollinger band-cross entries with ATR martingale adds and ATR average take-profit.",
+  "description": "md). Long on close crossing the lower band (or mid when `use_mid_entry`); short on the inverse close cross. First leg uses the instrument's minimum quantity; adds at the configured multiplier relative to the current side when price moves against the last fill by an ATR multiple set via `add_atr_mult`, capped at `max_adds`. Full side exit when close exceeds average entry by the ATR multiple set via `exit_atr_mult`. Absolute-lot partials omitted.",
+  "taxonomy": {
+    "primary_profit_style": "reversal",
+    "secondary_profit_styles": [],
+    "strategy_family": "mean_reversion",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "HYPE"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "5-minute"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 150000,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-19"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20260921-173750-320354",
+    "artifact_sha256": "ff5f03716b0437d0a376caae4daa259ef81a23a0e46ea353a56df8b1d2eba254",
+    "evidence": {
+      "benchmark_start": "2026-06-23T00:00:00+00:00",
+      "benchmark_end": "2026-09-21T00:00:00+00:00",
+      "closed_positions": 64,
+      "return_pct": -86.53759191045009,
+      "annualized_return_pct": -99.970774469346,
+      "max_drawdown_pct": 91.51377394928211,
+      "sharpe": -1.1810904061217502,
+      "sortino": -1.1878145653300083,
+      "profit_factor": 0.2951332723899717,
+      "median_holding_minutes": 150.0,
+      "p90_holding_minutes": 2335.0,
+      "trades_per_30d": 21.333333333333332,
+      "max_inactive_days": 48.645833333333336,
+      "max_consecutive_losses": 1,
+      "loss_trade_ratio": 0.015625,
+      "worst_trade_pct": 77.72200000000001,
+      "tail_loss_p95_pct": 77.72200000000001,
+      "long_trade_ratio": 0.390625,
+      "short_trade_ratio": 0.609375,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "bbe428be508b3c160c5c351b1b755a988a7565858e3c22634c0576a341dd7b99",
+      "preset_sha256": "ce231f6c7ce888d09889cd26c34a17e4d03bf6b9db4e7c7ff013b7552d919a27"
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "account_currency",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Starting equity for PnL and the configured sizing budget. The V3 exposure cap uses current equity, not this starting value."
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "minimum": 1
+      },
+      "description": "Order-sizing multiplier; also written to the venue or account leverage setting."
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      },
+      "description": "Fraction of sizing capital used for one exposure-increasing order before the envelope and equivalent-leverage caps."
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Measured maximum occupancy relative to current equity times leverage. Not a Workspace risk knob; defaults remain in configs/default.json."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Workspace maximum notional divided by current equity. Runtime applies this cap together with the measured envelope."
+    },
+    {
+      "name": "bb_length",
+      "path": "strategy.bb_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    },
+    {
+      "name": "bb_std_length",
+      "path": "strategy.bb_std_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    },
+    {
+      "name": "bb_mult",
+      "path": "strategy.bb_mult",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "atr_length",
+      "path": "strategy.atr_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    },
+    {
+      "name": "add_atr_mult",
+      "path": "strategy.add_atr_mult",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "exit_atr_mult",
+      "path": "strategy.exit_atr_mult",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "add_multiplier",
+      "path": "strategy.add_multiplier",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "max_adds",
+      "path": "strategy.max_adds",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    },
+    {
+      "name": "use_mid_entry",
+      "path": "strategy.use_mid_entry",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "boolean"
+    },
+    {
+      "name": "allow_long",
+      "path": "strategy.allow_long",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "boolean"
+    },
+    {
+      "name": "allow_short",
+      "path": "strategy.allow_short",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "boolean"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "v3_exposure_cap",
+      "kind": "position_control",
+      "trigger": "Current equity, filled gross exposure, reserved opening exposure, and max equivalent leverage are checked before every opening order.",
+      "basis": "current_equity_and_exposure_snapshot",
+      "check_frequency": "on_order",
+      "action": "reject_opening_order",
+      "loss_exit": false
+    },
+    {
+      "id": "reduce_only_exit",
+      "kind": "signal_exit",
+      "trigger": "Strategy signal or lifecycle exit closes the actual position reduce-only.",
+      "basis": "actual_position",
+      "check_frequency": "on_bar",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": false
+    }
+  ],
+  "strategy_details": {
+    "mechanism": "Native NautilusTrader port of FMZ index 4514 (布林马丁测试版V14.md). Long on close crossing the lower band (or mid when `use_mid_entry`); short on the inverse close cross. First leg uses the instrument's minimum quantity; adds at the configured multiplier relative to the current side when price moves against the last fill by an ATR multiple set via `add_atr_mult`, capped at `max_adds`. Full side exit when close exceeds average entry by the ATR multiple set via `exit_atr_mult`. Absolute-lot partials omitted.",
+    "entry_exit": "Preserves the original signal and exit topology.",
+    "position_management": "Managed capital-fraction sizing uses current equity and counts filled and reserved opening exposure; exits use actual position quantity.",
+    "suitable_markets": "USDT-margined linear perpetual bars using the configured timeframe.",
+    "primary_risks": "Runtime exception handling remains a separate acceptance gate. Same-bar inflight reserved exposure depends on the shared snapshot.",
+    "tunable_directions": "Managed sizing and existing strategy parameters."
+  },
+  "capabilities": [
+    "capital_fraction_sizing",
+    "current_equity_exposure_cap",
+    "bounded_strategy_multiplier",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "The measured exposure envelope is not Workspace-editable."
+  ],
+  "market_requirements": {
+    "family": "pair",
+    "base": "HYPE",
+    "quote": "USDT",
+    "instrument_kind": "perpetual",
+    "settlement": "USDT",
+    "contract_form": "linear",
+    "data": {
+      "type": "bars",
+      "interval": "5m",
+      "price_type": "last"
+    }
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.0.3",
+    "strategy_source_sha256": "bbe428be508b3c160c5c351b1b755a988a7565858e3c22634c0576a341dd7b99",
+    "preset_sha256": "ce231f6c7ce888d09889cd26c34a17e4d03bf6b9db4e7c7ff013b7552d919a27",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "V3 sizing passes current gross and reserved opening exposure explicitly; focused tests reject a second opening once occupied and require those snapshot arguments.",
+        "implementation": "strategy.py managed sizing; tests/test_strategy.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "ATR target exit remains reduce-only.",
+        "implementation": "strategy.py exit paths"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Shared Runtime hard gate owns current-equity, position, and reserved-opening snapshots. Same-bar inflight reserved exposure remains a shared-snapshot residual, not a per-strategy bypass.",
+        "implementation": "shared Runtime exposure guard; strategy.py uses sizing_snapshot"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "max_equivalent_leverage is the public Workspace risk parameter; max_total_exposure_fraction is a measured strategy_private envelope. Public parameter_definitions include unit, constraints, and descriptions; defaults remain in configs/default.json.",
+        "implementation": "marketplace.json and configs/default.json"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "distribution": "all",
+  "backtest": {
+    "start": "2026-06-23T00:00:00+00:00",
+    "end": "2026-09-21T00:00:00+00:00",
+    "return_pct": -86.53759191045009,
+    "max_drawdown_pct": 91.51377394928211,
+    "sharpe": -1.1810904061217502
+  },
+  "risk_profile": "aggressive",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX"
+    ]
+  },
+  "translations": {
+    "zh-CN": {
+      "name": "布林带 ATR 马丁格尔金字塔翻转",
+      "summary": "布林带交叉入场，结合 ATR 马丁格尔加仓和基于均价的 ATR 止盈。",
+      "description": "收盘价穿越下轨（`use_mid_entry` 时为中轨）做多；相反的收盘价交叉做空。首笔采用标的最小数量；价格相对最后成交价不利变动达到 `add_atr_mult` 所设 ATR 倍数时，按当前同向仓位的配置倍数加仓，上限为 `max_adds` 次。收盘价相对平均入场价有利变动超过 `exit_atr_mult` 所设 ATR 倍数时，该方向全部离场。省略按绝对手数的部分平仓。"
+    },
+    "zh-TW": {
+      "name": "布林帶 ATR 馬丁格爾金字塔翻轉",
+      "summary": "布林帶交叉入場，結合 ATR 馬丁格爾加倉和基於均價的 ATR 止盈。",
+      "description": "收盤價穿越下軌（`use_mid_entry` 時為中軌）做多；相反的收盤價交叉做空。首筆採用標的最小數量；價格相對最後成交價不利變動達到 `add_atr_mult` 所設 ATR 倍數時，按當前同向倉位的配置倍數加倉，上限為 `max_adds` 次。收盤價相對平均入場價有利變動超過 `exit_atr_mult` 所設 ATR 倍數時，該方向全部離場。省略按絕對手數的部分平倉。"
+    },
+    "ko": {
+      "name": "볼린저밴드 ATR 마틴게일 피라미딩 전환",
+      "summary": "볼린저밴드 교차 진입에 ATR 마틴게일 추가 진입과 평균가 기준 ATR 익절을 결합한다.",
+      "description": "FMZ 인덱스 4514(布林马丁测试版V14.md)의 NautilusTrader 네이티브 이식판. 종가가 하단 밴드(`use_mid_entry` 사용 시 중심선)를 교차하면 롱, 반대 종가 교차이면 숏에 진입한다. 첫 진입은 종목의 최소 수량을 사용한다. 마지막 체결가에서 불리한 방향으로 `add_atr_mult`로 설정한 ATR만큼 움직이면 현재 같은 방향 포지션의 설정 배수만큼 추가하며 `max_adds`로 제한한다. 종가가 평균 진입가에서 유리한 방향으로 `exit_atr_mult`로 설정한 ATR를 넘으면 해당 방향을 전부 청산한다. 절대 로트 기준 부분 청산은 생략한다."
+    }
+  },
+  "keywords": [
+    "reversal",
+    "mean_reversion",
+    "long_short",
+    "v3_managed_sizing"
+  ]
+}

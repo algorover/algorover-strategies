@@ -1,0 +1,403 @@
+{
+  "manifest_version": 2,
+  "slug": "tv-powertrend-vrange-30903",
+  "version": "1.0.1",
+  "name": "Powertrend Volume Range Filter",
+  "summary": "Volume-tethered range breakout strategy with upward-trend entries.",
+  "description": "Uses a volume-adjusted range filter with length-200 triple-smoothed bands. Goes long when the filter trends up and price crosses above the upper band, and closes when trend turns down with a cross below the lower band.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "breakout",
+    "directionality": "long_only",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "BTC"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-day"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_only",
+    "shorting_required": false,
+    "shorting_supported": false
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-11-10"
+  },
+  "benchmark": {
+    "preset": "default",
+    "evidence": {
+      "benchmark_start": "2026-08-12T00:00:00+00:00",
+      "benchmark_end": "2026-11-10T00:00:00+00:00",
+      "closed_positions": 2,
+      "return_pct": 2.2510251852999934,
+      "annualized_return_pct": 9.454551529451072,
+      "max_drawdown_pct": 0.4079816050912677,
+      "sharpe": 2.573448732379877,
+      "sortino": 730.725266214601,
+      "profit_factor": 226.50672684709772,
+      "median_holding_minutes": 15120.0,
+      "p90_holding_minutes": 17280.0,
+      "trades_per_30d": 0.6666666666666666,
+      "max_inactive_days": 51.0,
+      "max_consecutive_losses": 0,
+      "loss_trade_ratio": 0.0,
+      "worst_trade_pct": 0,
+      "tail_loss_p95_pct": 0,
+      "long_trade_ratio": 1.0,
+      "short_trade_ratio": 0.0,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "8e8dc0f6cd5990bbe4aed650ac7a252faa39b8176f21c579e2723a24cba7db1e",
+      "preset_sha256": "7a961be97e6bd2fb2165d6ee80d89bfb4a2cc932926ab8798ecff626d2ff6e33"
+    },
+    "run_id": "20261110-183700-847067",
+    "artifact_sha256": "dc51ae2b2219364de4b7d3c358bd874301560a2f7cead2103b7ef2f6b9a3364e"
+  },
+  "distribution": "all",
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening order",
+      "basis": "Runtime current equity, gross position and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "shared sizing and engine exposure hard gate; long-only entries open only when flat with no pending orders"
+    },
+    {
+      "id": "strategy_exit",
+      "kind": "risk_exit",
+      "trigger": "completed bar low beyond stop_loss_pct from the actual average fill, or Powertrend down-streak band exit",
+      "basis": "Actual position average fill price and completed signal bar",
+      "check_frequency": "signal bar",
+      "action": "reduce-only close; the stop cancels open orders and latches until actually flat with no pending orders",
+      "loss_exit": true
+    },
+    {
+      "id": "runtime_exception",
+      "kind": "exception_protection",
+      "trigger": "reject, partial/unknown fill, disconnect or unreconciled restart",
+      "basis": "Live exception capabilities 1.0.0 checked by apply_manifest_exception_preflight",
+      "check_frequency": "startup and execution events",
+      "action": "Runtime blocks new openings; reconciliation and recovery remain Runtime owned"
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cache orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "cancel orders and reduce-only close"
+    }
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Risk exits require data delivery and executable venue orders; fills are not guaranteed.",
+    "The percent stop is evaluated on closed signal bars and exits with a market order, so the realized loss can exceed stop_loss_pct.",
+    "Live exception protection depends on Runtime capabilities 1.0.0; no strategy-local execution retry.",
+    "Exposure evidence samples native engine events and bar marks, not unseen intra-bar ticks or future markets.",
+    "Optional Pine ADX, range supertrend, and VWMA filters default off and are not implemented."
+  ],
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "sampling_period",
+      "path": "strategy.sampling_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "range_multiplier",
+      "path": "strategy.range_multiplier",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0.1,
+        "exclusive_maximum": 100
+      }
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    }
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.0.0",
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Opening orders pass current equity, gross exposure and reserved openings to capital_fraction_decision; authoritative replay 20261110-183700-847067 measured peak equivalent leverage 0.1206 within max_total_exposure_fraction 0.12. Package tests cover filter math and preset contract.",
+        "implementation": "strategy.py; configs/default.json; tests/test_strategy.py; algorover_backtest_core.exposure_gate"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Percent stop and Powertrend band exit cancel open orders, reduce-only close and latch until flat with no pending orders; stop evaluated on completed bar lows.",
+        "implementation": "strategy.py; configs/default.json; tests/test_strategy.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Runtime exception protection declaration retained; sizing rejects over-limit exposure before submit; reconciliation and recovery remain Runtime owned.",
+        "implementation": "marketplace.json; strategy.py; algorover_backtest_core.order_sizing"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Authoritative replay 20261110-183700-847067 matches benchmark provenance digests; parameter_definitions align with preset; closed_positions=2.",
+        "implementation": "marketplace.json; configs/default.json; tests/test_strategy.py"
+      }
+    },
+    "strategy_source_sha256": "8e8dc0f6cd5990bbe4aed650ac7a252faa39b8176f21c579e2723a24cba7db1e",
+    "preset_sha256": "7a961be97e6bd2fb2165d6ee80d89bfb4a2cc932926ab8798ecff626d2ff6e33"
+  },
+  "backtest": {
+    "start": "2026-08-12T00:00:00+00:00",
+    "end": "2026-11-10T00:00:00+00:00",
+    "return_pct": 2.2510251852999934,
+    "max_drawdown_pct": 0.4079816050912677,
+    "sharpe": 2.573448732379877
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX",
+      "DIGIFINEX"
+    ]
+  },
+  "translations": {
+    "zh-TW": {
+      "name": "Powertrend 成交量區間過濾",
+      "summary": "成交量錨定區間突破、僅在上升趨勢做多。",
+      "description": "成交量調節區間過濾與長度 200 三重平滑帶；過濾向上且價格上穿上軌做多，趨勢向下且跌破下軌平倉。"
+    },
+    "ko": {
+      "name": "Powertrend 거래량 레인지 필터",
+      "summary": "거래량 연동 레인지 돌파, 상승 추세 진입 전략.",
+      "description": "거래량 조정 레인지 필터·길이 200 삼중 평활 밴드. 필터 상승·가격 상단 돌파 롱, 추세 하락·하단 이탈 청산."
+    },
+    "zh-CN": {
+      "name": "Powertrend 成交量区间过滤",
+      "summary": "成交量锚定区间突破、仅在上升趋势做多。",
+      "description": "成交量调节区间过滤与长度 200 三重平滑带；过滤向上且价格上穿上轨做多，趋势向下且跌破下轨平仓。"
+    }
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "f4d9cd3baea210d44a1ab30d3df170a98447f3bac010c3e4cd70ebb8c3aa79b6",
+    "samples": 119,
+    "events": {
+      "Bar": 90,
+      "OrderInitialized": 4,
+      "command_reserved": 4,
+      "OrderSubmitted": 4,
+      "command_completed": 4,
+      "OrderFilled": 4,
+      "AccountState": 4,
+      "PositionOpened": 2,
+      "PositionClosed": 2,
+      "run_completed": 1
+    },
+    "opening_fills": 2,
+    "leverage": 1.0,
+    "minimum_current_equity": 99995.018562,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 12352.1706,
+        "sample": {
+          "timestamp_ns": 1787875200000000000,
+          "event": "Bar",
+          "current_equity": 102384.313162,
+          "leverage": 1.0,
+          "gross_exposure": 12352.1706,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 12352.1706,
+          "equivalent_leverage": 0.1206451478602536,
+          "total_exposure_fraction": 0.1206451478602536
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 10153.2,
+        "sample": {
+          "timestamp_ns": 1789862400000000000,
+          "event": "command_reserved",
+          "current_equity": 101981.8930978,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 10153.2,
+          "total_exposure": 10153.2,
+          "equivalent_leverage": 0.0995588500231423,
+          "total_exposure_fraction": 0.0995588500231423
+        }
+      },
+      "max_total_exposure": {
+        "value": 12352.1706,
+        "sample": {
+          "timestamp_ns": 1787875200000000000,
+          "event": "Bar",
+          "current_equity": 102384.313162,
+          "leverage": 1.0,
+          "gross_exposure": 12352.1706,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 12352.1706,
+          "equivalent_leverage": 0.1206451478602536,
+          "total_exposure_fraction": 0.1206451478602536
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.1206451478602536,
+        "sample": {
+          "timestamp_ns": 1787875200000000000,
+          "event": "Bar",
+          "current_equity": 102384.313162,
+          "leverage": 1.0,
+          "gross_exposure": 12352.1706,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 12352.1706,
+          "equivalent_leverage": 0.1206451478602536,
+          "total_exposure_fraction": 0.1206451478602536
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.1206451478602536,
+        "sample": {
+          "timestamp_ns": 1787875200000000000,
+          "event": "Bar",
+          "current_equity": 102384.313162,
+          "leverage": 1.0,
+          "gross_exposure": 12352.1706,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 12352.1706,
+          "equivalent_leverage": 0.1206451478602536,
+          "total_exposure_fraction": 0.1206451478602536
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261110-183700-847067",
+    "period": {
+      "start": "2026-08-12T00:00:00+00:00",
+      "end": "2026-11-10T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "8e8dc0f6cd5990bbe4aed650ac7a252faa39b8176f21c579e2723a24cba7db1e",
+      "preset_sha256": "7a961be97e6bd2fb2165d6ee80d89bfb4a2cc932926ab8798ecff626d2ff6e33"
+    },
+    "artifact_sha256": "dc51ae2b2219364de4b7d3c358bd874301560a2f7cead2103b7ef2f6b9a3364e"
+  }
+}

@@ -1,0 +1,5 @@
+from strategies.dual_moving_average_bollinger_macd.strategy import DualMovingAverageBollingerMacd
+from strategies.dual_moving_average_bollinger_macd.strategy import DualMovingAverageBollingerMacdConfig
+
+
+__all__ = ["DualMovingAverageBollingerMacd", "DualMovingAverageBollingerMacdConfig"]

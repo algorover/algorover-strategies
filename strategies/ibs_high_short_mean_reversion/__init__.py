@@ -1,0 +1,4 @@
+from strategies.ibs_high_short_mean_reversion.strategy import IbsHighShortMeanReversion
+from strategies.ibs_high_short_mean_reversion.strategy import IbsHighShortMeanReversionConfig
+
+__all__ = ["IbsHighShortMeanReversion", "IbsHighShortMeanReversionConfig"]

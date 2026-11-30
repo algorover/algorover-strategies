@@ -1,0 +1,4 @@
+from strategies.combo_multi_ma_bar_profit_long.strategy import ComboMultiMaBarProfitLong
+from strategies.combo_multi_ma_bar_profit_long.strategy import ComboMultiMaBarProfitLongConfig
+
+__all__ = ["ComboMultiMaBarProfitLong", "ComboMultiMaBarProfitLongConfig"]

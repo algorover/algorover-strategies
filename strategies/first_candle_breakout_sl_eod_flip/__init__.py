@@ -1,0 +1,4 @@
+from strategies.first_candle_breakout_sl_eod_flip.strategy import FirstCandleBreakoutSlEodFlip
+from strategies.first_candle_breakout_sl_eod_flip.strategy import FirstCandleBreakoutSlEodFlipConfig
+
+__all__ = ["FirstCandleBreakoutSlEodFlip", "FirstCandleBreakoutSlEodFlipConfig"]

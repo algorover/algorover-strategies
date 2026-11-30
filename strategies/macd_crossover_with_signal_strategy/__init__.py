@@ -1,0 +1,5 @@
+from strategies.macd_crossover_with_signal_strategy.strategy import MacdCrossoverWithSignalStrategy
+from strategies.macd_crossover_with_signal_strategy.strategy import MacdCrossoverWithSignalStrategyConfig
+
+
+__all__ = ["MacdCrossoverWithSignalStrategy", "MacdCrossoverWithSignalStrategyConfig"]

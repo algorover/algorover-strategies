@@ -1,0 +1,4 @@
+from strategies.sma_30_200_point_bracket_flip.strategy import Sma30200PointBracketFlip
+from strategies.sma_30_200_point_bracket_flip.strategy import Sma30200PointBracketFlipConfig
+
+__all__ = ["Sma30200PointBracketFlip", "Sma30200PointBracketFlipConfig"]

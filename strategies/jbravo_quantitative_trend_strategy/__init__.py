@@ -1,0 +1,4 @@
+from strategies.jbravo_quantitative_trend_strategy.strategy import JBravoQuantitativeTrendStrategy
+from strategies.jbravo_quantitative_trend_strategy.strategy import JBravoQuantitativeTrendStrategyConfig
+
+__all__ = ["JBravoQuantitativeTrendStrategy", "JBravoQuantitativeTrendStrategyConfig"]

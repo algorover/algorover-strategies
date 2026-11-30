@@ -1,0 +1,4 @@
+from strategies.multi_confirm_reversal_ma_bars_long.strategy import MultiConfirmReversalMaBarsLong
+from strategies.multi_confirm_reversal_ma_bars_long.strategy import MultiConfirmReversalMaBarsLongConfig
+
+__all__ = ["MultiConfirmReversalMaBarsLong", "MultiConfirmReversalMaBarsLongConfig"]

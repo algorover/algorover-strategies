@@ -1,0 +1,4 @@
+from strategies.supertrend_dir_triple_tp_flip.strategy import SupertrendDirTripleTpFlip
+from strategies.supertrend_dir_triple_tp_flip.strategy import SupertrendDirTripleTpFlipConfig
+
+__all__ = ["SupertrendDirTripleTpFlip", "SupertrendDirTripleTpFlipConfig"]

@@ -1,0 +1,4 @@
+from strategies.asset_class_trend_following.strategy import AssetClassTrendFollowing
+from strategies.asset_class_trend_following.strategy import AssetClassTrendFollowingConfig
+
+__all__ = ["AssetClassTrendFollowing", "AssetClassTrendFollowingConfig"]

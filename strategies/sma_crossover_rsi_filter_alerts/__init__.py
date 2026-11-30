@@ -1,0 +1,4 @@
+from strategies.sma_crossover_rsi_filter_alerts.strategy import SmaCrossoverRsiFilterAlerts
+from strategies.sma_crossover_rsi_filter_alerts.strategy import SmaCrossoverRsiFilterAlertsConfig
+
+__all__ = ["SmaCrossoverRsiFilterAlerts", "SmaCrossoverRsiFilterAlertsConfig"]

@@ -1,0 +1,4 @@
+from strategies.ema5_extreme_reversal_bracket_flip.strategy import Ema5ExtremeReversalBracketFlip
+from strategies.ema5_extreme_reversal_bracket_flip.strategy import Ema5ExtremeReversalBracketFlipConfig
+
+__all__ = ["Ema5ExtremeReversalBracketFlip", "Ema5ExtremeReversalBracketFlipConfig"]

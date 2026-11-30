@@ -1,0 +1,3 @@
+from strategies.weekly_rsi_reversion_multi_asset.strategy import WeeklyRsiReversionMultiAsset, WeeklyRsiReversionMultiAssetConfig
+
+__all__ = ["WeeklyRsiReversionMultiAsset", "WeeklyRsiReversionMultiAssetConfig"]

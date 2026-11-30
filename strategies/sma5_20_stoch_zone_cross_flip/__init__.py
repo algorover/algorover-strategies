@@ -1,0 +1,4 @@
+from strategies.sma5_20_stoch_zone_cross_flip.strategy import Sma520StochZoneCrossFlip
+from strategies.sma5_20_stoch_zone_cross_flip.strategy import Sma520StochZoneCrossFlipConfig
+
+__all__ = ["Sma520StochZoneCrossFlip", "Sma520StochZoneCrossFlipConfig"]

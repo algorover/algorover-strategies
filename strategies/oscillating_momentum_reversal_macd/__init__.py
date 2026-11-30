@@ -1,0 +1,5 @@
+from strategies.oscillating_momentum_reversal_macd.strategy import OscillatingMomentumReversalMacd
+from strategies.oscillating_momentum_reversal_macd.strategy import OscillatingMomentumReversalMacdConfig
+
+
+__all__ = ["OscillatingMomentumReversalMacd", "OscillatingMomentumReversalMacdConfig"]

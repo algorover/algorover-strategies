@@ -1,0 +1,4 @@
+from strategies.mtf_sma_slope_trail_stance_flip.strategy import MtfSmaSlopeTrailStanceFlip
+from strategies.mtf_sma_slope_trail_stance_flip.strategy import MtfSmaSlopeTrailStanceFlipConfig
+
+__all__ = ["MtfSmaSlopeTrailStanceFlip", "MtfSmaSlopeTrailStanceFlipConfig"]

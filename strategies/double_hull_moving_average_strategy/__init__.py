@@ -1,0 +1,4 @@
+from strategies.double_hull_moving_average_strategy.strategy import DoubleHullMovingAverageStrategy
+from strategies.double_hull_moving_average_strategy.strategy import DoubleHullMovingAverageStrategyConfig
+
+__all__ = ["DoubleHullMovingAverageStrategy", "DoubleHullMovingAverageStrategyConfig"]

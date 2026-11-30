@@ -1,0 +1,5 @@
+from strategies.double_momentum_reversal_hybrid.strategy import DoubleMomentumReversalHybrid
+from strategies.double_momentum_reversal_hybrid.strategy import DoubleMomentumReversalHybridConfig
+
+
+__all__ = ["DoubleMomentumReversalHybrid", "DoubleMomentumReversalHybridConfig"]

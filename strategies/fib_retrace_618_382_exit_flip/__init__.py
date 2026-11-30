@@ -1,0 +1,4 @@
+from strategies.fib_retrace_618_382_exit_flip.strategy import FibRetrace618382ExitFlip
+from strategies.fib_retrace_618_382_exit_flip.strategy import FibRetrace618382ExitFlipConfig
+
+__all__ = ["FibRetrace618382ExitFlip", "FibRetrace618382ExitFlipConfig"]

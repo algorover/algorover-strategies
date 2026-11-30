@@ -1,0 +1,5 @@
+from strategies.cross_moving_average_strategy.strategy import CrossMovingAverageStrategy
+from strategies.cross_moving_average_strategy.strategy import CrossMovingAverageStrategyConfig
+
+
+__all__ = ["CrossMovingAverageStrategy", "CrossMovingAverageStrategyConfig"]

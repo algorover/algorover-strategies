@@ -1,0 +1,4 @@
+from strategies.sma11_31_filter5_stance_long.strategy import Sma11_31Filter5StanceLong
+from strategies.sma11_31_filter5_stance_long.strategy import Sma11_31Filter5StanceLongConfig
+
+__all__ = ["Sma11_31Filter5StanceLong", "Sma11_31Filter5StanceLongConfig"]

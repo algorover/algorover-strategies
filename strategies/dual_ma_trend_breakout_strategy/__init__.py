@@ -1,0 +1,4 @@
+from strategies.dual_ma_trend_breakout_strategy.strategy import DualMaTrendBreakoutStrategy
+from strategies.dual_ma_trend_breakout_strategy.strategy import DualMaTrendBreakoutStrategyConfig
+
+__all__ = ["DualMaTrendBreakoutStrategy", "DualMaTrendBreakoutStrategyConfig"]

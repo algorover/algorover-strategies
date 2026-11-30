@@ -1,0 +1,4 @@
+from strategies.noro_trendmaster_channel_rsi_flip.strategy import NoroTrendmasterChannelRsiFlip
+from strategies.noro_trendmaster_channel_rsi_flip.strategy import NoroTrendmasterChannelRsiFlipConfig
+
+__all__ = ["NoroTrendmasterChannelRsiFlip", "NoroTrendmasterChannelRsiFlipConfig"]

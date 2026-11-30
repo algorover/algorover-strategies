@@ -1,0 +1,4 @@
+from strategies.ma_engulf_volume_reversal_long.strategy import MaEngulfVolumeReversalLong
+from strategies.ma_engulf_volume_reversal_long.strategy import MaEngulfVolumeReversalLongConfig
+
+__all__ = ["MaEngulfVolumeReversalLong", "MaEngulfVolumeReversalLongConfig"]

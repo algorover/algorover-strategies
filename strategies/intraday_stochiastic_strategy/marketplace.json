@@ -1,0 +1,485 @@
+{
+  "manifest_version": 2,
+  "slug": "intraday-stochiastic-strategy",
+  "version": "0.1.0",
+  "name": "Intraday Stochastic Modes",
+  "summary": "Trade a stochastic extreme against a price trend within an intraday window, and exit on the opposing extreme or tick protection.",
+  "description": "Trade a stochastic extreme against a price trend within an intraday window, and exit on the opposing extreme or tick protection.",
+  "taxonomy": {
+    "primary_profit_style": "reversal",
+    "secondary_profit_styles": [],
+    "strategy_family": "mean_reversion",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "BTC"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "30-minute"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 125.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-11-10"
+  },
+  "distribution": "all",
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261111-231516-972920",
+    "artifact_sha256": "079ddfc986ff0f23188ce73b0e1d300e7868c80d6de431a375fafcabcd8ebbbd",
+    "evidence": {
+      "benchmark_start": "2026-08-12T00:00:00+00:00",
+      "benchmark_end": "2026-11-10T00:00:00+00:00",
+      "closed_positions": 14,
+      "return_pct": -0.21496449999998732,
+      "annualized_return_pct": -0.8695163306882692,
+      "max_drawdown_pct": 4.7190964381370275,
+      "sharpe": -0.06489675161033841,
+      "sortino": -0.08616623206055148,
+      "profit_factor": 0.9761770845832404,
+      "median_holding_minutes": 600.0,
+      "p90_holding_minutes": 2370.0,
+      "trades_per_30d": 4.666666666666667,
+      "max_inactive_days": 22.6875,
+      "max_consecutive_losses": 2,
+      "loss_trade_ratio": 0.35714285714285715,
+      "worst_trade_pct": 2.574,
+      "tail_loss_p95_pct": 2.574,
+      "long_trade_ratio": 0.0,
+      "short_trade_ratio": 1.0,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "87afec144704998b330ae6d7bbd4d0ee7262d90c8b876e04d06a1c3c911849a8",
+      "preset_sha256": "bde1cf68f7771b1f3e1f66480a3a7c025080d094342e02c7a4c6203dbe4d8293"
+    }
+  },
+  "backtest": {
+    "start": "2026-08-12T00:00:00+00:00",
+    "end": "2026-11-10T00:00:00+00:00",
+    "return_pct": -0.21496449999998732,
+    "max_drawdown_pct": 4.7190964381370275,
+    "sharpe": -0.06489675161033841
+  },
+  "risk_profile": "conservative",
+  "runtime_contract": "v3_managed_sizing",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE"
+    ]
+  },
+  "translations": {
+    "zh-CN": {
+      "name": "日内随机指标模式",
+      "summary": "在日内窗口按随机指标极值和价格趋势条件交易，反向极值或 tick 保护时退出。",
+      "description": "在日内窗口按随机指标极值和价格趋势条件交易，反向极值或 tick 保护时退出。"
+    },
+    "zh-TW": {
+      "name": "日內隨機指標模式",
+      "summary": "在日內窗口按隨機指標極值和價格趨勢條件交易，反向極值或 tick 保護時退出。",
+      "description": "在日內窗口按隨機指標極值和價格趨勢條件交易，反向極值或 tick 保護時退出。"
+    },
+    "ko": {
+      "name": "장중 스토캐스틱 모드",
+      "summary": "장중 구간에서 스토캐스틱 극값과 가격 추세 조건으로 거래하고 반대 극값이나 틱 보호에서 청산합니다.",
+      "description": "장중 구간에서 스토캐스틱 극값과 가격 추세 조건으로 거래하고 반대 극값이나 틱 보호에서 청산합니다."
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string",
+      "description": "Benchmark instrument."
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string",
+      "description": "Completed bar specification."
+    },
+    {
+      "name": "stochastic",
+      "path": "strategy.stochastic",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Stochastic range.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "smooth",
+      "path": "strategy.smooth",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "K smoothing period.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "hour_start",
+      "path": "strategy.hour_start",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Exclusive UTC opening hour."
+    },
+    {
+      "name": "hour_end",
+      "path": "strategy.hour_end",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Exclusive UTC closing hour for new openings."
+    },
+    {
+      "name": "month",
+      "path": "strategy.month",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Zero all months, otherwise required calendar month."
+    },
+    {
+      "name": "mode",
+      "path": "strategy.mode",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Zero long, one short, two disabled."
+    },
+    {
+      "name": "loss_ticks",
+      "path": "strategy.loss_ticks",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Source loss in instrument ticks.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Loss threshold as a percentage of the actual average entry.",
+      "constraints": {
+        "minimum": 0.1,
+        "exclusive_maximum": 100
+      },
+      "unit": "percent"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Historical lookback requested on startup, in calendar days.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "days"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Allocated capital and baseline backtest starting balance.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Sizing and account leverage multiplier.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Opening notional as a fraction of current equity times leverage.",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      },
+      "unit": "fraction"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Account gross notional cap divided by current equity.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple"
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "description": "Conservative envelope verified against the authoritative replay and tested order topology; the observed peak and identity are retained in exposure_measurement. This is not an editable risk limit.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "fraction"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "before each opening",
+      "basis": "current equity plus filled and reserved opening exposure",
+      "check_frequency": "per order",
+      "action": "Reject orders exceeding the Runtime hard cap and keep one net position."
+    },
+    {
+      "id": "loss_exit",
+      "kind": "risk_exit",
+      "trigger": "bar high or low reaches the protective loss threshold",
+      "basis": "actual average fill price",
+      "check_frequency": "completed bar",
+      "action": "Latch a reduce-only market exit until flat.",
+      "loss_exit": true
+    },
+    {
+      "id": "execution_guard",
+      "kind": "exception_protection",
+      "trigger": "working entry or terminal rejection",
+      "basis": "cached working orders, actual positions and Runtime reconciliation",
+      "check_frequency": "completed bar and order event",
+      "action": "Cancel stale opening orders, suppress duplicate openings and defer reversal until flat."
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cached orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "Cancel orders, close reduce-only and unsubscribe."
+    },
+    {
+      "id": "source_protection",
+      "kind": "risk_exit",
+      "trigger": "a completed bar reaches a source protection level",
+      "basis": "signal-specific or actual average fill levels",
+      "check_frequency": "completed bar",
+      "action": "Request one reduce-only exit and latch until flat.",
+      "loss_exit": true
+    }
+  ],
+  "capabilities": [
+    "long_short",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Signals and loss thresholds are evaluated on completed bars. Market fills depend on venue or replay execution.",
+    "The loss threshold submits a market exit after a bar has completed. It does not rest as a stop order.",
+    "Allocated capital is increased to support the source single base unit.",
+    "The original 1,000 cash allocation cannot fund one BTC at one-times exposure. Time windows are interpreted in UTC."
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Current-equity, filled-position and reserved-opening-order behavior tests passed. The authoritative replay and independent sample audit bind this source and preset; measurement status is observed. Shared Runtime hard-gate tests passed. See doc/strategy-catalog/strategy-catalog-implementation-records/strategy-runtime-contract-standardization/2026-11-12-external-qualified-v3-closeout.md.",
+        "implementation": "strategy.py; tests/test_strategy.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Offline order-path test verifies a latched reduce-only loss exit for actual partial fill size.",
+        "implementation": "strategy.py; tests/test_strategy.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Package cancellation, partial-fill and rejection tests passed. Shared Live exception capability preflight and unresolved-order reconciliation tests passed (33 tests); unknown execution blocks new openings while cancellation and reductions remain allowed. See doc/strategy-catalog/strategy-catalog-implementation-records/strategy-runtime-contract-standardization/2026-11-12-external-qualified-v3-closeout.md.",
+        "implementation": "strategy.py; tests/test_strategy.py"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Default-preset construction, parameter declarations and signal/order fixtures passed. The current authoritative replay matches the packaged source and preset. Market restrictions and alternate-venue outcomes are preserved in doc/strategy-catalog/strategy-catalog-implementation-records/strategy-runtime-contract-standardization/2026-11-12-external-qualified-v3-closeout.md.",
+        "implementation": "marketplace.json; configs/default.json; tests/test_strategy.py"
+      }
+    },
+    "strategy_version": "0.1.0",
+    "strategy_source_sha256": "87afec144704998b330ae6d7bbd4d0ee7262d90c8b876e04d06a1c3c911849a8",
+    "preset_sha256": "bde1cf68f7771b1f3e1f66480a3a7c025080d094342e02c7a4c6203dbe4d8293"
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "76bfef721dc56d24d016e232fc23db1e31c9bee38321f1ad6bc982571a14875a",
+    "samples": 4517,
+    "events": {
+      "Bar": 4320,
+      "OrderInitialized": 28,
+      "command_reserved": 28,
+      "OrderSubmitted": 28,
+      "command_completed": 28,
+      "OrderFilled": 28,
+      "AccountState": 28,
+      "PositionOpened": 14,
+      "PositionClosed": 14,
+      "run_completed": 1
+    },
+    "opening_fills": 14,
+    "leverage": 1.0,
+    "minimum_current_equity": 96040.44305,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 83200.09999999999,
+        "sample": {
+          "timestamp_ns": 1791547200000000000,
+          "event": "Bar",
+          "current_equity": 96421.731,
+          "leverage": 1.0,
+          "gross_exposure": 83200.09999999999,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 83200.09999999999,
+          "equivalent_leverage": 0.8628770624331562,
+          "total_exposure_fraction": 0.8628770624331562
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 82397.1,
+        "sample": {
+          "timestamp_ns": 1791520200000000000,
+          "event": "command_reserved",
+          "current_equity": 97265.92955,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 82397.1,
+          "total_exposure": 82397.1,
+          "equivalent_leverage": 0.8471321909039423,
+          "total_exposure_fraction": 0.8471321909039423
+        }
+      },
+      "max_total_exposure": {
+        "value": 83200.09999999999,
+        "sample": {
+          "timestamp_ns": 1791547200000000000,
+          "event": "Bar",
+          "current_equity": 96421.731,
+          "leverage": 1.0,
+          "gross_exposure": 83200.09999999999,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 83200.09999999999,
+          "equivalent_leverage": 0.8628770624331562,
+          "total_exposure_fraction": 0.8628770624331562
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.8628770624331562,
+        "sample": {
+          "timestamp_ns": 1791547200000000000,
+          "event": "Bar",
+          "current_equity": 96421.731,
+          "leverage": 1.0,
+          "gross_exposure": 83200.09999999999,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 83200.09999999999,
+          "equivalent_leverage": 0.8628770624331562,
+          "total_exposure_fraction": 0.8628770624331562
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.8628770624331562,
+        "sample": {
+          "timestamp_ns": 1791547200000000000,
+          "event": "Bar",
+          "current_equity": 96421.731,
+          "leverage": 1.0,
+          "gross_exposure": 83200.09999999999,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 83200.09999999999,
+          "equivalent_leverage": 0.8628770624331562,
+          "total_exposure_fraction": 0.8628770624331562
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261111-231516-972920",
+    "period": {
+      "start": "2026-08-12T00:00:00+00:00",
+      "end": "2026-11-10T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "87afec144704998b330ae6d7bbd4d0ee7262d90c8b876e04d06a1c3c911849a8",
+      "preset_sha256": "bde1cf68f7771b1f3e1f66480a3a7c025080d094342e02c7a4c6203dbe4d8293"
+    },
+    "artifact_sha256": "079ddfc986ff0f23188ce73b0e1d300e7868c80d6de431a375fafcabcd8ebbbd"
+  }
+}

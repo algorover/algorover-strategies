@@ -1,0 +1,5 @@
+from strategies.t3_moving_average_trend_following.strategy import T3MovingAverageTrendFollowing
+from strategies.t3_moving_average_trend_following.strategy import T3MovingAverageTrendFollowingConfig
+
+
+__all__ = ["T3MovingAverageTrendFollowing", "T3MovingAverageTrendFollowingConfig"]

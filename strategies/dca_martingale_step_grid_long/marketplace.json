@@ -1,0 +1,483 @@
+{
+  "manifest_version": 2,
+  "slug": "dca-martingale-step-grid-long",
+  "version": "1.0.3",
+  "name": "DCA Martingale Step Grid Long",
+  "summary": "Long-only DCA cycle with Martingale safety legs and expanding grid spacing.",
+  "description": "Adds safety buys on expanding grid steps with amount and step multipliers; exits at average-cost take profit or optional stop loss. Source uses day-level bars; RSI start uses daily RSI instead of the original minute-level security feed.",
+  "taxonomy": {
+    "primary_profit_style": "reversal",
+    "secondary_profit_styles": [],
+    "strategy_family": "dca",
+    "directionality": "long_only",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "ETH"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-day"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_only",
+    "shorting_required": false,
+    "shorting_supported": false
+  },
+  "capacity": {
+    "usd": 150000,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-20"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-223559-628539",
+    "artifact_sha256": "13d8392aae8be359a5feb97208f0ba26afb8c823c6e0606071026a039ebbb5d1",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 27,
+      "return_pct": 0.1972409457899921,
+      "annualized_return_pct": 0.8028705519338653,
+      "max_drawdown_pct": 0.11873449199452102,
+      "sharpe": 1.8985295121235508,
+      "sortino": 3.0512132159249044,
+      "profit_factor": 1.866084641510013,
+      "median_holding_minutes": 1440.0,
+      "p90_holding_minutes": 4320.0,
+      "trades_per_30d": 9.0,
+      "max_inactive_days": 5.0,
+      "max_consecutive_losses": 3,
+      "loss_trade_ratio": 0.3333333333333333,
+      "worst_trade_pct": 4.645,
+      "tail_loss_p95_pct": 4.645,
+      "long_trade_ratio": 1.0,
+      "short_trade_ratio": 0.0,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "16ada9db69c405487174191c682a41dfd6bf8f16b0a2179a470a128e14767de2",
+      "preset_sha256": "5b012748b503b4de047bd90e292d9b81aa942cdc8929ca7574461520f117344d"
+    }
+  },
+  "distribution": "all",
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 0.1972409457899921,
+    "max_drawdown_pct": 0.11873449199452102,
+    "sharpe": 1.8985295121235508
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX",
+      "DIGIFINEX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "DCA 마틴게일 단계 그리드 매수",
+      "summary": "마틴게일 안전 주문과 넓어지는 그리드 간격을 사용하는 매수 전용 DCA 주기이다.",
+      "description": "금액·간격 배수에 따라 확장되는 그리드에 안전 매수를 추가하고 평균 원가 익절 또는 선택적 손절에 청산한다. 원본 주기는 일봉 수준이며 RSI 시작 조건은 원본 분봉 security 대신 일봉 RSI를 사용한다."
+    },
+    "zh-CN": {
+      "name": "DCA 马丁格尔阶梯网格做多",
+      "summary": "仅做多的 DCA 周期，使用马丁格尔安全订单和扩张网格间距。",
+      "description": "按金额和步长倍数，在逐步扩张的网格上追加安全买单；达到平均成本止盈或可选止损时退出。原始周期为日级别；RSI 启动使用日线 RSI，替代原始分钟级别 security。"
+    },
+    "zh-TW": {
+      "name": "DCA 馬丁格爾階梯網格做多",
+      "summary": "僅做多的 DCA 週期，使用馬丁格爾安全訂單和擴張網格間距。",
+      "description": "按金額和步長倍數，在逐步擴張的網格上追加安全買單；達到平均成本止盈或可選止損時退出。原始週期為日級別；RSI 啓動使用日線 RSI，替代原始分鐘級別 security。"
+    }
+  },
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening order",
+      "basis": "Runtime current equity, gross position and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "shared sizing and engine exposure hard gate"
+    },
+    {
+      "id": "strategy_exit",
+      "kind": "risk_exit",
+      "trigger": "actual average-cost take profit or enabled percentage loss stop",
+      "basis": "cache actual average entry and signal-bar high/low",
+      "check_frequency": "signal bar",
+      "action": "reduce-only close; retain exit latch until actual flat",
+      "loss_exit": true
+    },
+    {
+      "id": "runtime_exception",
+      "kind": "exception_protection",
+      "trigger": "reject, partial/unknown fill, disconnect or unreconciled restart",
+      "basis": "Live exception capabilities 1.0.0 checked by apply_manifest_exception_preflight",
+      "check_frequency": "startup and execution events",
+      "action": "Runtime blocks new openings; reconciliation and recovery remain Runtime owned"
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cache orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "cancel orders and reduce-only close"
+    }
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Risk exits require data delivery and executable venue orders; fills are not guaranteed.",
+    "Live exception protection depends on Runtime capabilities 1.0.0; no strategy-local execution retry.",
+    "Exposure evidence samples native engine events and bar marks, not unseen intra-bar ticks or future markets."
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.0.1",
+    "strategy_source_sha256": "16ada9db69c405487174191c682a41dfd6bf8f16b0a2179a470a128e14767de2",
+    "preset_sha256": "5b012748b503b4de047bd90e292d9b81aa942cdc8929ca7574461520f117344d",
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "2026-10-29 current-core behavioral/AST exposure tests passed: scripts.test_v3_rows_700_799_contract::test_strategy_rejects_excess_exposure[dca_martingale_step_grid_long-position], scripts.test_v3_rows_700_799_contract::test_strategy_rejects_excess_exposure[dca_martingale_step_grid_long-reservation]",
+        "implementation": "strategy.py; scripts/test_v3_rows_700_799_contract.py; core exposure_gate; Live test_v3_opening_reservations.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "2026-10-29 current applicable risk-exit tests passed: test_actual_average_loss_stop_precedes_pending",
+        "implementation": "strategy.py on_bar; scripts/test_v3_rows_700_799_contract.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "2026-10-29 audited core exposure_gate, order_sizing, runtime_events: 46 passed. Applicable strategy tests passed; topology-inapplicable skips retained. No new live venue testing claimed.",
+        "implementation": "strategy-agent v2_runtime_preflight and exception_protection; test_v2_runtime_preflight.py"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "2026-10-29: 8 package tests passed, no failures; current preset parameter definitions validated. Existing channels and non-passed checks preserved. Authoritative replay remains a separate gate.",
+        "implementation": "configs/default.json; marketplace.json; batch replay"
+      }
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "price_step_pct",
+      "path": "strategy.price_step_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "take_profit_pct",
+      "path": "strategy.take_profit_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0.001,
+        "exclusive_maximum": 100
+      },
+      "unit": "percent"
+    },
+    {
+      "name": "max_safety_orders",
+      "path": "strategy.max_safety_orders",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "amount_multiplier",
+      "path": "strategy.amount_multiplier",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "step_multiplier",
+      "path": "strategy.step_multiplier",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "stop_loss_enabled",
+      "path": "strategy.stop_loss_enabled",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0.001,
+        "exclusive_maximum": 100
+      },
+      "unit": "percent"
+    },
+    {
+      "name": "start_condition",
+      "path": "strategy.start_condition",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "safety_order_ratio",
+      "path": "strategy.safety_order_ratio",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "settlement currency"
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 0.32
+      },
+      "unit": "fraction"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple",
+      "description": "Maximum gross notional divided by Runtime current equity, independent of order leverage."
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "fraction",
+      "description": "Measured historical gross position plus reserved opening notional divided by current equity and leverage. The configured ceiling is conservatively rounded from the independently verified exposure_measurement; it is not a Workspace risk parameter or a future guarantee."
+    }
+  ],
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "8dcac08138a051063ed3280a07e2f4675607e64c74d78eef3267095a302d4e22",
+    "samples": 511,
+    "events": {
+      "Bar": 90,
+      "OrderInitialized": 60,
+      "command_reserved": 60,
+      "OrderSubmitted": 60,
+      "command_completed": 60,
+      "OrderFilled": 60,
+      "AccountState": 60,
+      "PositionOpened": 27,
+      "PositionChanged": 6,
+      "PositionClosed": 27,
+      "run_completed": 1
+    },
+    "opening_fills": 33,
+    "leverage": 1.0,
+    "minimum_current_equity": 99950.51169243999,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 4032.5518,
+        "sample": {
+          "timestamp_ns": 1785715200000000000,
+          "event": "Bar",
+          "current_equity": 100036.53969244,
+          "leverage": 1.0,
+          "gross_exposure": 4032.5518,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 4032.5518,
+          "equivalent_leverage": 0.04031078856183937,
+          "total_exposure_fraction": 0.04031078856183937
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 2004.702,
+        "sample": {
+          "timestamp_ns": 1792800000000000000,
+          "event": "command_reserved",
+          "current_equity": 100238.18102875,
+          "leverage": 1.0,
+          "gross_exposure": 1966.5172,
+          "reserved_open_order_exposure": 2004.702,
+          "total_exposure": 3971.2192,
+          "equivalent_leverage": 0.03961782984530603,
+          "total_exposure_fraction": 0.03961782984530603
+        }
+      },
+      "max_total_exposure": {
+        "value": 4032.5518,
+        "sample": {
+          "timestamp_ns": 1785715200000000000,
+          "event": "Bar",
+          "current_equity": 100036.53969244,
+          "leverage": 1.0,
+          "gross_exposure": 4032.5518,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 4032.5518,
+          "equivalent_leverage": 0.04031078856183937,
+          "total_exposure_fraction": 0.04031078856183937
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.04031078856183937,
+        "sample": {
+          "timestamp_ns": 1785715200000000000,
+          "event": "Bar",
+          "current_equity": 100036.53969244,
+          "leverage": 1.0,
+          "gross_exposure": 4032.5518,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 4032.5518,
+          "equivalent_leverage": 0.04031078856183937,
+          "total_exposure_fraction": 0.04031078856183937
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.04031078856183937,
+        "sample": {
+          "timestamp_ns": 1785715200000000000,
+          "event": "Bar",
+          "current_equity": 100036.53969244,
+          "leverage": 1.0,
+          "gross_exposure": 4032.5518,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 4032.5518,
+          "equivalent_leverage": 0.04031078856183937,
+          "total_exposure_fraction": 0.04031078856183937
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-223559-628539",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "16ada9db69c405487174191c682a41dfd6bf8f16b0a2179a470a128e14767de2",
+      "preset_sha256": "5b012748b503b4de047bd90e292d9b81aa942cdc8929ca7574461520f117344d"
+    },
+    "artifact_sha256": "13d8392aae8be359a5feb97208f0ba26afb8c823c6e0606071026a039ebbb5d1"
+  }
+}

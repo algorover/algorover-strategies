@@ -1,0 +1,267 @@
+from __future__ import annotations
+
+from collections import deque
+from datetime import timedelta
+from typing import Literal
+
+from nautilus_trader.config import PositiveFloat
+from nautilus_trader.config import PositiveInt
+
+from nautilus_trader.model.data import Bar
+from nautilus_trader.model.data import BarType
+from nautilus_trader.model.enums import OrderSide
+from nautilus_trader.model.identifiers import InstrumentId
+from nautilus_trader.model.instruments import Instrument
+from nautilus_trader.trading.strategy import Strategy
+
+from algorover_backtest_core.managed_config import ManagedStrategyConfig
+from algorover_backtest_core.order_sizing import OrderSizingError, capital_fraction_decision, round_order_quantity, validate_order_minimums
+from algorover_backtest_core.runtime_events import emit_order_sizing_approved, emit_order_sizing_rejection
+from algorover_backtest_core.v3_snapshot import sizing_snapshot
+
+
+PositionSide = Literal[-1, 0, 1]
+
+
+class SimpleAtr:
+    """Calculate true range with the source strategy's simple moving average."""
+
+    def __init__(self, period: int) -> None:
+        if period <= 0:
+            raise ValueError("period must be positive")
+        self.period = period
+        self.value: float | None = None
+        self._ranges: deque[float] = deque(maxlen=period)
+        self._previous_close: float | None = None
+
+    def update(self, high: float, low: float, close: float) -> None:
+        true_range = high - low
+        if self._previous_close is not None:
+            true_range = max(
+                true_range,
+                abs(high - self._previous_close),
+                abs(low - self._previous_close),
+            )
+        self._ranges.append(true_range)
+        self._previous_close = close
+        self.value = sum(self._ranges) / self.period if len(self._ranges) == self.period else None
+
+    def reset(self) -> None:
+        self.value = None
+        self._ranges.clear()
+        self._previous_close = None
+
+
+class MoneyFlowIndex:
+    """Calculate Pine-style MFI from typical price and bar volume."""
+
+    def __init__(self, period: int) -> None:
+        if period <= 0:
+            raise ValueError("period must be positive")
+        self.period = period
+        self.value: float | None = None
+        self._positive: deque[float] = deque(maxlen=period)
+        self._negative: deque[float] = deque(maxlen=period)
+        self._previous_typical: float | None = None
+
+    def update(self, typical_price: float, volume: float) -> None:
+        raw_flow = typical_price * volume
+        positive = (
+            raw_flow
+            if self._previous_typical is not None and typical_price > self._previous_typical
+            else 0.0
+        )
+        negative = (
+            raw_flow
+            if self._previous_typical is not None and typical_price < self._previous_typical
+            else 0.0
+        )
+        self._positive.append(positive)
+        self._negative.append(negative)
+        self._previous_typical = typical_price
+        if len(self._positive) < self.period:
+            self.value = None
+            return
+        positive_sum = sum(self._positive)
+        negative_sum = sum(self._negative)
+        if negative_sum == 0.0:
+            self.value = 100.0 if positive_sum > 0.0 else 50.0
+            return
+        self.value = 100.0 - 100.0 / (1.0 + positive_sum / negative_sum)
+
+    def reset(self) -> None:
+        self.value = None
+        self._positive.clear()
+        self._negative.clear()
+        self._previous_typical = None
+
+
+def alpha_trend_value(*, previous: float, bullish: bool, up_trend: float, down_trend: float) -> float:
+    """Return the recursive AlphaTrend value for one confirmed bar."""
+    return max(up_trend, previous) if bullish else min(down_trend, previous)
+
+
+class AlphaTrendSignalState:
+    """Reproduce the two-bar crossover and Pine barssince entry gates."""
+
+    def __init__(self) -> None:
+        self._alpha: deque[float] = deque(maxlen=3)
+        self._buy_age: int | None = None
+        self._sell_age: int | None = None
+
+    def update(self, alpha: float, *, show_signals: bool = True) -> PositionSide:
+        """Return the gated target side, where 1 is long, -1 is short, and 0 is idle."""
+        buy_signal = False
+        sell_signal = False
+        if len(self._alpha) == 3:
+            buy_signal = alpha > self._alpha[1] and self._alpha[2] <= self._alpha[0]
+            sell_signal = alpha < self._alpha[1] and self._alpha[2] >= self._alpha[0]
+
+        previous_buy_age = self._buy_age
+        previous_sell_age = self._sell_age
+        current_buy_age = 0 if buy_signal else self._increment(previous_buy_age)
+        current_sell_age = 0 if sell_signal else self._increment(previous_sell_age)
+
+        target: PositionSide = 0
+        if (
+            show_signals
+            and buy_signal
+            and previous_buy_age is not None
+            and current_sell_age is not None
+            and previous_buy_age > current_sell_age
+        ):
+            target = 1
+        elif (
+            show_signals
+            and sell_signal
+            and previous_sell_age is not None
+            and current_buy_age is not None
+            and previous_sell_age > current_buy_age
+        ):
+            target = -1
+
+        self._alpha.append(alpha)
+        self._buy_age = current_buy_age
+        self._sell_age = current_sell_age
+        return target
+
+    @staticmethod
+    def _increment(age: int | None) -> int | None:
+        return None if age is None else age + 1
+
+    def reset(self) -> None:
+        self._alpha.clear()
+        self._buy_age = None
+        self._sell_age = None
+
+
+class AlphaTrendDualTrackingConfig(ManagedStrategyConfig, frozen=True, kw_only=True):
+    """Configuration preserving the numeric defaults from FMZ 440836."""
+
+    instrument_id: InstrumentId
+    bar_type: BarType
+    multiplier: PositiveFloat = 1.0
+    common_period: PositiveInt = 14
+    initial_capital: PositiveFloat = 100000.0
+    order_fraction: PositiveFloat = 0.10
+    max_total_exposure_fraction: PositiveFloat = 1.0
+    max_equivalent_leverage: PositiveFloat | None = 10.0
+    warmup_days: PositiveInt = 21
+    trade_start_ns: PositiveInt = 1
+    show_signals: bool = True
+
+
+class AlphaTrendDualTrackingStrategy(Strategy):
+    """Reverse a net position on the source AlphaTrend crossover sequence."""
+
+    def __init__(self, config: AlphaTrendDualTrackingConfig) -> None:
+        super().__init__(config)
+        self.instrument: Instrument | None = None
+        self.atr = SimpleAtr(config.common_period)
+        self.mfi = MoneyFlowIndex(config.common_period)
+        self.signal_state = AlphaTrendSignalState()
+        self._previous_alpha: float | None = None
+
+    def on_start(self) -> None:
+        self.instrument = self.cache.instrument(self.config.instrument_id)
+        if self.instrument is None:
+            self.log.error(f"Instrument not found: {self.config.instrument_id}")
+            self.stop()
+            return
+        self.request_bars(
+            self.config.bar_type,
+            start=self.clock.utc_now() - timedelta(days=self.config.warmup_days),
+        )
+        self.subscribe_bars(self.config.bar_type)
+
+    def on_historical_data(self, data) -> None:
+        if isinstance(data, Bar) and data.bar_type == self.config.bar_type:
+            self._process_bar(data, allow_orders=False)
+
+    def on_bar(self, bar: Bar) -> None:
+        if bar.bar_type != self.config.bar_type or self.instrument is None:
+            return
+        self._process_bar(bar, allow_orders=bar.ts_event >= self.config.trade_start_ns)
+
+    def _process_bar(self, bar: Bar, *, allow_orders: bool) -> None:
+        high = bar.high.as_double()
+        low = bar.low.as_double()
+        close = bar.close.as_double()
+        typical_price = (high + low + close) / 3.0
+        self.atr.update(high, low, close)
+        self.mfi.update(typical_price, bar.volume.as_double())
+
+        if self.atr.value is None or self.mfi.value is None:
+            return
+        previous = self._previous_alpha if self._previous_alpha is not None else 0.0
+        alpha = alpha_trend_value(
+            previous=previous,
+            bullish=self.mfi.value >= 50.0,
+            up_trend=low - self.atr.value * self.config.multiplier,
+            down_trend=high + self.atr.value * self.config.multiplier,
+        )
+        self._previous_alpha = alpha
+        target = self.signal_state.update(alpha, show_signals=self.config.show_signals)
+        if allow_orders and target != 0 and target != self._current_side():
+            self._submit_market_target(target, close)
+
+    def _current_side(self) -> PositionSide:
+        if self.portfolio.is_net_long(self.config.instrument_id):
+            return 1
+        if self.portfolio.is_net_short(self.config.instrument_id):
+            return -1
+        return 0
+
+    def _open_quantity(self) -> float:
+        """Return the total open quantity owned by this strategy."""
+        positions = self.cache.positions_open(
+            instrument_id=self.config.instrument_id,
+            strategy_id=self.id,
+        )
+        return sum(position.quantity.as_double() for position in positions)
+
+    def _submit_market_target(self, target: PositionSide, price: float) -> None:
+        assert self.instrument is not None
+        current_side = self._current_side()
+        try:
+            equity, gross, reserved = sizing_snapshot(self, price)
+            decision = capital_fraction_decision(initial_capital=float(self.config.initial_capital), leverage=float(self.config.leverage), order_fraction=float(self.config.order_fraction), max_total_exposure_fraction=float(self.config.max_total_exposure_fraction), price=price, contract_multiplier=float(self.instrument.multiplier), current_equity=equity, current_gross_exposure=gross, reserved_open_order_exposure=reserved, max_equivalent_leverage=float(self.config.max_equivalent_leverage or self.config.leverage), strategy_size_multiplier=2.0 if current_side != 0 and current_side != target else 1.0)
+            quantity = round_order_quantity(raw_quantity=decision.raw_quantity, rounder=lambda raw: self.instrument.make_qty(raw, round_down=True))
+            minimums = validate_order_minimums(quantity=quantity.as_double(), price=price, contract_multiplier=float(self.instrument.multiplier), min_quantity=self.instrument.min_quantity.as_double() if self.instrument.min_quantity else None, min_notional=self.instrument.min_notional.as_double() if self.instrument.min_notional else None)
+        except OrderSizingError as exc:
+            emit_order_sizing_rejection(strategy_slug="alpha_trend_dual_tracking_strategy", error=exc, instrument_id=str(self.config.instrument_id))
+            return
+        emit_order_sizing_approved(strategy_slug="alpha_trend_dual_tracking_strategy", instrument_id=str(self.config.instrument_id), context={"target_notional": decision.target_notional, "quantity": quantity.as_double(), "actual_notional": minimums.actual_notional, "current_gross_exposure": decision.current_gross_exposure, "reserved_open_order_exposure": decision.reserved_open_order_exposure})
+        order = self.order_factory.market(instrument_id=self.config.instrument_id, order_side=OrderSide.BUY if target == 1 else OrderSide.SELL, quantity=quantity)
+        self.submit_order(order)
+
+    def on_stop(self) -> None:
+        self.cancel_all_orders(self.config.instrument_id)
+        self.close_all_positions(self.config.instrument_id, reduce_only=True)
+        self.unsubscribe_bars(self.config.bar_type)
+
+    def on_reset(self) -> None:
+        self.atr.reset()
+        self.mfi.reset()
+        self.signal_state.reset()
+        self._previous_alpha = None

@@ -1,0 +1,8 @@
+from strategies.price_crossing_moving_average_trend_following_strategy.strategy import PriceCrossingMovingAverageTrendFollowingStrategy
+from strategies.price_crossing_moving_average_trend_following_strategy.strategy import PriceCrossingMovingAverageTrendFollowingStrategyConfig
+
+
+__all__ = [
+    "PriceCrossingMovingAverageTrendFollowingStrategy",
+    "PriceCrossingMovingAverageTrendFollowingStrategyConfig",
+]

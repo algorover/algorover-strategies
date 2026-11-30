@@ -1,0 +1,4 @@
+from strategies.ma_ohlc4_offset_pyramid_flip.strategy import MaOhlc4OffsetPyramidFlip
+from strategies.ma_ohlc4_offset_pyramid_flip.strategy import MaOhlc4OffsetPyramidFlipConfig
+
+__all__ = ["MaOhlc4OffsetPyramidFlip", "MaOhlc4OffsetPyramidFlipConfig"]

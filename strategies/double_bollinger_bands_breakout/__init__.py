@@ -1,0 +1,5 @@
+from strategies.double_bollinger_bands_breakout.strategy import DoubleBollingerBandsBreakout
+from strategies.double_bollinger_bands_breakout.strategy import DoubleBollingerBandsBreakoutConfig
+
+
+__all__ = ["DoubleBollingerBandsBreakout", "DoubleBollingerBandsBreakoutConfig"]

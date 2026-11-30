@@ -1,0 +1,4 @@
+from strategies.sma60_slope_breakout_year_end_long.strategy import Sma60SlopeBreakoutYearEndLong
+from strategies.sma60_slope_breakout_year_end_long.strategy import Sma60SlopeBreakoutYearEndLongConfig
+
+__all__ = ["Sma60SlopeBreakoutYearEndLong", "Sma60SlopeBreakoutYearEndLongConfig"]

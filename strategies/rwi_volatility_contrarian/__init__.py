@@ -1,0 +1,5 @@
+from strategies.rwi_volatility_contrarian.strategy import RwiVolatilityContrarianStrategy
+from strategies.rwi_volatility_contrarian.strategy import RwiVolatilityContrarianStrategyConfig
+
+
+__all__ = ["RwiVolatilityContrarianStrategy", "RwiVolatilityContrarianStrategyConfig"]

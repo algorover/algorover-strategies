@@ -1,0 +1,4 @@
+from strategies.smaller_fractals_transparency.strategy import SmallerFractalsTransparency
+from strategies.smaller_fractals_transparency.strategy import SmallerFractalsTransparencyConfig
+
+__all__ = ["SmallerFractalsTransparency", "SmallerFractalsTransparencyConfig"]

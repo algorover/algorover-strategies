@@ -1,0 +1,4 @@
+from strategies.wick_reversal_sma_crossover.strategy import WickReversalSmaCrossover
+from strategies.wick_reversal_sma_crossover.strategy import WickReversalSmaCrossoverConfig
+
+__all__ = ["WickReversalSmaCrossover", "WickReversalSmaCrossoverConfig"]

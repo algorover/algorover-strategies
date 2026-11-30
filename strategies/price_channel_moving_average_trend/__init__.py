@@ -1,0 +1,4 @@
+from strategies.price_channel_moving_average_trend.strategy import PriceChannelMovingAverageTrend
+from strategies.price_channel_moving_average_trend.strategy import PriceChannelMovingAverageTrendConfig
+
+__all__ = ["PriceChannelMovingAverageTrend", "PriceChannelMovingAverageTrendConfig"]

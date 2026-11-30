@@ -1,0 +1,428 @@
+{
+  "manifest_version": 2,
+  "slug": "adaptive-risk-dual-ema-adx",
+  "version": "0.0.6",
+  "name": "Adaptive Risk Dual EMA ADX",
+  "summary": "Dual-EMA trend entries filtered by DMI strength with ATR swing brackets.",
+  "description": "A bar-based migration of FMZ 482489. It preserves sub-hour bars, fast/slow EMA trend direction, DMI and ADX filtering, close-to-fast-EMA crossover entries in both directions, and fixed stop-loss and take-profit orders derived from the swing lookback, ATR, and a configured risk-reward ratio.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "mixed"
+  },
+  "markets": {
+    "assets": [
+      "SOL"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "3-minute"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "fast_ema_period",
+      "path": "strategy.fast_ema_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars"
+    },
+    {
+      "name": "slow_ema_period",
+      "path": "strategy.slow_ema_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars"
+    },
+    {
+      "name": "adx_threshold",
+      "path": "strategy.adx_threshold",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "swing_lookback",
+      "path": "strategy.swing_lookback",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars"
+    },
+    {
+      "name": "risk_reward",
+      "path": "strategy.risk_reward",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "account_currency"
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction"
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "unit": "fraction",
+      "description": "Measured strategy exposure envelope relative to current equity and order leverage; not a Workspace risk control."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "description": "Maximum gross notional divided by current equity. Runtime uses the lower of this cap and the measured strategy envelope."
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "days"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every exposure-increasing entry",
+      "basis": "current equity, gross position exposure, and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "shared managed sizing plus Runtime hard gate"
+    },
+    {
+      "id": "bracket_stop",
+      "kind": "risk_exit",
+      "trigger": "computed swing and ATR stop",
+      "basis": "entry bracket prices",
+      "check_frequency": "every entry",
+      "action": "reduce-only stop and target",
+      "loss_exit": true
+    },
+    {
+      "id": "shutdown_cleanup",
+      "kind": "shutdown",
+      "trigger": "strategy stop or reset",
+      "basis": "open orders and current position",
+      "check_frequency": "on shutdown",
+      "action": "cancel opening orders and reduce-only close"
+    }
+  ],
+  "strategy_details": {
+    "mechanism": "Dual EMA trend direction filtered by DMI/ADX strength with ATR swing brackets.",
+    "entry_exit": "Long and short crossover entries with bracket stop and target exits.",
+    "position_management": "One net position; managed sizing for every bracket entry and reduce-only exits.",
+    "suitable_markets": "Linear perpetual bar markets with instrument quantity and minimum rules.",
+    "primary_risks": "Trend whipsaw, bracket slippage, and missing Runtime exposure gate.",
+    "tunable_directions": "EMA lengths, ADX threshold, bracket lookback, order fraction, and Workspace leverage cap."
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "0.0.3",
+    "strategy_source_sha256": "5ef5af5941ad80a24928b573a4268029b4ed5ca55e1b5e5fdb5fda9821014c96",
+    "preset_sha256": "f70b6c54a1134b10de5252be98773e5cc622c52d9ff4bf2ed27ed4ac016a15b8",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "2026-10-29: scripts/test_v3_rows_21_99_contract.py passes explicit exposure AST and position/reservation rejection at current_equity * max_equivalent_leverage; current core exposure_gate/order_sizing tests pass.",
+        "implementation": "strategy.py capital_fraction_decision; scripts/test_v3_rows_21_99_contract.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "2026-10-29: adjacent signal tests preserve long/short bracket formulas; BracketUpdateTests covers unchanged exits and independent stop/target price updates.",
+        "implementation": "strategy.py _submit_bracket"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "2026-10-29: current audited core test_exposure_gate.py, test_order_sizing.py and test_runtime_events.py: 46 passed; engine-owned snapshots, missing-account fail-closed and direct order-list checks retained.",
+        "implementation": "strategy-agent Runtime hard gate"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "2026-10-29: adjacent explicit-config, current-default and discovery tests pass; parameter declarations and managed exposure metadata validated against the unchanged preset.",
+        "implementation": "marketplace.json and configs/default.json"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-213515-365425",
+    "artifact_sha256": "a5777bb38ee43bb8f1206a5fc21b6c54eac25de556649fe14cf3914d17999948",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 112,
+      "return_pct": 0.7820236301000114,
+      "annualized_return_pct": 3.2118022898678156,
+      "max_drawdown_pct": 2.1787616633819895,
+      "sharpe": 0.24083990691746096,
+      "sortino": 0.41709987176658425,
+      "profit_factor": 1.0481788417556357,
+      "median_holding_minutes": 45.0,
+      "p90_holding_minutes": 198.0,
+      "trades_per_30d": 37.333333333333336,
+      "max_inactive_days": 3.345833333333333,
+      "max_consecutive_losses": 6,
+      "loss_trade_ratio": 0.5267857142857143,
+      "worst_trade_pct": 1.544,
+      "tail_loss_p95_pct": 0.935,
+      "long_trade_ratio": 0.5,
+      "short_trade_ratio": 0.5,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "5ef5af5941ad80a24928b573a4268029b4ed5ca55e1b5e5fdb5fda9821014c96",
+      "preset_sha256": "f70b6c54a1134b10de5252be98773e5cc622c52d9ff4bf2ed27ed4ac016a15b8"
+    }
+  },
+  "distribution": "all",
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 0.7820236301000114,
+    "max_drawdown_pct": 2.1787616633819895,
+    "sharpe": 0.24083990691746096
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "적응형 위험 이중 EMA ADX",
+      "summary": "DMI 강도로 필터링한 이중 EMA 추세 진입과 ATR 스윙 익절·손절.",
+      "description": "분 단위 이하 봉, 빠른/느린 EMA 추세 방향, DMI·ADX 필터, 종가와 빠른 EMA의 양방향 교차 진입을 유지한다. 스윙 조회 구간, ATR, 구성된 위험·보상비에서 계산한 고정 손절·익절 주문도 유지한다."
+    },
+    "zh-CN": {
+      "name": "自适应风险双 EMA ADX",
+      "summary": "双 EMA 趋势入场，由 DMI 强度过滤并采用 ATR 摆动止盈止损。",
+      "description": "保留亚小时K线、快/慢 EMA 趋势方向、DMI 与 ADX 过滤、收盘价与快 EMA 的双向交叉入场，以及由摆动回溯、ATR 和所配置风险回报比计算的固定止损止盈订单。"
+    },
+    "zh-TW": {
+      "name": "自適應風險雙 EMA ADX",
+      "summary": "雙 EMA 趨勢入場，由 DMI 強度過濾並採用 ATR 擺動止盈止損。",
+      "description": "保留亞小時K線、快/慢 EMA 趨勢方向、DMI 與 ADX 過濾、收盤價與快 EMA 的雙向交叉入場，以及由擺動回溯、ATR 和所配置風險回報比計算的固定止損止盈訂單。"
+    }
+  },
+  "keywords": [
+    "adaptive-risk-dual-ema-adx",
+    "managed-sizing"
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Runtime disconnects and adapter mapping are not strategy-owned.",
+    "Single logical market; Publisher/Server admission and Runtime market resolution are still required for Live."
+  ],
+  "market_requirements": {
+    "family": "pair",
+    "base": "SOL",
+    "quote": "USDT",
+    "instrument_kind": "perpetual",
+    "settlement": "USDT",
+    "contract_form": "linear",
+    "data": {
+      "type": "bars",
+      "interval": "3m",
+      "price_type": "last"
+    }
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "41274c47630cb00f6896d1a2063deaf3c0f999391d893691a389c355402a91fd",
+    "samples": 45558,
+    "events": {
+      "Bar": 43200,
+      "OrderInitialized": 336,
+      "command_reserved": 112,
+      "OrderSubmitted": 336,
+      "command_completed": 112,
+      "OrderFilled": 224,
+      "AccountState": 599,
+      "PositionOpened": 112,
+      "OrderAccepted": 224,
+      "PositionClosed": 112,
+      "OrderCanceled": 112,
+      "OrderPendingUpdate": 39,
+      "OrderUpdated": 39,
+      "run_completed": 1
+    },
+    "opening_fills": 112,
+    "leverage": 1.0,
+    "minimum_current_equity": 9995.69357965,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 3128.3712000000005,
+        "sample": {
+          "timestamp_ns": 1792423620000000000,
+          "event": "Bar",
+          "current_equity": 10268.30567261,
+          "leverage": 1.0,
+          "gross_exposure": 3128.3712000000005,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 3128.3712000000005,
+          "equivalent_leverage": 0.30466284309637526,
+          "total_exposure_fraction": 0.30466284309637526
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 3118.5504000000005,
+        "sample": {
+          "timestamp_ns": 1792421280000000000,
+          "event": "command_reserved",
+          "current_equity": 10260.04414781,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 3118.5504000000005,
+          "total_exposure": 3118.5504000000005,
+          "equivalent_leverage": 0.30395097282945444,
+          "total_exposure_fraction": 0.30395097282945444
+        }
+      },
+      "max_total_exposure": {
+        "value": 3128.3712000000005,
+        "sample": {
+          "timestamp_ns": 1792423620000000000,
+          "event": "Bar",
+          "current_equity": 10268.30567261,
+          "leverage": 1.0,
+          "gross_exposure": 3128.3712000000005,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 3128.3712000000005,
+          "equivalent_leverage": 0.30466284309637526,
+          "total_exposure_fraction": 0.30466284309637526
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.3058577399808698,
+        "sample": {
+          "timestamp_ns": 1787625000000000000,
+          "event": "Bar",
+          "current_equity": 10159.55162748,
+          "leverage": 1.0,
+          "gross_exposure": 3107.3775,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 3107.3775,
+          "equivalent_leverage": 0.3058577399808698,
+          "total_exposure_fraction": 0.3058577399808698
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.3058577399808698,
+        "sample": {
+          "timestamp_ns": 1787625000000000000,
+          "event": "Bar",
+          "current_equity": 10159.55162748,
+          "leverage": 1.0,
+          "gross_exposure": 3107.3775,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 3107.3775,
+          "equivalent_leverage": 0.3058577399808698,
+          "total_exposure_fraction": 0.3058577399808698
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-213515-365425",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "5ef5af5941ad80a24928b573a4268029b4ed5ca55e1b5e5fdb5fda9821014c96",
+      "preset_sha256": "f70b6c54a1134b10de5252be98773e5cc622c52d9ff4bf2ed27ed4ac016a15b8"
+    },
+    "artifact_sha256": "a5777bb38ee43bb8f1206a5fc21b6c54eac25de556649fe14cf3914d17999948"
+  }
+}

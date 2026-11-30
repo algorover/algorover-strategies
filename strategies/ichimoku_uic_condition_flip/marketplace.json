@@ -1,0 +1,596 @@
+{
+  "manifest_version": 2,
+  "slug": "ichimoku-uic-condition-flip",
+  "version": "1.1.3",
+  "name": "Ichimoku UIC Condition Flip",
+  "summary": "Configurable Ichimoku cloud condition entry and TK-cross exit flip.",
+  "description": "Default UIC Ichimoku long/short stacks (TK cross, cloud bias, chikou, price vs cloud/conversion) with opposite TK-cross signal exits; flips close first and then open. An added percentage stop from the actual average entry is the loss exit.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "ETH"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "2-hour"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 150000,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-20"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-231542-645490",
+    "artifact_sha256": "ed49017da52ae91f7c10a1cd7b85073213e1a9c482a3c5b035b639f3a48837d7",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 13,
+      "return_pct": -4.886667299410008,
+      "annualized_return_pct": -18.39849686892204,
+      "max_drawdown_pct": 5.18458725141212,
+      "sharpe": -4.549073252172331,
+      "sortino": -4.706940952397679,
+      "profit_factor": 0.1295305873999977,
+      "median_holding_minutes": 1440.0,
+      "p90_holding_minutes": 3000.0,
+      "trades_per_30d": 4.333333333333333,
+      "max_inactive_days": 15.916666666666666,
+      "max_consecutive_losses": 7,
+      "loss_trade_ratio": 0.8461538461538461,
+      "worst_trade_pct": 3.2190000000000003,
+      "tail_loss_p95_pct": 3.2190000000000003,
+      "long_trade_ratio": 0.5384615384615384,
+      "short_trade_ratio": 0.46153846153846156,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "a0ff8348d7925bfb14508574abefa34434911b61526142f800d35329a1228ee5",
+      "preset_sha256": "83274c4d190bda0d5a71fe0cb61c34b5e5a6f9110be5a668a7e1f5826a73f3f9"
+    }
+  },
+  "distribution": "all",
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": -4.886667299410008,
+    "max_drawdown_pct": 5.18458725141212,
+    "sharpe": -4.549073252172331
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX",
+      "DIGIFINEX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "일목 UIC 조건 반전",
+      "summary": "설정 가능한 일목 구름 조건 진입과 TK 교차 청산 반전.",
+      "description": "기본 UIC 일목 롱·숏 조건 조합(TK 교차, 구름 편향, 후행스팬, 가격과 구름·전환선 관계)을 사용하고 반대 TK 교차 신호로 청산한다. 반전은 먼저 청산한 뒤 진입한다. 원본 봉은 구성된 시간프레임의 시간봉 급 봉이다."
+    },
+    "zh-CN": {
+      "name": "一目 UIC 条件反转",
+      "summary": "可配置一目云条件入场和 TK 交叉退出反转。",
+      "description": "默认 UIC 一目多空条件组合（TK 交叉、云方向、迟行线、价格相对云/转换线），配合反向 TK 交叉信号退出。"
+    },
+    "zh-TW": {
+      "name": "一目 UIC 條件反轉",
+      "summary": "可配置一目雲條件入場和 TK 交叉退出反轉。",
+      "description": "默認 UIC 一目多空條件組合（TK 交叉、雲方向、遲行線、價格相對雲/轉換線），配合反向 TK 交叉信號退出。"
+    }
+  },
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening order",
+      "basis": "Runtime current equity, gross position and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "shared sizing and engine exposure hard gate; no opening while any position or order is live"
+    },
+    {
+      "id": "strategy_exit",
+      "kind": "risk_exit",
+      "trigger": "signal bar high/low breaches stop_loss_pct from the actual average entry price, or a net position without a strategy position record",
+      "basis": "cache position avg_px_open and signal bar high/low",
+      "check_frequency": "signal bar (2-hour)",
+      "action": "cancel open orders and reduce-only close through a latch until actually flat with no pending orders; signal exits and flips close reduce-only and open only after on_position_closed proves flat",
+      "loss_exit": true
+    },
+    {
+      "id": "runtime_exception",
+      "kind": "exception_protection",
+      "trigger": "reject, partial/unknown fill, disconnect or unreconciled restart",
+      "basis": "Live exception capabilities 1.0.0 checked by apply_manifest_exception_preflight",
+      "check_frequency": "startup and execution events",
+      "action": "Runtime blocks new openings; reconciliation and recovery remain Runtime owned"
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cache orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "cancel orders and reduce-only close"
+    }
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Risk exits require data delivery and executable venue orders; fills are not guaranteed.",
+    "Live exception protection depends on Runtime capabilities 1.0.0; no strategy-local execution retry.",
+    "Exposure evidence samples native engine events and bar marks, not unseen intra-bar ticks or future markets.",
+    "Opening orders are sized from initial_capital, not compounding account balance; the current-equity cap rejects new entries after equity falls below order_fraction / max_total_exposure_fraction of initial_capital.",
+    "stop_loss_pct is a bar-close check on 2-hour bars, not a resting venue stop order; the close executes at market after the breach and can slip past the level.",
+    "Opposite-signal flips close first and open on position close."
+  ],
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "conversion_period",
+      "path": "strategy.conversion_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "base_period",
+      "path": "strategy.base_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "senkou_b_period",
+      "path": "strategy.senkou_b_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "displacement",
+      "path": "strategy.displacement",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Cloud and chikou displacement in bars.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "long_cond_tk_cross",
+      "path": "strategy.long_cond_tk_cross",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Pine UIC condition toggle (long cond tk cross)."
+    },
+    {
+      "name": "long_cond_conv_above_base",
+      "path": "strategy.long_cond_conv_above_base",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Pine UIC condition toggle (long cond conv above base)."
+    },
+    {
+      "name": "long_cond_positive_cloud",
+      "path": "strategy.long_cond_positive_cloud",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Pine UIC condition toggle (long cond positive cloud)."
+    },
+    {
+      "name": "long_cond_price_above_cloud",
+      "path": "strategy.long_cond_price_above_cloud",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Pine UIC condition toggle (long cond price above cloud)."
+    },
+    {
+      "name": "long_cond_positive_chikou",
+      "path": "strategy.long_cond_positive_chikou",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Pine UIC condition toggle (long cond positive chikou)."
+    },
+    {
+      "name": "long_cond_price_above_conv",
+      "path": "strategy.long_cond_price_above_conv",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Pine UIC condition toggle (long cond price above conv)."
+    },
+    {
+      "name": "short_cond_kj_cross",
+      "path": "strategy.short_cond_kj_cross",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Pine UIC condition toggle (short cond kj cross)."
+    },
+    {
+      "name": "short_cond_base_above_conv",
+      "path": "strategy.short_cond_base_above_conv",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Pine UIC condition toggle (short cond base above conv)."
+    },
+    {
+      "name": "short_cond_negative_cloud",
+      "path": "strategy.short_cond_negative_cloud",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Pine UIC condition toggle (short cond negative cloud)."
+    },
+    {
+      "name": "short_cond_price_below_cloud",
+      "path": "strategy.short_cond_price_below_cloud",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Pine UIC condition toggle (short cond price below cloud)."
+    },
+    {
+      "name": "short_cond_negative_chikou",
+      "path": "strategy.short_cond_negative_chikou",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Pine UIC condition toggle (short cond negative chikou)."
+    },
+    {
+      "name": "short_cond_price_below_base",
+      "path": "strategy.short_cond_price_below_base",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Pine UIC condition toggle (short cond price below base)."
+    },
+    {
+      "name": "long_exit_kj_cross",
+      "path": "strategy.long_exit_kj_cross",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Pine UIC condition toggle (long exit kj cross)."
+    },
+    {
+      "name": "long_exit_negative_chikou",
+      "path": "strategy.long_exit_negative_chikou",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Pine UIC condition toggle (long exit negative chikou)."
+    },
+    {
+      "name": "short_exit_tk_cross",
+      "path": "strategy.short_exit_tk_cross",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Pine UIC condition toggle (short exit tk cross)."
+    },
+    {
+      "name": "short_exit_positive_chikou",
+      "path": "strategy.short_exit_positive_chikou",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Pine UIC condition toggle (short exit positive chikou)."
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "percent",
+      "constraints": {
+        "minimum": 0.1,
+        "exclusive_maximum": 100
+      },
+      "description": "Added V3 loss exit (not in the source strategy): distance from the actual average entry price; cannot be disabled."
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "settlement currency",
+      "description": "Sizing budget base; the preset matches the backtest venue starting_balance. Not used as the exposure-cap base."
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 5.0
+      },
+      "unit": "multiple",
+      "description": "Order budget multiple, also applied as the venue/account leverage setting; bounded by execution_profile.maximum_supported_leverage."
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 0.36
+      },
+      "unit": "fraction",
+      "description": "Fraction of initial_capital x leverage per opening order; must not exceed max_total_exposure_fraction (validated at construction)."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple",
+      "description": "Maximum gross notional divided by Runtime current equity, independent of order leverage."
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      },
+      "unit": "fraction",
+      "description": "Measured strategy envelope: gross position plus reserved opening notional divided by current equity x leverage. Single-position topology (flips close first); the preset value is a candidate (order_fraction plus rounding buffer) pending authoritative replay exposure_measurement. Not a Workspace risk parameter or a future guarantee."
+    }
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.1.0",
+    "strategy_source_sha256": "a0ff8348d7925bfb14508574abefa34434911b61526142f800d35329a1228ee5",
+    "preset_sha256": "83274c4d190bda0d5a71fe0cb61c34b5e5a6f9110be5a668a7e1f5826a73f3f9",
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "2026-10-29: current-core V3 batch contracts pass, including filled/reserved exposure rejection and explicit snapshot AST checks. Package tests: 17 passed, no failures/skips.",
+        "implementation": "scripts/test_v3_rows_2001_2100_contract.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "2026-10-29 current package risk-exit tests passed: test_stop_loss_uses_actual_average_entry_and_latches, test_exit_latch_holds_until_flat_without_pending",
+        "implementation": "strategy.py risk exit / exit latch / on_stop; package tests"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "2026-10-29: current audited core exposure_gate, order_sizing and runtime_events suites: 46 tests passed. Engine-state enforcement and fail-closed behavior reused; no claim of new live venue tests.",
+        "implementation": "strategy-agent python/algorover-live tests test_v2_runtime_preflight.py, test_v3_opening_reservations.py"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "2026-10-29: parameter definitions validated against unchanged current preset; current V3 batch contracts and 17 package tests pass. Benchmark freshness is a separate authoritative replay gate.",
+        "implementation": "configs/default.json; marketplace.json; batch contract test; scripts/audit_v3_exposure_measurements.py"
+      }
+    }
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "77d211e4260b7b0f8bc79c64ce74931b9d5ef02f54d657d032cc2534c2d9a926",
+    "samples": 1263,
+    "events": {
+      "Bar": 1080,
+      "OrderInitialized": 26,
+      "command_reserved": 26,
+      "OrderSubmitted": 26,
+      "command_completed": 26,
+      "OrderFilled": 26,
+      "AccountState": 26,
+      "PositionOpened": 13,
+      "PositionClosed": 13,
+      "run_completed": 1
+    },
+    "opening_fills": 13,
+    "leverage": 1.0,
+    "minimum_current_equity": 94857.65708234,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 30408.255139999997,
+        "sample": {
+          "timestamp_ns": 1788451200000000000,
+          "event": "Bar",
+          "current_equity": 97527.99170689,
+          "leverage": 1.0,
+          "gross_exposure": 30408.255139999997,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 30408.255139999997,
+          "equivalent_leverage": 0.31179002671754763,
+          "total_exposure_fraction": 0.31179002671754763
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 29999.64044,
+        "sample": {
+          "timestamp_ns": 1786197600000000000,
+          "event": "command_reserved",
+          "current_equity": 100000.0,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 29999.64044,
+          "total_exposure": 29999.64044,
+          "equivalent_leverage": 0.29999640439999997,
+          "total_exposure_fraction": 0.29999640439999997
+        }
+      },
+      "max_total_exposure": {
+        "value": 30408.255139999997,
+        "sample": {
+          "timestamp_ns": 1788451200000000000,
+          "event": "Bar",
+          "current_equity": 97527.99170689,
+          "leverage": 1.0,
+          "gross_exposure": 30408.255139999997,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 30408.255139999997,
+          "equivalent_leverage": 0.31179002671754763,
+          "total_exposure_fraction": 0.31179002671754763
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.31179002671754763,
+        "sample": {
+          "timestamp_ns": 1788451200000000000,
+          "event": "Bar",
+          "current_equity": 97527.99170689,
+          "leverage": 1.0,
+          "gross_exposure": 30408.255139999997,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 30408.255139999997,
+          "equivalent_leverage": 0.31179002671754763,
+          "total_exposure_fraction": 0.31179002671754763
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.31179002671754763,
+        "sample": {
+          "timestamp_ns": 1788451200000000000,
+          "event": "Bar",
+          "current_equity": 97527.99170689,
+          "leverage": 1.0,
+          "gross_exposure": 30408.255139999997,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 30408.255139999997,
+          "equivalent_leverage": 0.31179002671754763,
+          "total_exposure_fraction": 0.31179002671754763
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-231542-645490",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "a0ff8348d7925bfb14508574abefa34434911b61526142f800d35329a1228ee5",
+      "preset_sha256": "83274c4d190bda0d5a71fe0cb61c34b5e5a6f9110be5a668a7e1f5826a73f3f9"
+    },
+    "artifact_sha256": "ed49017da52ae91f7c10a1cd7b85073213e1a9c482a3c5b035b639f3a48837d7"
+  }
+}

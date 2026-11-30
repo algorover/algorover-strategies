@@ -1,0 +1,4 @@
+from strategies.bb_consolidation_atr_trail_long.strategy import BbConsolidationAtrTrailLong
+from strategies.bb_consolidation_atr_trail_long.strategy import BbConsolidationAtrTrailLongConfig
+
+__all__ = ["BbConsolidationAtrTrailLong", "BbConsolidationAtrTrailLongConfig"]

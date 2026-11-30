@@ -1,0 +1,4 @@
+from strategies.dual_sma_rsi_extreme_exit_flip.strategy import DualSmaRsiExtremeExitFlip
+from strategies.dual_sma_rsi_extreme_exit_flip.strategy import DualSmaRsiExtremeExitFlipConfig
+
+__all__ = ["DualSmaRsiExtremeExitFlip", "DualSmaRsiExtremeExitFlipConfig"]

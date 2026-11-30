@@ -1,0 +1,4 @@
+from strategies.sma20_50_200_filter_cross_long.strategy import Sma2050200FilterCrossLong
+from strategies.sma20_50_200_filter_cross_long.strategy import Sma2050200FilterCrossLongConfig
+
+__all__ = ["Sma2050200FilterCrossLong", "Sma2050200FilterCrossLongConfig"]

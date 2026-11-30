@@ -1,0 +1,424 @@
+{
+  "manifest_version": 2,
+  "slug": "black-scholes-volatility-adjusted-dynamic-breakout-strategy",
+  "version": "1.1.5",
+  "name": "Black-Scholes Volatility-Adjusted Dynamic Breakout Strategy",
+  "summary": "Daily long-short breakout strategy with volatility-scaled thresholds.",
+  "description": "A NautilusTrader migration of the FMZ strategy using a configured lookback population standard deviation of log returns and close-anchored stop-loss and take-profit brackets.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "mixed"
+  },
+  "markets": {
+    "assets": [
+      "BTC"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-day"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "unit": "instrument_id"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "unit": "bar_type"
+    },
+    {
+      "name": "chart_res_minutes",
+      "path": "strategy.chart_res_minutes",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "minutes",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "vol_lookback",
+      "path": "strategy.vol_lookback",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "percent",
+      "constraints": {
+        "exclusive_minimum": 0.0001
+      }
+    },
+    {
+      "name": "take_profit_pct",
+      "path": "strategy.take_profit_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "percent",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "days",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "account_currency",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Finite one-position exposure envelope: 1x current equity, based on the source 1-BTC order's $100,000 reference notional."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Maximum notional exposure divided by current equity."
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "v3_exposure_cap",
+      "kind": "position_control",
+      "trigger": "Before every opening order",
+      "basis": "current_equity_filled_and_reserved_exposure",
+      "check_frequency": "on_order",
+      "action": "reject_opening_order",
+      "loss_exit": false
+    },
+    {
+      "id": "bracket_exit",
+      "kind": "stop_loss_and_take_profit",
+      "trigger": "Close-anchored stop-loss or take-profit price",
+      "basis": "completed_bar_close_and_configured_percentages",
+      "check_frequency": "on_bar",
+      "action": "close_or_exit_via_bracket",
+      "loss_exit": true
+    },
+    {
+      "id": "opposing_breakout",
+      "kind": "signal_exit",
+      "trigger": "Opposite volatility breakout signal",
+      "basis": "rolling_log_return_volatility_band",
+      "check_frequency": "on_bar",
+      "action": "close_reduce_only_then_open_after_flat",
+      "loss_exit": false
+    }
+  ],
+  "capacity": {
+    "usd": 250000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-20"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-225541-475633",
+    "artifact_sha256": "af49642c89ac754811754b8aefa8d653f7cab3cc4763e4a293076172dfcf9f09",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 2,
+      "return_pct": -3.9406778234000086,
+      "annualized_return_pct": -15.054378513188249,
+      "max_drawdown_pct": 10.354022719747768,
+      "sharpe": -1.9214778951475782,
+      "sortino": -1.9182052121358821,
+      "profit_factor": 0.0,
+      "median_holding_minutes": 43200.0,
+      "p90_holding_minutes": 77760.0,
+      "trades_per_30d": 0.6666666666666666,
+      "max_inactive_days": 55.0,
+      "max_consecutive_losses": 2,
+      "loss_trade_ratio": 1.0,
+      "worst_trade_pct": 3.5220000000000002,
+      "tail_loss_p95_pct": 3.5220000000000002,
+      "long_trade_ratio": 0.5,
+      "short_trade_ratio": 0.5,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "9dcd894684b790cc4e67f3383e81f5e5e0c6f6528de01ef4315420de30f767a3",
+      "preset_sha256": "eb7766e1dd988c40621feec1314a2938b9208c9f588284b6c8a3764e51e4a63a"
+    }
+  },
+  "distribution": "all",
+  "translations": {
+    "ko": {
+      "name": "Black-Scholes 변동성 조정 동적 돌파 전략",
+      "summary": "변동성에 비례해 조정한 임계값을 사용하는 일봉 롱·숏 돌파 전략.",
+      "description": "구성된 봉 수의 로그 수익률 모집단 표준편차와 종가를 기준으로 한 손절·익절 손익절 주문을 사용한다."
+    },
+    "zh-CN": {
+      "name": "Black-Scholes 波动率调整动态突破策略",
+      "summary": "按波动率缩放阈值的日线多空突破策略。",
+      "description": "使用滚动对数收益率的总体标准差，以及以收盘价为锚点的止损和止盈止盈止损单。"
+    },
+    "zh-TW": {
+      "name": "Black-Scholes 波動率調整動態突破策略",
+      "summary": "按波動率縮放門檻的日線多空突破策略。",
+      "description": "使用滾動對數報酬率的母體標準差，以及以收盤價為錨點的停損和停利括號單。"
+    }
+  },
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": -3.9406778234000086,
+    "max_drawdown_pct": 10.354022719747768,
+    "sharpe": -1.9214778951475782
+  },
+  "risk_profile": "balanced",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX",
+      "DIGIFINEX"
+    ]
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.1.2",
+    "strategy_source_sha256": "9dcd894684b790cc4e67f3383e81f5e5e0c6f6528de01ef4315420de30f767a3",
+    "preset_sha256": "eb7766e1dd988c40621feec1314a2938b9208c9f588284b6c8a3764e51e4a63a",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "The legacy 1-BTC entry is represented by a $100,000 managed reference notional; current-equity filled and reserved exposure caps openings at 1x.",
+        "implementation": "strategy.py _managed_quantity; tests/test_strategy.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Bracket exits remain present, and reversal closes reduce-only before a deferred opposite entry after flat.",
+        "implementation": "strategy.py on_bar and _reverse_if_needed; tests/test_strategy.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Shared runtime exposure guard enforces current-equity, position, and reserved-order limits.",
+        "implementation": "shared Runtime exposure guard"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Managed reference notional, finite envelope, public maximum-equivalent-leverage parameter, exits, and tests agree.",
+        "implementation": "strategy.py; configs/default.json; marketplace.json; tests/test_strategy.py"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "12ac2cd6404e62a64590c2d53e5997522e9ccaf18e275a281f22bc74abc5a078",
+    "samples": 491,
+    "events": {
+      "Bar": 90,
+      "OrderInitialized": 7,
+      "command_reserved": 3,
+      "OrderSubmitted": 7,
+      "command_completed": 3,
+      "OrderFilled": 4,
+      "AccountState": 129,
+      "PositionOpened": 2,
+      "OrderAccepted": 4,
+      "OrderPendingUpdate": 118,
+      "OrderUpdated": 118,
+      "PositionClosed": 2,
+      "OrderCanceled": 3,
+      "run_completed": 1
+    },
+    "opening_fills": 2,
+    "leverage": 1.0,
+    "minimum_current_equity": 90156.72304484999,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 97747.3523,
+        "sample": {
+          "timestamp_ns": 1790035200000000000,
+          "event": "Bar",
+          "current_equity": 102551.78824485,
+          "leverage": 1.0,
+          "gross_exposure": 97747.3523,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 97747.3523,
+          "equivalent_leverage": 0.953151124645637,
+          "total_exposure_fraction": 0.953151124645637
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 94923.198,
+        "sample": {
+          "timestamp_ns": 1787961600000000000,
+          "event": "command_reserved",
+          "current_equity": 100000.0,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 94923.198,
+          "total_exposure": 94923.198,
+          "equivalent_leverage": 0.9492319800000001,
+          "total_exposure_fraction": 0.9492319800000001
+        }
+      },
+      "max_total_exposure": {
+        "value": 97747.3523,
+        "sample": {
+          "timestamp_ns": 1790035200000000000,
+          "event": "Bar",
+          "current_equity": 102551.78824485,
+          "leverage": 1.0,
+          "gross_exposure": 97747.3523,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 97747.3523,
+          "equivalent_leverage": 0.953151124645637,
+          "total_exposure_fraction": 0.953151124645637
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.9675429843241635,
+        "sample": {
+          "timestamp_ns": 1788220800000000000,
+          "event": "Bar",
+          "current_equity": 99045.224401,
+          "leverage": 1.0,
+          "gross_exposure": 95830.512,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 95830.512,
+          "equivalent_leverage": 0.9675429843241635,
+          "total_exposure_fraction": 0.9675429843241635
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.9675429843241635,
+        "sample": {
+          "timestamp_ns": 1788220800000000000,
+          "event": "Bar",
+          "current_equity": 99045.224401,
+          "leverage": 1.0,
+          "gross_exposure": 95830.512,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 95830.512,
+          "equivalent_leverage": 0.9675429843241635,
+          "total_exposure_fraction": 0.9675429843241635
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-225541-475633",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "9dcd894684b790cc4e67f3383e81f5e5e0c6f6528de01ef4315420de30f767a3",
+      "preset_sha256": "eb7766e1dd988c40621feec1314a2938b9208c9f588284b6c8a3764e51e4a63a"
+    },
+    "artifact_sha256": "af49642c89ac754811754b8aefa8d653f7cab3cc4763e4a293076172dfcf9f09"
+  }
+}

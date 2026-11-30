@@ -1,0 +1,4 @@
+from strategies.rsi_macd_36high_breakout_long.strategy import RsiMacd36HighBreakoutLong
+from strategies.rsi_macd_36high_breakout_long.strategy import RsiMacd36HighBreakoutLongConfig
+
+__all__ = ["RsiMacd36HighBreakoutLong", "RsiMacd36HighBreakoutLongConfig"]

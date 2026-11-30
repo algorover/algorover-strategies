@@ -1,0 +1,4 @@
+from strategies.sunny_supertrend_candle_flip.strategy import SunnySupertrendCandleFlip
+from strategies.sunny_supertrend_candle_flip.strategy import SunnySupertrendCandleFlipConfig
+
+__all__ = ["SunnySupertrendCandleFlip", "SunnySupertrendCandleFlipConfig"]

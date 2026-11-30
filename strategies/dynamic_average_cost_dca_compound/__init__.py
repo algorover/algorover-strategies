@@ -1,0 +1,4 @@
+from strategies.dynamic_average_cost_dca_compound.strategy import DynamicAverageCostDcaCompound
+from strategies.dynamic_average_cost_dca_compound.strategy import DynamicAverageCostDcaCompoundConfig
+
+__all__ = ["DynamicAverageCostDcaCompound", "DynamicAverageCostDcaCompoundConfig"]

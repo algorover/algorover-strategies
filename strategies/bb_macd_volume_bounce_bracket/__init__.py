@@ -1,0 +1,4 @@
+from strategies.bb_macd_volume_bounce_bracket.strategy import BbMacdVolumeBounceBracket
+from strategies.bb_macd_volume_bounce_bracket.strategy import BbMacdVolumeBounceBracketConfig
+
+__all__ = ["BbMacdVolumeBounceBracket", "BbMacdVolumeBounceBracketConfig"]

@@ -1,0 +1,4 @@
+from strategies.directional_trend_index_flip.strategy import DirectionalTrendIndexFlip
+from strategies.directional_trend_index_flip.strategy import DirectionalTrendIndexFlipConfig
+
+__all__ = ["DirectionalTrendIndexFlip", "DirectionalTrendIndexFlipConfig"]

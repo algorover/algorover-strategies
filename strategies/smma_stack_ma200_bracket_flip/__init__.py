@@ -1,0 +1,4 @@
+from strategies.smma_stack_ma200_bracket_flip.strategy import SmmaStackMa200BracketFlip
+from strategies.smma_stack_ma200_bracket_flip.strategy import SmmaStackMa200BracketFlipConfig
+
+__all__ = ["SmmaStackMa200BracketFlip", "SmmaStackMa200BracketFlipConfig"]

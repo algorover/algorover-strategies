@@ -1,0 +1,5 @@
+from strategies.divergence_matrix_trend_following.strategy import DivergenceMatrixTrendFollowing
+from strategies.divergence_matrix_trend_following.strategy import DivergenceMatrixTrendFollowingConfig
+
+
+__all__ = ["DivergenceMatrixTrendFollowing", "DivergenceMatrixTrendFollowingConfig"]

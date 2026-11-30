@@ -1,0 +1,4 @@
+from strategies.momentum_breakout_moving_average.strategy import MomentumBreakoutMovingAverage
+from strategies.momentum_breakout_moving_average.strategy import MomentumBreakoutMovingAverageConfig
+
+__all__ = ["MomentumBreakoutMovingAverage", "MomentumBreakoutMovingAverageConfig"]

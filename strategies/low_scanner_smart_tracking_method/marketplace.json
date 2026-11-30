@@ -1,0 +1,563 @@
+{
+  "manifest_version": 2,
+  "slug": "low-scanner-smart-tracking-method",
+  "version": "1.3.3",
+  "name": "Low Scanner Smart Tracking Method",
+  "summary": "Weekly low scanning and shifted Hull tracking with staged long exits.",
+  "description": "It preserves the source minute-level bars, long-only entry direction, weekly low scanner and Hull-derived crossover signals, staged reduce-only profit targets, and a shared preset `stop_loss_pct` stop from the average fill; managed capital-fraction sizing.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [
+      "reversal"
+    ],
+    "strategy_family": "momentum",
+    "directionality": "long_only",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "HYPE"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "3-minute"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_only",
+    "shorting_required": false,
+    "shorting_supported": false
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261030-010607-788011",
+    "artifact_sha256": "f04ea4f39077cd344292f04179b7eb2d8850f4e8a69f5514b5ccb0551a010256",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 4,
+      "return_pct": 2.650696999999991,
+      "annualized_return_pct": 11.201191629250463,
+      "max_drawdown_pct": 7.296035106984622,
+      "sharpe": 1.604379064853953,
+      "sortino": 2.6809838636277625,
+      "profit_factor": 2.5932683644553283,
+      "median_holding_minutes": 5598.0,
+      "p90_holding_minutes": 24474.0,
+      "trades_per_30d": 1.3333333333333333,
+      "max_inactive_days": 31.002083333333335,
+      "max_consecutive_losses": 1,
+      "loss_trade_ratio": 0.25,
+      "worst_trade_pct": 1.124,
+      "tail_loss_p95_pct": 1.124,
+      "long_trade_ratio": 1.0,
+      "short_trade_ratio": 0.0,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "25858114c91d9e72a0a9420b4942aa4733d484366d3a4c76c170b829aa363bf5",
+      "preset_sha256": "95acd02ae6480c30991dcddac53cb6780b550e6d3b4345225257f03a1a0fdceb"
+    }
+  },
+  "distribution": "all",
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 2.650696999999991,
+    "max_drawdown_pct": 7.296035106984622,
+    "sharpe": 1.604379064853953
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "저점 스캐너 스마트 추적법",
+      "summary": "주간 저점 스캔과 변위 Hull 추적에 단계별 매수 청산을 적용한다.",
+      "description": "원본 분봉, 매수 전용 방향, 주간 저점 스캐너와 Hull 파생 교차 신호, 네 단계 감소 전용 수익 목표 및 평균 체결가 기준 공통 백분율 손절을 보존하며 관리형 자본 비율 사이징을 사용한다."
+    },
+    "zh-CN": {
+      "name": "低点扫描智能追踪法",
+      "summary": "周低点扫描与位移 Hull 追踪，分阶段多头出场。",
+      "description": "保留原始分钟 K 线、仅做多方向、周低点扫描器和 Hull 衍生交叉信号、四个分阶段只减仓盈利目标及按平均成交价计算的共用百分比止损，采用托管资金比例定仓。"
+    },
+    "zh-TW": {
+      "name": "低點掃描智能追蹤法",
+      "summary": "周低點掃描與位移 Hull 追蹤，分階段多頭出場。",
+      "description": "保留原始分鐘 K 線、僅做多方向、周低點掃描器和 Hull 衍生交叉信號、四個分階段只減倉盈利目標及依平均成交價計算的共用百分比停損，採用託管資金比例定倉。"
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "scanner_minutes",
+      "path": "strategy.scanner_minutes",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "minutes",
+      "description": "Scanner WMA span in minutes, multiplied by 7 on 3-minute bars (1440 in the default preset)."
+    },
+    {
+      "name": "scanner_ema_minutes",
+      "path": "strategy.scanner_ema_minutes",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "minutes",
+      "description": "Scanner EMA span in minutes, multiplied by 7 on 3-minute bars (60 in the default preset)."
+    },
+    {
+      "name": "hull_period",
+      "path": "strategy.hull_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "weeks",
+      "description": "Weekly Hull-derived series period (24 in the default preset)."
+    },
+    {
+      "name": "hull_shift",
+      "path": "strategy.hull_shift",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "weeks",
+      "description": "Weekly Hull shift in completed weeks (1 in the default preset)."
+    },
+    {
+      "name": "linreg_length",
+      "path": "strategy.linreg_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "bars",
+      "description": "Linear regression length on 3-minute closes (25 in the default preset)."
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0.1,
+        "exclusive_maximum": 100
+      },
+      "unit": "percent",
+      "description": "Loss exit distance below the actual average entry price, checked on each completed 3-minute bar low (25% in the default preset)."
+    },
+    {
+      "name": "take_profit_1_pct",
+      "path": "strategy.take_profit_1_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "percent",
+      "description": "First staged target above the average entry (0.5% in the default preset)."
+    },
+    {
+      "name": "take_profit_2_pct",
+      "path": "strategy.take_profit_2_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "percent",
+      "description": "Second staged target above the average entry (1% in the default preset)."
+    },
+    {
+      "name": "take_profit_3_pct",
+      "path": "strategy.take_profit_3_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "percent",
+      "description": "Third staged target above the average entry (1.5% in the default preset)."
+    },
+    {
+      "name": "take_profit_4_pct",
+      "path": "strategy.take_profit_4_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "percent",
+      "description": "Final target above the average entry; closes the remaining position (2% in the default preset)."
+    },
+    {
+      "name": "exit_1_pct",
+      "path": "strategy.exit_1_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "percent",
+      "description": "Percent of the entry quantity closed reduce-only at the first target (25 in the default preset)."
+    },
+    {
+      "name": "exit_2_pct",
+      "path": "strategy.exit_2_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "percent",
+      "description": "Percent of the entry quantity closed reduce-only at the second target (25 in the default preset)."
+    },
+    {
+      "name": "exit_3_pct",
+      "path": "strategy.exit_3_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "percent",
+      "description": "Percent of the entry quantity closed reduce-only at the third target (25 in the default preset)."
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "days",
+      "description": "History requested at start to warm up the weekly Hull and scanner series."
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "settlement currency",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiple",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1.0
+      },
+      "description": "Opening notional = initial_capital x leverage x order_fraction (old notional_fraction 1.0 at leverage 1)."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiple",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Maximum gross notional divided by Runtime current equity, independent of order leverage."
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Measured strategy envelope: gross position plus reserved opening notional divided by current equity and leverage. Held at 1.0 because the legacy full-notional entry (order_fraction 1.0) leaves no buffer; verified against replay exposure_measurement. Not a Workspace risk parameter or a future guarantee."
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening order",
+      "basis": "Runtime current equity, gross position and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "shared sizing and engine exposure hard gate; one long position, no opening while any position or order is live"
+    },
+    {
+      "id": "strategy_exit",
+      "kind": "risk_exit",
+      "trigger": "completed 3-minute bar low breaches stop_loss_pct below the actual average entry price, or a net position without a strategy position record; staged targets close reduce-only tranches",
+      "basis": "cache position avg_px_open and signal bar high/low",
+      "check_frequency": "signal bar (3-minute)",
+      "action": "stop: cancel open orders and reduce-only close, latched until actually flat with no pending orders and no entry on that path; targets: reduce-only partial closes capped at the open quantity",
+      "loss_exit": true
+    },
+    {
+      "id": "runtime_exception",
+      "kind": "exception_protection",
+      "trigger": "reject, partial/unknown fill, disconnect or unreconciled restart",
+      "basis": "Live exception capabilities 1.0.0 checked by apply_manifest_exception_preflight",
+      "check_frequency": "startup and execution events",
+      "action": "Runtime blocks new openings; reconciliation and recovery remain Runtime owned"
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cache orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "cancel orders and reduce-only close"
+    }
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Risk exits require data delivery and executable venue orders; fills are not guaranteed.",
+    "Live exception protection depends on Runtime capabilities 1.0.0; no strategy-local execution retry.",
+    "Exposure evidence samples native engine events and bar marks, not unseen intra-bar ticks or future markets.",
+    "Opening orders use order_fraction 1.0 of initial_capital at leverage 1; the current-equity cap rejects new entries while current equity is below initial_capital.",
+    "The stop and targets are completed-bar checks on 3-minute bars, not resting venue orders; closes execute at market after the breach and can slip past the level.",
+    "After a restart, entry state is rebuilt from the cached average fill and current quantity at stage 0; already-hit targets may be taken again on the remaining quantity."
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.3.0",
+    "strategy_source_sha256": "25858114c91d9e72a0a9420b4942aa4733d484366d3a4c76c170b829aa363bf5",
+    "preset_sha256": "95acd02ae6480c30991dcddac53cb6780b550e6d3b4345225257f03a1a0fdceb",
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "2026-10-29 current-core behavioral/AST exposure tests passed: test_sizing_rejects_excess_exposure[position], test_sizing_rejects_excess_exposure[reservation]",
+        "implementation": "strategy.py sizing; tests/test_strategy.py; batch contract test; core exposure_gate c9ed95a"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "2026-10-29 current applicable risk-exit tests passed: test_stop_from_average_entry_latches_without_entry, test_exit_latch_holds_until_flat_without_pending",
+        "implementation": "strategy.py risk exit / exit latch / on_stop; package tests"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "2026-10-29 audited core exposure_gate, order_sizing, runtime_events: 46 passed. Applicable strategy tests passed; topology-inapplicable skips retained. No new live venue testing claimed.",
+        "implementation": "strategy-agent python/algorover-live tests test_v2_runtime_preflight.py, test_v3_opening_reservations.py"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "2026-10-29: 16 package tests passed, no failures; current preset parameter definitions validated. Existing channels and non-passed checks preserved. Authoritative replay remains a separate gate.",
+        "implementation": "configs/default.json; marketplace.json; batch contract test; scripts/audit_v3_exposure_measurements.py"
+      }
+    }
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "d6e3ae1fad600cffaf1ba9d99b6cc58116b42c36120accaaa99e4e8ee56c8eb7",
+    "samples": 43341,
+    "events": {
+      "Bar": 43200,
+      "OrderInitialized": 20,
+      "command_reserved": 20,
+      "OrderSubmitted": 20,
+      "command_completed": 20,
+      "OrderFilled": 20,
+      "AccountState": 20,
+      "PositionOpened": 4,
+      "PositionChanged": 12,
+      "PositionClosed": 4,
+      "run_completed": 1
+    },
+    "opening_fills": 4,
+    "leverage": 1.0,
+    "minimum_current_equity": 952.80082,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 988.3125999999999,
+        "sample": {
+          "timestamp_ns": 1791766080000000000,
+          "event": "Bar",
+          "current_equity": 1041.05806,
+          "leverage": 1.0,
+          "gross_exposure": 988.3125999999999,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 988.3125999999999,
+          "equivalent_leverage": 0.9493347566032962,
+          "total_exposure_fraction": 0.9493347566032962
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 984.82815,
+        "sample": {
+          "timestamp_ns": 1791763380000000000,
+          "event": "command_reserved",
+          "current_equity": 1037.57361,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 984.82815,
+          "total_exposure": 984.82815,
+          "equivalent_leverage": 0.9491646091499958,
+          "total_exposure_fraction": 0.9491646091499958
+        }
+      },
+      "max_total_exposure": {
+        "value": 988.3125999999999,
+        "sample": {
+          "timestamp_ns": 1791766080000000000,
+          "event": "Bar",
+          "current_equity": 1041.05806,
+          "leverage": 1.0,
+          "gross_exposure": 988.3125999999999,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 988.3125999999999,
+          "equivalent_leverage": 0.9493347566032962,
+          "total_exposure_fraction": 0.9493347566032962
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.95027438568922,
+        "sample": {
+          "timestamp_ns": 1788135840000000000,
+          "event": "Bar",
+          "current_equity": 1005.79954,
+          "leverage": 1.0,
+          "gross_exposure": 955.78554,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 955.78554,
+          "equivalent_leverage": 0.95027438568922,
+          "total_exposure_fraction": 0.95027438568922
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.95027438568922,
+        "sample": {
+          "timestamp_ns": 1788135840000000000,
+          "event": "Bar",
+          "current_equity": 1005.79954,
+          "leverage": 1.0,
+          "gross_exposure": 955.78554,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 955.78554,
+          "equivalent_leverage": 0.95027438568922,
+          "total_exposure_fraction": 0.95027438568922
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261030-010607-788011",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "25858114c91d9e72a0a9420b4942aa4733d484366d3a4c76c170b829aa363bf5",
+      "preset_sha256": "95acd02ae6480c30991dcddac53cb6780b550e6d3b4345225257f03a1a0fdceb"
+    },
+    "artifact_sha256": "f04ea4f39077cd344292f04179b7eb2d8850f4e8a69f5514b5ccb0551a010256"
+  }
+}

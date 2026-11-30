@@ -1,0 +1,4 @@
+from strategies.parallel_bar_atr_trail_rr_bracket.strategy import ParallelBarAtrTrailRrBracket
+from strategies.parallel_bar_atr_trail_rr_bracket.strategy import ParallelBarAtrTrailRrBracketConfig
+
+__all__ = ["ParallelBarAtrTrailRrBracket", "ParallelBarAtrTrailRrBracketConfig"]

@@ -1,0 +1,4 @@
+from strategies.ichimoku_tk_cloud_strength_long.strategy import IchimokuTkCloudStrengthLong
+from strategies.ichimoku_tk_cloud_strength_long.strategy import IchimokuTkCloudStrengthLongConfig
+
+__all__ = ["IchimokuTkCloudStrengthLong", "IchimokuTkCloudStrengthLongConfig"]

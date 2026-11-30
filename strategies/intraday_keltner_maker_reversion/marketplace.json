@@ -1,0 +1,567 @@
+{
+  "manifest_version": 2,
+  "slug": "intraday-keltner-maker-reversion",
+  "version": "0.1.3",
+  "name": "Intraday Keltner Maker Reversion",
+  "summary": "Fresh minute-level EMA/Wilder-ATR Keltner excursions, passive entries and profit targets, managed-equity sizing and reduce-only risk exits.",
+  "description": "Single-HYPE perpetual strategy: a completed configured short-timeframe close crossing newly outside the bar-count EMA centre by Wilder ATR (bar-count) enters the opposite direction using a post-only limit bp away from the signal close. Unfilled entry remainder cancels after one bar, including partial openings. Once the opening settles, a reduce-only post-only profit target rests entry-time ATR from the actual average fill; marketable targets fall back to reduce-only market close. Completed-close -entry-ATR loss stops (minimum bp) and bar-count holding limits cancel working targets then close actual positions reduce-only. No same-bar reversal, pyramiding or unchanged-stance reentry. Opening target is current equity at x leverage; shared Runtime enforces gross-plus-reserved exposure.",
+  "taxonomy": {
+    "primary_profit_style": "reversal",
+    "secondary_profit_styles": [],
+    "strategy_family": "mean_reversion",
+    "directionality": "long_short",
+    "universe": "altcoins"
+  },
+  "markets": {
+    "assets": [
+      "HYPE"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "3-minute"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1,
+    "required_leverage": 1,
+    "maximum_supported_leverage": 1,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000,
+    "method": "publisher_estimate",
+    "as_of": "2026-10-20"
+  },
+  "distribution": "none",
+  "parameter_definitions": [
+    {
+      "name": "resting_target",
+      "path": "strategy.resting_target",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "signal_bar_spec",
+      "path": "strategy.signal_bar_spec",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "lookback",
+      "path": "strategy.lookback",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "atr_length",
+      "path": "strategy.atr_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "deviation_atr",
+      "path": "strategy.deviation_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "stop_atr",
+      "path": "strategy.stop_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "short_stop_atr",
+      "path": "strategy.short_stop_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "take_profit_atr",
+      "path": "strategy.take_profit_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Post-only reduce-only target distance in entry-time ATR; when resting_target is disabled, the profit threshold is checked on completed signal closes.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "min_stop_bps",
+      "path": "strategy.min_stop_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_hold_bars",
+      "path": "strategy.max_hold_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "short_max_hold_bars",
+      "path": "strategy.short_max_hold_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "allow_long",
+      "path": "strategy.allow_long",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "allow_short",
+      "path": "strategy.allow_short",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Reference startup balance; opening targets and exposure caps use Runtime current equity.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "description": "Legacy compatibility input, not a Runtime opening cap or public tuning knob. Actual historical maxima are generated in benchmark exposure_measurement.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "entry_offset_bps",
+      "path": "strategy.entry_offset_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "exclusive_maximum": 10000
+      }
+    },
+    {
+      "name": "entry_ttl_bars",
+      "path": "strategy.entry_ttl_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "mean_exit",
+      "path": "strategy.mean_exit",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    }
+  ],
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE"
+    ]
+  },
+  "translations": {
+    "zh-CN": {
+      "name": "日内肯特纳被动回归",
+      "summary": "三分钟EMA/Wilder ATR肯特纳新偏离反向交易，被动开仓及止盈。",
+      "description": "单一 HYPE 永续：在所配置分钟级别周期上，已完成收盘若新近穿越 EMA 中心带外侧 Wilder ATR 偏离则反向，以偏离收盘的只做挂单限价入场，逾期未成交则撤销余量。实际持仓以入场 ATR 为基准设置被动只减仓止盈、收盘止损及最长持仓限制。按当前权益的托管定量与所配置杠杆。"
+    },
+    "zh-TW": {
+      "name": "日內肯特納被動回歸",
+      "summary": "三分鐘EMA/Wilder ATR肯特納新偏離反向交易，被動開倉及停利。",
+      "description": "單一 HYPE 永續：在所配置分鐘級別週期上，已完成收盤若新近穿越 EMA 中心帶外側 Wilder ATR 偏離則反向，以偏離收盤的只做掛單限價進場，逾期未成交則撤銷銷餘量。實際持倉以入場 ATR 為基準設置被動只減倉停利、收盤停損及最長持倉限制。依目前權益的託管定量與所配置槓桿。"
+    },
+    "ko": {
+      "name": "장중 켈트너 메이커 회귀",
+      "summary": "구성된 분봉 EMA/Wilder ATR 켈트너 새 이탈 반전, 수동 진입 및 익절.",
+      "description": "단일 HYPE 무기한 전략. 완료된 종가가 EMA 중심에서 Wilder ATR 일정 배수 밖으로 새로 교차하면 반대 방향으로 설정한 오프셋만큼 떨어진 post-only 주문을 제출한다. 한 봉 후 미체결 잔량 취소. 실제 진입가 기준 ATR 배수 post-only reduce-only 익절, 종가 ATR 배수 손절과 보유 봉 수 제한. 현재 자산 일정 비율 관리형 사이징."
+    }
+  },
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening",
+      "basis": "Runtime current equity, gross position and reserved opening exposure",
+      "check_frequency": "per order",
+      "action": "Shared managed sizing, instrument rounding/minimums and Runtime hard gate; one flat-only pending opening."
+    },
+    {
+      "id": "atr_loss_and_time",
+      "kind": "risk_exit",
+      "trigger": "completed signal close beyond entry-locked ATR loss stop or profit target, missing usable entry ATR/price, or holding limit",
+      "basis": "actual average fill, entry-time Wilder ATR and completed three-minute bars",
+      "check_frequency": "3-minute signal close",
+      "action": "Actual-position post-only reduce-only profit target; completed-close stop/time cancels targets and latches reduce-only market close until flat.",
+      "loss_exit": true
+    },
+    {
+      "id": "execution_uncertainty",
+      "kind": "exception_protection",
+      "trigger": "rejected/denied/expired order, rejected target cancellation, stale/nonmonotonic completed-bar stream, unknown fill, disconnect or unreconciled restart",
+      "basis": "local fault latch and shared Runtime execution safeguards",
+      "check_frequency": "execution events and Runtime preflight",
+      "action": "Expected post-only opening/target rejection clears pending without blind openings; denied/expired orders or stale/nonmonotonic bars fault-latch. Close rejection retains the exit latch; rejected target cancellation retries while faulted. Shared Runtime owns unknown-fill, disconnect and reconciliation safeguards."
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "actual cache orders and positions",
+      "check_frequency": "on stop",
+      "action": "cancel orders and reduce-only close actual positions."
+    }
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Historical in-sample target-fit research only; overlapping shifted windows are not a holdout.",
+    "Three-minute OHLCV replay cannot establish maker queue priority, guaranteed fills, intrabar ordering, live latency, spread, market impact, funding or borrow costs. Native maker/taker classification is modeled, not proof of executable liquidity.",
+    "Configured user fee assumption is maker0bp/taker2bp; no actual account tier was accessed. Funding and adverse live execution are not included.",
+    "Stops and time exits are completed-bar reduce-only market exits; price gaps and rejection can exceed the intended ATR loss distance.",
+    "No per-strategy paper/live exception or execution evidence."
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_source_sha256": "922bf2e7ed72440104795d234f8d25a9083d0aa7778675bcbf58d9c55589e3ef",
+    "preset_sha256": "27264b1370f0ff1f866fea85be8f1168a13ac17f96b72ff89720d0f4dd09dfe8",
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "27 focused offline package tests passed: current-equity sizing, gross/reserved exposure refusal with typed structured events, measurement-only exposure fraction, position/order/inflight duplicate-opening guards and explicit exposure arguments. Shared Runtime hard gate remains required for authoritative replay; no current replay claimed.",
+        "implementation": "strategy.py; configs/default.json; test_contract.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "27 focused offline package tests passed, including long/short ATR loss and holding exits, actual-position reduce-only targets, partial-opening remainder TTL, cancel-before-close, close rejection latch and unknown restart ATR protection.",
+        "implementation": "strategy.py; configs/default.json; test_contract.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "27 focused offline package tests passed, including stale-stream protection, rejected cancellation retry, pending partial fills and latched rejected exits. Shared Live rejection/disconnect/reconciliation proof is reused from doc/strategy-catalog/strategy-catalog-implementation-records/strategy-runtime-contract-standardization/2026-10-22-four-imported-strategy-admission.md (27 preflight and 3 reconciliation risk tests); no per-strategy live execution claimed.",
+        "implementation": "strategy.py; configs/default.json; test_contract.py"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Offline package and behavior tests verify native preset loading, parameter declarations, default market projection, compatibility and current source/preset digests. This result covers source/configuration declarations; historical performance and measured exposure are not certified here. Admin must supply and validate candidate-bound backtest evidence during release.",
+        "implementation": "marketplace.json; configs/default.json; scripts/test_seven_imported_strategy_contract.py; package behavior tests; Admin release gate"
+      }
+    }
+  },
+  "strategy_details": {
+    "mechanism": "Fresh minute-level EMA/Wilder-ATR Keltner excursions, passive entries and profit targets, managed-equity sizing and reduce-only risk exits.",
+    "entry_exit": "Single-HYPE perpetual strategy: a completed configured short-timeframe close crossing newly outside the bar-count EMA centre by Wilder ATR (bar-count) enters the opposite direction using a post-only limit bp away from the signal close. Unfilled entry remainder cancels after one bar, including partial openings. Once the opening settles, a reduce-only post-only profit target rests entry-time ATR from the actual average fill; marketable targets fall back to reduce-only market close. Completed-close -entry-ATR loss stops (minimum bp) and bar-count holding limits cancel working targets then close actual positions reduce-only. No same-bar reversal, pyramiding or unchanged-stance reentry. Opening target is current equity at x leverage; shared Runtime enforces gross-plus-reserved exposure.",
+    "position_management": "One flat-only opening; current-equity managed sizing includes gross and reserved exposure. Reduce-only exits use actual position quantities.",
+    "suitable_markets": "Liquid linear USDT perpetuals with complete minute-level bars and post-only support.",
+    "primary_risks": "Completed-bar stops can gap; candle replay cannot prove maker queue priority or fills.",
+    "tunable_directions": "Signal horizons, ATR thresholds, holding limits and public managed sizing inputs."
+  },
+  "market_requirements": {
+    "family": "pair",
+    "instrument_kind": "perpetual",
+    "base": "HYPE",
+    "quote": "USDT",
+    "settlement": "USDT",
+    "contract_form": "linear",
+    "data": {
+      "type": "bars",
+      "interval": "3-minute",
+      "price_type": "LAST"
+    }
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-230206-416569",
+    "artifact_sha256": "1b8377c1b48fba4298476dff4c20bc8e5770c2ca704a46efd58cdf920dfcc5ea",
+    "evidence": {
+      "benchmark_start": "2025-10-29T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 5098,
+      "return_pct": 60.232824290579856,
+      "annualized_return_pct": 60.28302168089188,
+      "max_drawdown_pct": 22.302031796221343,
+      "sharpe": 1.107440185884399,
+      "sortino": 1.6582564403816928,
+      "profit_factor": 1.208665925267914,
+      "median_holding_minutes": 81.0,
+      "p90_holding_minutes": 120.0,
+      "trades_per_30d": 1699.3333333333333,
+      "max_inactive_days": 0.16458333333333333,
+      "max_consecutive_losses": 10,
+      "loss_trade_ratio": 0.4178109062377403,
+      "worst_trade_pct": 8.926,
+      "tail_loss_p95_pct": 2.546,
+      "long_trade_ratio": 0.5009807767752059,
+      "short_trade_ratio": 0.49901922322479403,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "922bf2e7ed72440104795d234f8d25a9083d0aa7778675bcbf58d9c55589e3ef",
+      "preset_sha256": "27264b1370f0ff1f866fea85be8f1168a13ac17f96b72ff89720d0f4dd09dfe8"
+    }
+  },
+  "backtest": {
+    "start": "2025-10-29T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 60.232824290579856,
+    "max_drawdown_pct": 22.302031796221343,
+    "sharpe": 1.107440185884399
+  },
+  "risk_profile": "aggressive",
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "d960fd8050022cbfae6a8f51e1a201f3944291f461afddb0304e4799ddb6244a",
+    "samples": 295728,
+    "events": {
+      "Bar": 175200,
+      "OrderInitialized": 14041,
+      "command_reserved": 14041,
+      "OrderSubmitted": 14041,
+      "command_completed": 14041,
+      "AccountState": 26420,
+      "OrderAccepted": 11241,
+      "OrderFilled": 11523,
+      "PositionOpened": 5098,
+      "PositionChanged": 1327,
+      "PositionClosed": 5098,
+      "OrderCanceled": 3656,
+      "run_completed": 1
+    },
+    "opening_fills": 5744,
+    "leverage": 1.0,
+    "minimum_current_equity": 90675.03164545,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 83078.54135,
+        "sample": {
+          "timestamp_ns": 1793036340000000000,
+          "event": "Bar",
+          "current_equity": 159694.32662334,
+          "leverage": 1.0,
+          "gross_exposure": 83078.54135,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 83078.54135,
+          "equivalent_leverage": 0.5202347704308347,
+          "total_exposure_fraction": 0.5202347704308347
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 81119.53545,
+        "sample": {
+          "timestamp_ns": 1793177640000000000,
+          "event": "command_reserved",
+          "current_equity": 162240.17337408,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 81119.53545,
+          "total_exposure": 81119.53545,
+          "equivalent_leverage": 0.4999966023394296,
+          "total_exposure_fraction": 0.4999966023394296
+        }
+      },
+      "max_total_exposure": {
+        "value": 83078.54135,
+        "sample": {
+          "timestamp_ns": 1793036340000000000,
+          "event": "Bar",
+          "current_equity": 159694.32662334,
+          "leverage": 1.0,
+          "gross_exposure": 83078.54135,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 83078.54135,
+          "equivalent_leverage": 0.5202347704308347,
+          "total_exposure_fraction": 0.5202347704308347
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.5700629001531428,
+        "sample": {
+          "timestamp_ns": 1787167080000000000,
+          "event": "Bar",
+          "current_equity": 120453.91084309001,
+          "leverage": 1.0,
+          "gross_exposure": 68666.30574999998,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 68666.30574999998,
+          "equivalent_leverage": 0.5700629001531428,
+          "total_exposure_fraction": 0.5700629001531428
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.5700629001531428,
+        "sample": {
+          "timestamp_ns": 1787167080000000000,
+          "event": "Bar",
+          "current_equity": 120453.91084309001,
+          "leverage": 1.0,
+          "gross_exposure": 68666.30574999998,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 68666.30574999998,
+          "equivalent_leverage": 0.5700629001531428,
+          "total_exposure_fraction": 0.5700629001531428
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-230206-416569",
+    "period": {
+      "start": "2025-10-29T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "922bf2e7ed72440104795d234f8d25a9083d0aa7778675bcbf58d9c55589e3ef",
+      "preset_sha256": "27264b1370f0ff1f866fea85be8f1168a13ac17f96b72ff89720d0f4dd09dfe8"
+    },
+    "artifact_sha256": "1b8377c1b48fba4298476dff4c20bc8e5770c2ca704a46efd58cdf920dfcc5ea"
+  }
+}

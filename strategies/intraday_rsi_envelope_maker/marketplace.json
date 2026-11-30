@@ -1,0 +1,548 @@
+{
+  "manifest_version": 2,
+  "slug": "intraday-rsi-envelope-maker",
+  "version": "0.1.3",
+  "name": "Intraday RSI Envelope Maker",
+  "summary": "Minute-level RSI-weighted EMA-envelope fades with deep post-only entries and ATR profit targets; single-coin SOL and HYPE presets.",
+  "description": "Each instance trades the single perpetual selected by its preset. Completed configured short-timeframe closes feed a seven-bar EMA, seven-bar Wilder-style RSI and bar-count arithmetic true range. The excursion score is (close-EMA)/ATR*abs(RSI- )/. A fresh outward crossing below - opens a long episode; above + opens a short episode. A post-only entry rests signal-time ATR beyond the completed close and is canceled after five bars if unfilled. There is one position at a time, no pyramiding and no same-bar reversal. Using the actual average fill and signal-locked ATR, a reduce-only post-only target rests three ATR away. Five-ATR loss stops with a -basis-point minimum and an bar-count holding limit are checked at completed closes and exit at market. Pending closes remain latched; cancellation rejection triggers a retry and blocks new openings. Runtime current-equity sizing includes existing gross exposure and reserved opening orders. The SOL default targets times current equity with x exchange margin leverage. The HYPE preset targets times equity with a order fraction and x exchange margin leverage: the x setting supplies margin, not a x opening-notional target. Each preset selects only one instrument.",
+  "taxonomy": {
+    "primary_profit_style": "reversal",
+    "secondary_profit_styles": [],
+    "strategy_family": "mean_reversion",
+    "directionality": "long_short",
+    "universe": "altcoins"
+  },
+  "markets": {
+    "assets": [
+      "SOL"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "3-minute"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1,
+    "required_leverage": 1,
+    "maximum_supported_leverage": 2,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000,
+    "method": "publisher_estimate",
+    "as_of": "2026-10-20"
+  },
+  "distribution": "none",
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "signal_bar_spec",
+      "path": "strategy.signal_bar_spec",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "lookback",
+      "path": "strategy.lookback",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "atr_length",
+      "path": "strategy.atr_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "deviation_atr",
+      "path": "strategy.deviation_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "stop_atr",
+      "path": "strategy.stop_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "short_stop_atr",
+      "path": "strategy.short_stop_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "take_profit_atr",
+      "path": "strategy.take_profit_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Passive reduce-only post-only target distance from actual fill in entry-time ATR; live queue fills are not guaranteed.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "min_stop_bps",
+      "path": "strategy.min_stop_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_hold_bars",
+      "path": "strategy.max_hold_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "short_max_hold_bars",
+      "path": "strategy.short_max_hold_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "allow_long",
+      "path": "strategy.allow_long",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "allow_short",
+      "path": "strategy.allow_short",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Reference startup balance; opening targets and exposure caps use Runtime current equity.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 1.02
+      },
+      "description": "Managed opening-notional coefficient, distinct from venue margin leverage. Default SOL uses 1.0 with 0.9 fraction; HYPE uses 1.02 with 1.0 fraction and venue margin leverage 2."
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Submission-time cap on gross plus reserved plus proposed opening exposure divided by current equity; SOL default 1.0, HYPE 1.1. Marked exposure may subsequently move with prices.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "description": "Non-editable measured exposure field; inherited value awaits authoritative replay measurement and does not independently reject orders.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "entry_offset_atr",
+      "path": "strategy.entry_offset_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "entry_ttl_bars",
+      "path": "strategy.entry_ttl_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    }
+  ],
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE"
+    ]
+  },
+  "translations": {
+    "zh-CN": {
+      "name": "日内 RSI 包络挂单策略",
+      "summary": "三分钟 RSI 加权 EMA 包络反向交易，较深被动入场及 ATR 挂单止盈；SOL/HYPE 独立单币预设。",
+      "description": "每个实例仅交易预设选定的一种永续合约。在已完成的所配置分钟级别 K 线上，结合短期 EMA、Wilder 风格 RSI 与算术波动范围，计算价格相对 EMA 的偏离并经 RSI 加权得分。得分向外侧新近下穿阈值时做多，上穿对称阈值时做空。只挂单入场位于信号收盘外侧一定波动距离，逾期未成交则撤单。单一持仓、不加仓、不在同根反手；按实际成交均价与锁定的信号波动设置只减仓挂单止盈，并在已完成 K 线上检查止损、基点下限与最长持仓后以市价退出。撤单被拒时保持退出锁定并重试。托管定量计入当前权益、总敞口及预留委托。各预设以不同名义敞口与交易所保证金杠杆为默认目标。"
+    },
+    "zh-TW": {
+      "name": "日內 RSI 包絡掛單策略",
+      "summary": "三分鐘 RSI 加權 EMA 包絡反向交易，較深被動進場及 ATR 掛單停利；SOL/HYPE 獨立單幣預設。",
+      "description": "每個實例僅交易預設選定的一種永續合約。在已完成的所配置分鐘級別 K 線上，結合短期 EMA、Wilder 風格 RSI 與算術波動範圍，計算價格相對 EMA 的偏離並經 RSI 加權得分。得分向外側新近下穿閾值時做多，上穿對稱閾值時做空。只掛單進場位於訊號收盤外側一定波動距離，逾期未成交則撤單。單一持倉、不加倉、不在同根反手；按實際成交均價與鎖定的訊號波動設定只減倉掛單停利，並在已完成 K 線上檢查停損、基點下限與最長持倉後以市價退出。撤單被拒時保持退出鎖定並重試。託管定量計入目前權益、總曝險及預留委託。各預設以不同名義曝險與交易所保證金槓桿為預設目標。"
+    },
+    "ko": {
+      "name": "장중 RSI 엔벨로프 메이커",
+      "summary": "분봉 급 RSI 가중 EMA 이탈 역추세 진입과 ATR 지정가 익절; SOL/HYPE 단일 종목 프리셋.",
+      "description": "각 인스턴스는 선택한 프리셋의 한 무기한계약만 거래한다. 완성된 분봉의 봉 EMA, 봉 Wilder RSI와 봉 산술 ATR로 score=(close-EMA)/ATR*abs(RSI- )/ 를 계산한다. 점수가 - 아래로 새로 이탈하면 롱, + 위로 새로 이탈하면 숏 신호가 된다. 종가 바깥 신호 ATR에 post-only 진입 주문을 두고 미체결 상태로 봉이 지나면 취소한다. 한 포지션만 보유하며 추가 진입이나 같은 봉 반전은 하지 않는다. 실제 평균 체결가와 고정된 신호 ATR로 ATR reduce-only post-only 익절 주문을 낸다. 완성된 봉에서 ATR 손절(최소 bp)과 봉 보유 한도를 확인하여 시장가로 청산한다. 취소 거절 시 청산 상태를 유지하고 재시도하며 새 진입을 막는다. 현재 자산, 기존 총 노출 및 예약된 진입 주문을 반영하여 수량을 정한다. SOL 기본값은 자산의. 배 명목 노출과 거래소 증거금 레버리지 배이다. HYPE 프리셋은 주문 비율. 으로 자산의. 배를 목표로 하며 거래소 증거금 레버리지는 배이다. 배는 증거금 설정이지 명목 진입 목표가 아니다."
+    }
+  },
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening",
+      "basis": "Runtime current equity, gross position and reserved opening exposure",
+      "check_frequency": "per order",
+      "action": "Shared managed sizing, instrument rounding/minimums and Runtime hard gate; one flat-only pending opening."
+    },
+    {
+      "id": "atr_loss_and_time",
+      "kind": "risk_exit",
+      "trigger": "Completed close beyond five entry-time ATR loss distance or 80-bar holding limit; three-ATR passive profit target; unusable restart entry state",
+      "basis": "Actual average fill, entry ATR, completed three-minute bars and actual-position reduce-only orders",
+      "check_frequency": "Three-minute completed close plus order events",
+      "action": "Latch cancellation and reduce-only closing until flat; retry cancellation after rejection; do not duplicate working closes.",
+      "loss_exit": true
+    },
+    {
+      "id": "execution_uncertainty",
+      "kind": "exception_protection",
+      "trigger": "rejected/denied/expired order, unknown fill, disconnect or unreconciled restart",
+      "basis": "local fault latch and shared Runtime execution safeguards",
+      "check_frequency": "execution events and Runtime preflight",
+      "action": "Reject/deny/expiry/cancel-rejection handling and shared Runtime unknown-fill, disconnect and reconciliation safeguards. No per-strategy live or paper evidence."
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "actual cache orders and positions",
+      "check_frequency": "on stop",
+      "action": "cancel orders and reduce-only close actual positions."
+    }
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Current authoritative repository replay is unavailable; this import is limited to offline normalization and distribution remains none.",
+    "Candle replay does not prove queue priority, spread, slippage, market impact or guaranteed passive fills.",
+    "Funding and borrow are not natively accrued. Presets retain the research assumption of zero maker and two-basis-point taker fees.",
+    "Completed-bar market loss/time exits may gap beyond the intended loss distance.",
+    "No individual-strategy live or paper execution evidence.",
+    "HYPE preserves a 1.02 opening-notional coefficient and 2x venue margin leverage; its alternate preset has no current authoritative replay.",
+    "The inherited max_total_exposure_fraction value is not a current measurement; authoritative exposure calibration is pending."
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_source_sha256": "c7eda88bf3a5f5a78e95d6f5b2f3254e318aba291a171e33070fe001b8d61131",
+    "preset_sha256": "b274f0d01b2ffd47da8ca14c059efe59ba68356c15025362d5381165f5db35a6",
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "tests/test_contract.py verifies current-equity sizing, actual position and pending-order blocking, explicit gross/reserved inputs and exposure-limit rejection. Shared Runtime hard-gate proof is recorded in 2026-10-22-four-imported-strategy-admission.md. Current authoritative replay remains a separate incomplete V3 gate.",
+        "implementation": "strategy.py; configs/default.json; tests/test_contract.py; shared Runtime guards"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "tests/test_contract.py verifies long/short ATR losses, holding limit, cancellation-before-close and reduce-only actual-position exits after denied/expired execution.",
+        "implementation": "strategy.py; configs/default.json; tests/test_contract.py; shared Runtime guards"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "tests/test_contract.py verifies denied/expired order fault and exit latches. Shared Runtime rejection/disconnect/reconciliation proof: doc/strategy-catalog/strategy-catalog-implementation-records/strategy-runtime-contract-standardization/2026-10-22-four-imported-strategy-admission.md.",
+        "implementation": "strategy.py; configs/default.json; tests/test_contract.py; shared Runtime guards"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Offline package and behavior tests verify native preset loading, parameter declarations, default market projection, compatibility and current source/preset digests. This result covers source/configuration declarations; historical performance and measured exposure are not certified here. Admin must supply and validate candidate-bound backtest evidence during release.",
+        "implementation": "marketplace.json; configs/default.json; scripts/test_seven_imported_strategy_contract.py; package behavior tests; Admin release gate"
+      }
+    }
+  },
+  "strategy_details": {
+    "mechanism": "RSI-weighted deviation from a seven-bar EMA normalized by arithmetic ATR. Each preset selects one perpetual.",
+    "entry_exit": "Fresh outward score crossings submit post-only mean-reversion entries offset by signal ATR. Unfilled entries expire after five signal bars. Reduce-only post-only ATR targets and completed-close loss/time market exits use actual positions.",
+    "position_management": "One position at a time. Managed sizing uses Runtime current equity, gross exposure and reserved openings. Cancellation settles before market exits.",
+    "suitable_markets": "Liquid linear perpetuals with complete minute-level bars, post-only orders and reduce-only exits.",
+    "primary_risks": "Trend persistence, adverse selection, gaps, funding and unrealistic candle-based passive fills; loss exits operate at completed closes.",
+    "tunable_directions": "Signal lookback and excursion threshold, passive entry offset and lifetime, ATR targets and stops, holding limit and public managed sizing."
+  },
+  "keywords": [
+    "RSI",
+    "EMA",
+    "mean reversion",
+    "post-only"
+  ],
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-230206-416261",
+    "artifact_sha256": "31bfba15897cef2c8e03fa31f1a40d087efbf054506a7ec73ef91aa5bb05fadd",
+    "evidence": {
+      "benchmark_start": "2025-10-29T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 3672,
+      "return_pct": 44.88136144324046,
+      "annualized_return_pct": 44.91705256652663,
+      "max_drawdown_pct": 35.390686242928496,
+      "sharpe": 0.8337247769081703,
+      "sortino": 1.2226130280387608,
+      "profit_factor": 1.155307669383468,
+      "median_holding_minutes": 64.5,
+      "p90_holding_minutes": 240.0,
+      "trades_per_30d": 1224.0,
+      "max_inactive_days": 0.41041666666666665,
+      "max_consecutive_losses": 8,
+      "loss_trade_ratio": 0.3491285403050109,
+      "worst_trade_pct": 8.167,
+      "tail_loss_p95_pct": 2.334,
+      "long_trade_ratio": 0.5160675381263616,
+      "short_trade_ratio": 0.48393246187363836,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "c7eda88bf3a5f5a78e95d6f5b2f3254e318aba291a171e33070fe001b8d61131",
+      "preset_sha256": "b274f0d01b2ffd47da8ca14c059efe59ba68356c15025362d5381165f5db35a6"
+    }
+  },
+  "backtest": {
+    "start": "2025-10-29T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 44.88136144324046,
+    "max_drawdown_pct": 35.390686242928496,
+    "sharpe": 0.8337247769081703
+  },
+  "risk_profile": "aggressive",
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "6dc351e6af29377dc10ee627937e02b7a49762cbfb18ceea0294869853ea8366",
+    "samples": 263322,
+    "events": {
+      "Bar": 175200,
+      "OrderInitialized": 10450,
+      "command_reserved": 10450,
+      "OrderSubmitted": 10450,
+      "command_completed": 10450,
+      "AccountState": 19482,
+      "OrderAccepted": 9018,
+      "OrderFilled": 7357,
+      "PositionOpened": 3672,
+      "PositionClosed": 3672,
+      "OrderCanceled": 3104,
+      "OrderRejected": 3,
+      "PositionChanged": 13,
+      "run_completed": 1
+    },
+    "opening_fills": 3675,
+    "leverage": 1.0,
+    "minimum_current_equity": 83218.16721708,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 134638.436,
+        "sample": {
+          "timestamp_ns": 1790675460000000000,
+          "event": "Bar",
+          "current_equity": 145927.56739496,
+          "leverage": 1.0,
+          "gross_exposure": 134638.436,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 134638.436,
+          "equivalent_leverage": 0.9226388022736962,
+          "total_exposure_fraction": 0.9226388022736962
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 132899.64599999998,
+        "sample": {
+          "timestamp_ns": 1790661780000000000,
+          "event": "command_reserved",
+          "current_equity": 147666.35739496,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 132899.64599999998,
+          "total_exposure": 132899.64599999998,
+          "equivalent_leverage": 0.8999994876594414,
+          "total_exposure_fraction": 0.8999994876594414
+        }
+      },
+      "max_total_exposure": {
+        "value": 134638.436,
+        "sample": {
+          "timestamp_ns": 1790675460000000000,
+          "event": "Bar",
+          "current_equity": 145927.56739496,
+          "leverage": 1.0,
+          "gross_exposure": 134638.436,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 134638.436,
+          "equivalent_leverage": 0.9226388022736962,
+          "total_exposure_fraction": 0.9226388022736962
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.9827380030668701,
+        "sample": {
+          "timestamp_ns": 1774264140000000000,
+          "event": "Bar",
+          "current_equity": 92666.97341082,
+          "leverage": 1.0,
+          "gross_exposure": 91067.3564,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 91067.3564,
+          "equivalent_leverage": 0.9827380030668701,
+          "total_exposure_fraction": 0.9827380030668701
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.9827380030668701,
+        "sample": {
+          "timestamp_ns": 1774264140000000000,
+          "event": "Bar",
+          "current_equity": 92666.97341082,
+          "leverage": 1.0,
+          "gross_exposure": 91067.3564,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 91067.3564,
+          "equivalent_leverage": 0.9827380030668701,
+          "total_exposure_fraction": 0.9827380030668701
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-230206-416261",
+    "period": {
+      "start": "2025-10-29T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "c7eda88bf3a5f5a78e95d6f5b2f3254e318aba291a171e33070fe001b8d61131",
+      "preset_sha256": "b274f0d01b2ffd47da8ca14c059efe59ba68356c15025362d5381165f5db35a6"
+    },
+    "artifact_sha256": "31bfba15897cef2c8e03fa31f1a40d087efbf054506a7ec73ef91aa5bb05fadd"
+  }
+}

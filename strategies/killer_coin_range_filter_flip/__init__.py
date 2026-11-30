@@ -1,0 +1,4 @@
+from strategies.killer_coin_range_filter_flip.strategy import KillerCoinRangeFilterFlip
+from strategies.killer_coin_range_filter_flip.strategy import KillerCoinRangeFilterFlipConfig
+
+__all__ = ["KillerCoinRangeFilterFlip", "KillerCoinRangeFilterFlipConfig"]

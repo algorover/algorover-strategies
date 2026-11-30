@@ -1,0 +1,1 @@
+"""Laguerre RSI Trend tests."""

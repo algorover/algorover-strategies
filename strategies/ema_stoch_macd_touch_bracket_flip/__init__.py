@@ -1,0 +1,4 @@
+from strategies.ema_stoch_macd_touch_bracket_flip.strategy import EmaStochMacdTouchBracketFlip
+from strategies.ema_stoch_macd_touch_bracket_flip.strategy import EmaStochMacdTouchBracketFlipConfig
+
+__all__ = ["EmaStochMacdTouchBracketFlip", "EmaStochMacdTouchBracketFlipConfig"]

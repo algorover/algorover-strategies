@@ -1,0 +1,5 @@
+from strategies.stoch_candle_reversal_bracket.strategy import StochCandleReversalBracket
+from strategies.stoch_candle_reversal_bracket.strategy import StochCandleReversalBracketConfig
+
+
+__all__ = ["StochCandleReversalBracket", "StochCandleReversalBracketConfig"]

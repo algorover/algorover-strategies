@@ -1,0 +1,4 @@
+from strategies.supertrend_hl2_trail_partial_flip.strategy import SupertrendHl2TrailPartialFlip
+from strategies.supertrend_hl2_trail_partial_flip.strategy import SupertrendHl2TrailPartialFlipConfig
+
+__all__ = ["SupertrendHl2TrailPartialFlip", "SupertrendHl2TrailPartialFlipConfig"]

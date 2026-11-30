@@ -1,0 +1,4 @@
+from strategies.supertrend_slope_confirm_flip.strategy import SupertrendSlopeConfirmFlip
+from strategies.supertrend_slope_confirm_flip.strategy import SupertrendSlopeConfirmFlipConfig
+
+__all__ = ["SupertrendSlopeConfirmFlip", "SupertrendSlopeConfirmFlipConfig"]

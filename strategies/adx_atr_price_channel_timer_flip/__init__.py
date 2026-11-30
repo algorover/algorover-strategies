@@ -1,0 +1,4 @@
+from strategies.adx_atr_price_channel_timer_flip.strategy import AdxAtrPriceChannelTimerFlip
+from strategies.adx_atr_price_channel_timer_flip.strategy import AdxAtrPriceChannelTimerFlipConfig
+
+__all__ = ["AdxAtrPriceChannelTimerFlip", "AdxAtrPriceChannelTimerFlipConfig"]

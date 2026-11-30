@@ -1,0 +1,4 @@
+from strategies.dynamic_trend_precision_tp_sl.strategy import DynamicTrendPrecisionTpSl
+from strategies.dynamic_trend_precision_tp_sl.strategy import DynamicTrendPrecisionTpSlConfig
+
+__all__ = ["DynamicTrendPrecisionTpSl", "DynamicTrendPrecisionTpSlConfig"]

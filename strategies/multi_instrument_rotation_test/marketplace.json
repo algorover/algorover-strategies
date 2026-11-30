@@ -1,0 +1,536 @@
+{
+  "manifest_version": 2,
+  "slug": "multi-instrument-rotation-test",
+  "version": "0.1.3",
+  "name": "Multi-Instrument Momentum Rotation Test",
+  "summary": "Minute-bar positive-momentum rotation across BTC, ETH and SOL on one venue.",
+  "description": "Rank three synchronized consecutive minute closes by last/first minus one. Buy only the strongest instrument with positive momentum. Close the old winner before buying the new one; stay in cash if all returns are nonpositive. Add at most three fixed capital-fraction entries per instrument cycle. Price stops, holding timeout and shared account drawdown remain active. Local testing candidate; no historical replay or live admission yet.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "rotation",
+    "directionality": "long_only",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "BTC",
+      "ETH",
+      "SOL"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-minute"
+    ],
+    "market_count": 3
+  },
+  "execution_profile": {
+    "default_leverage": 2.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 2.0,
+    "benchmark_directionality": "long_only",
+    "shorting_required": false,
+    "shorting_supported": false
+  },
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX"
+    ]
+  },
+  "capacity": {
+    "usd": 10000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-10-09"
+  },
+  "distribution": "none",
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-230240-634220",
+    "artifact_sha256": "17b3a28cc20d85f487e4d7bd5334aec33f2986cd9436018e838a100ab5185348",
+    "evidence": {
+      "benchmark_start": "2026-10-28T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 401,
+      "return_pct": -1.1762898510000013,
+      "annualized_return_pct": -98.672375472024,
+      "max_drawdown_pct": 1.1762898510000008,
+      "sharpe": 0.0,
+      "sortino": -15.874507866387544,
+      "profit_factor": 0.674981356401903,
+      "median_holding_minutes": 1.0,
+      "p90_holding_minutes": 3.0,
+      "trades_per_30d": 133.66666666666666,
+      "max_inactive_days": 0.008333333333333333,
+      "max_consecutive_losses": 12,
+      "loss_trade_ratio": 0.5910224438902744,
+      "worst_trade_pct": 0.35100000000000003,
+      "tail_loss_p95_pct": 0.11900000000000001,
+      "long_trade_ratio": 1.0,
+      "short_trade_ratio": 0.0,
+      "active_market_count": 3
+    },
+    "provenance": {
+      "strategy_source_sha256": "2445a8d3d3b71bf2c1fee8c53a0e65879943a5a49a700428df1650791eb7f6fc",
+      "preset_sha256": "8e4e09a9e27328c7df0df49bfdd9b86bb4f584fe8cdd24505636a687c2788de8"
+    }
+  },
+  "backtest": {
+    "start": "2026-10-28T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": -1.1762898510000013,
+    "max_drawdown_pct": 1.1762898510000008,
+    "sharpe": 0.0
+  },
+  "risk_profile": "conservative",
+  "parameter_definitions": [
+    {
+      "name": "instrument_ids",
+      "path": "strategy.instrument_ids",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "array"
+    },
+    {
+      "name": "bar_types",
+      "path": "strategy.bar_types",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "array"
+    },
+    {
+      "name": "oms_type",
+      "path": "strategy.oms_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Fraction of initial_capital times leverage for each entry into the selected instrument."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Private development envelope, not measured yet. Authoritative replay is required before V3 completion; not a Workspace risk knob."
+    },
+    {
+      "name": "decision_interval_seconds",
+      "path": "strategy.decision_interval_seconds",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer",
+      "constraints": {
+        "minimum": 60,
+        "maximum": 60
+      },
+      "description": "Fixed at 60 seconds; evaluate once per completed 1-minute bar."
+    },
+    {
+      "name": "max_bar_age_seconds",
+      "path": "strategy.max_bar_age_seconds",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "order_timeout_seconds",
+      "path": "strategy.order_timeout_seconds",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "minimum_account_balance",
+      "path": "strategy.minimum_account_balance",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "take_profit_fraction",
+      "path": "strategy.take_profit_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "stop_loss_fraction",
+      "path": "strategy.stop_loss_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_drawdown_fraction",
+      "path": "strategy.max_drawdown_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_hold_seconds",
+      "path": "strategy.max_hold_seconds",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_entries",
+      "path": "strategy.max_entries",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "momentum_lookback_bars",
+      "path": "strategy.momentum_lookback_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer",
+      "constraints": {
+        "minimum": 2
+      }
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening order",
+      "basis": "actual portfolio, completed 1-minute close and confirmed fills",
+      "check_frequency": "per completed 1-minute bar; order lifecycle callbacks remain immediate",
+      "action": "shared capital_fraction_decision using all configured instruments and Runtime reservations"
+    },
+    {
+      "id": "loss_stop",
+      "kind": "risk_exit",
+      "trigger": "adverse close-price return reaches stop_loss_fraction",
+      "basis": "actual portfolio, completed 1-minute close and confirmed fills",
+      "check_frequency": "per completed 1-minute bar; order lifecycle callbacks remain immediate",
+      "action": "cancel pending entry, reduce actual position, halt entries",
+      "loss_exit": true
+    },
+    {
+      "id": "equity_drawdown",
+      "kind": "risk_exit",
+      "trigger": "equity declines max_drawdown_fraction from observed peak",
+      "basis": "actual portfolio, completed 1-minute close and confirmed fills",
+      "check_frequency": "per completed 1-minute bar; order lifecycle callbacks remain immediate",
+      "action": "halt all entries, cancel pending openings, reduce each position on its next fresh minute bar",
+      "loss_exit": true
+    },
+    {
+      "id": "minimum_balance",
+      "kind": "position_control",
+      "trigger": "current equity below minimum_account_balance",
+      "basis": "actual portfolio, completed 1-minute close and confirmed fills",
+      "check_frequency": "per completed 1-minute bar; order lifecycle callbacks remain immediate",
+      "action": "block openings; continue exits"
+    },
+    {
+      "id": "pending_and_failure",
+      "kind": "exception_protection",
+      "trigger": "pending order, typed sizing refusal or terminal rejection",
+      "basis": "actual portfolio, completed 1-minute close and confirmed fills",
+      "check_frequency": "per completed 1-minute bar; order lifecycle callbacks remain immediate",
+      "action": "one pending order per instrument; execution uncertainty blocks all entries; Runtime owns reconciliation"
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "actual portfolio, completed 1-minute close and confirmed fills",
+      "check_frequency": "per completed 1-minute bar; order lifecycle callbacks remain immediate",
+      "action": "cancel orders and request reduce-only close; Runtime reconciles late fills"
+    }
+  ],
+  "strategy_details": {
+    "mechanism": "Positive price-momentum rotation with bounded scale-in on one venue.",
+    "entry_exit": "Rank synchronized consecutive completed minute bars. Select the strongest positive return, or cash if none. Fully close and reconcile the old instrument before opening the new winner. Profit/timeout permits another cycle; loss stop halts that instrument; account drawdown halts all entries.",
+    "position_management": "At most one instrument has exposure during normal operation, with up to three entries per cycle. Shared equity cap counts all positions and pending openings, each at its own price and contract multiplier.",
+    "suitable_markets": "BTC, ETH and SOL USDT linear perpetuals on either Binance or OKX, never both at once.",
+    "primary_risks": "Leverage and repeated entries can accumulate losses. No claim of profitability or complete live validation.",
+    "tunable_directions": "Public capital, order leverage, order fraction and maximum equivalent leverage; local presets tune test thresholds."
+  },
+  "keywords": [
+    "netting",
+    "test",
+    "managed-sizing",
+    "momentum",
+    "rotation",
+    "multi-instrument"
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "reduce_only_exits",
+    "bar_close_risk_checks"
+  ],
+  "limitations": [
+    "Local testing candidate: no historical replay or native exchange execution verified.",
+    "Independent flat NETTING account required; no restart recovery of existing positions.",
+    "One-minute close decisions and risk exits; no intrabar or missing-bar stop guarantee.",
+    "All symbols must supply fresh initial bars before opening; stale symbols block further openings but not fresh-symbol exits.",
+    "max_total_exposure_fraction is an unmeasured development envelope; V3 acceptance remains pending.",
+    "The shared market_requirements schema currently represents a single pair; basket uses explicit instrument_ids and bar_types. UI multi-market editing is not added by this package.",
+    "Runtime owns venue leverage, margin mode, execution-error recovery and final shutdown reconciliation.",
+    "Equal positive momentum ties use configured instrument order. At least three consecutive aligned minute bars are needed; no order is guaranteed during falling/flat markets."
+  ],
+  "execution_currency_requirements": {
+    "quote": "USDT",
+    "settlement": "USDT"
+  },
+  "translations": {
+    "zh-CN": {
+      "name": "单交易所多标的动量轮动测试",
+      "summary": "比较 BTC、ETH、SOL 的分钟动量，轮动持有涨势最强的标的。",
+      "description": "默认比较最近三根同步分钟收盘价，做多涨幅最高且为正的标的；全部不涨则空仓。换标的先平后开，每轮最多三次分批建仓。附带止盈、止损、持仓时限与账户回撤风控。仅限本地测试，历史回测和实盘准入待验证。"
+    },
+    "zh-TW": {
+      "name": "單交易所多標的動量輪動測試",
+      "summary": "比較 BTC、ETH、SOL 的分鐘動量，輪動持有漲勢最強的標的。",
+      "description": "預設比較最近三根同步分鐘收盤價，做多漲幅最高且為正的標的；全部不漲則空倉。換標的先平後開，每輪最多三次分批建倉。附帶停利、停損、持倉時限與帳戶回撤風控。僅限本地測試，歷史回測和實盤准入待驗證。"
+    },
+    "ko": {
+      "name": "단일 거래소 다종목 모멘텀 로테이션 테스트",
+      "summary": "BTC, ETH, SOL의 분봉 모멘텀을 비교해 가장 강한 종목을 보유합니다.",
+      "description": "동기화된 최근 연속 분봉 종가를 비교해 양수 수익률이 가장 높은 종목을 매수합니다. 모두 비양수이면 현금을 보유합니다. 기존 포지션을 청산한 뒤 새 종목으로 전환하며 주기당 제한된 횟수만큼 진입합니다. 익절, 손절, 보유 시간과 계좌 낙폭 제한을 적용합니다. 과거 재생 및 실거래 승인은 검증되지 않았습니다."
+    }
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "0.1.0",
+    "strategy_source_sha256": "2445a8d3d3b71bf2c1fee8c53a0e65879943a5a49a700428df1650791eb7f6fc",
+    "preset_sha256": "8e4e09a9e27328c7df0df49bfdd9b86bb4f584fe8cdd24505636a687c2788de8",
+    "consumption_status": "research_only",
+    "checks": {
+      "position_control": {
+        "result": "pending",
+        "evidence": "Local source-contract tests; native replay not run.",
+        "implementation": "strategy.py; execution.py; model.py; configs/default.json",
+        "reason": "Native replay and complete admission scenarios remain pending."
+      },
+      "risk_exit": {
+        "result": "pending",
+        "evidence": "Local source-contract tests; native replay not run.",
+        "implementation": "strategy.py; execution.py; model.py; configs/default.json",
+        "reason": "Native replay and complete admission scenarios remain pending."
+      },
+      "exception_protection": {
+        "result": "pending",
+        "evidence": "Local source-contract tests; native replay not run.",
+        "implementation": "strategy.py; execution.py; model.py; configs/default.json",
+        "reason": "Native replay and complete admission scenarios remain pending."
+      },
+      "declaration_consistency": {
+        "result": "pending",
+        "evidence": "Local source-contract tests; native replay not run. Current preset identity rechecked on 2026-10-29; recorded historical replay does not establish Live topology admission.",
+        "implementation": "strategy.py; execution.py; model.py; configs/default.json",
+        "reason": "Native replay and complete admission scenarios remain pending."
+      }
+    }
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "c20f6cf0c654355fee932d647601343b45ba82133e4dee8299975e2c5cb5d12a",
+    "samples": 11356,
+    "events": {
+      "Bar": 4320,
+      "OrderInitialized": 1005,
+      "command_reserved": 1005,
+      "OrderSubmitted": 1005,
+      "command_completed": 1005,
+      "OrderFilled": 1005,
+      "AccountState": 1005,
+      "PositionOpened": 401,
+      "PositionClosed": 401,
+      "PositionChanged": 203,
+      "run_completed": 1
+    },
+    "opening_fills": 604,
+    "leverage": 2.0,
+    "minimum_current_equity": 9882.3710149,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 600.6195,
+        "sample": {
+          "timestamp_ns": 1793226720000000000,
+          "event": "Bar",
+          "current_equity": 9891.00053092,
+          "leverage": 2.0,
+          "gross_exposure": 600.6195,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 600.6195,
+          "equivalent_leverage": 0.060723836594934855,
+          "total_exposure_fraction": 0.030361918297467427
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 199.99980000000002,
+        "sample": {
+          "timestamp_ns": 1793205000000000000,
+          "event": "command_reserved",
+          "current_equity": 9916.89418824,
+          "leverage": 2.0,
+          "gross_exposure": 398.9895,
+          "reserved_open_order_exposure": 199.99980000000002,
+          "total_exposure": 598.9893000000001,
+          "equivalent_leverage": 0.06040089655391449,
+          "total_exposure_fraction": 0.030200448276957247
+        }
+      },
+      "max_total_exposure": {
+        "value": 600.6195,
+        "sample": {
+          "timestamp_ns": 1793226720000000000,
+          "event": "Bar",
+          "current_equity": 9891.00053092,
+          "leverage": 2.0,
+          "gross_exposure": 600.6195,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 600.6195,
+          "equivalent_leverage": 0.060723836594934855,
+          "total_exposure_fraction": 0.030361918297467427
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.060723836594934855,
+        "sample": {
+          "timestamp_ns": 1793226720000000000,
+          "event": "Bar",
+          "current_equity": 9891.00053092,
+          "leverage": 2.0,
+          "gross_exposure": 600.6195,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 600.6195,
+          "equivalent_leverage": 0.060723836594934855,
+          "total_exposure_fraction": 0.030361918297467427
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.030361918297467427,
+        "sample": {
+          "timestamp_ns": 1793226720000000000,
+          "event": "Bar",
+          "current_equity": 9891.00053092,
+          "leverage": 2.0,
+          "gross_exposure": 600.6195,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 600.6195,
+          "equivalent_leverage": 0.060723836594934855,
+          "total_exposure_fraction": 0.030361918297467427
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-230240-634220",
+    "period": {
+      "start": "2026-10-28T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "2445a8d3d3b71bf2c1fee8c53a0e65879943a5a49a700428df1650791eb7f6fc",
+      "preset_sha256": "8e4e09a9e27328c7df0df49bfdd9b86bb4f584fe8cdd24505636a687c2788de8"
+    },
+    "artifact_sha256": "17b3a28cc20d85f487e4d7bd5334aec33f2986cd9436018e838a100ab5185348"
+  }
+}

@@ -1,0 +1,334 @@
+{
+  "manifest_version": 2,
+  "slug": "nr-20261125-xs-turnover-persistence",
+  "version": "0.1.0",
+  "name": "Relative Turnover Persistence",
+  "summary": "Trades two markets using the relative persistence of their turnover changes and prior relative price trend.",
+  "description": "The strategy estimates persistence in each market's log turnover changes from closed bars. Turnover is estimated from closing prices and base volume. A new gap between persistence scores must agree with the prior relative price trend. Both legs share account equity and exposure limits. Exit checks use synchronized bars and actual position sizes.",
+  "taxonomy": {
+    "primary_profit_style": "relative_value",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "mixed"
+  },
+  "markets": {
+    "assets": [
+      "XRP",
+      "ETH"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-minute"
+    ],
+    "market_count": 2
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 1.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "distribution": "none",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE"
+    ]
+  },
+  "capacity": {
+    "usd": 10000,
+    "method": "publisher_estimate",
+    "as_of": "2026-11-25"
+  },
+  "parameter_definitions": [
+    {
+      "name": "oms_type",
+      "path": "strategy.oms_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string"
+    },
+    {
+      "name": "instrument_ids",
+      "path": "strategy.instrument_ids",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "array"
+    },
+    {
+      "name": "bar_types",
+      "path": "strategy.bar_types",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "array"
+    },
+    {
+      "name": "allowed_long_instrument_ids",
+      "path": "strategy.allowed_long_instrument_ids",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "array",
+      "description": "Optional configured-market role restriction; empty allows either market as the long leg. This list must be remapped with instrument_ids."
+    },
+    {
+      "name": "lookback",
+      "path": "strategy.lookback",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "minimum": 12
+      }
+    },
+    {
+      "name": "score_threshold",
+      "path": "strategy.score_threshold",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "exclusive_maximum": 2
+      },
+      "description": "Fresh-crossing threshold for the difference between the two lag-one turnover-change correlation scores."
+    },
+    {
+      "name": "reverse_signal",
+      "path": "strategy.reverse_signal",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "entry_ttl",
+      "path": "strategy.entry_ttl",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "max_hold",
+      "path": "strategy.max_hold",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "stop_bps",
+      "path": "strategy.stop_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 0.5
+      },
+      "description": "Per-leg fraction of current equity multiplied by leverage; both legs share one account NAV."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Measured total exposure envelope, not a public opening-risk knob."
+    },
+    {
+      "name": "relative_take_profit_bps",
+      "path": "strategy.relative_take_profit_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "relative_stop_loss_bps",
+      "path": "strategy.relative_stop_loss_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "signal_interval_minutes",
+      "path": "strategy.signal_interval_minutes",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "minimum": 1
+      }
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "shared_nav_cap",
+      "kind": "position_limit",
+      "trigger": "Any opening leg",
+      "basis": "Current account equity, same-venue gross positions and reserved opening orders",
+      "check_frequency": "Before each leg and at the shared Runtime gate",
+      "action": "Reject exposure-increasing orders above the applicable cap."
+    },
+    {
+      "id": "leg_loss_hold",
+      "kind": "loss_exit",
+      "trigger": "After both legs fully fill and entries settle, either leg loses stop_bps or maximum holding interval expires",
+      "basis": "Actual entry prices and synchronized completed minute bars",
+      "check_frequency": "Each matched pair of minute bars",
+      "action": "Cancel unresolved entries, then request one reduce-only market exit for each actual owned leg.",
+      "loss_exit": true
+    },
+    {
+      "id": "order_uncertainty",
+      "kind": "failure_guard",
+      "trigger": "Unknown order state or unresolved cancellation",
+      "basis": "Tracked order identities and cached state",
+      "check_frequency": "Order callbacks",
+      "action": "Cancel known opening orders once, latch uncertainty, and block openings or guessed reductions pending Runtime reconciliation."
+    },
+    {
+      "id": "shutdown_guard",
+      "kind": "shutdown",
+      "trigger": "Stop request",
+      "basis": "Actual owned positions and tracked orders",
+      "check_frequency": "Stop hook",
+      "action": "Latch fault and request cancellation and reduction where state is known; stopped-state reconciliation belongs to Runtime."
+    }
+  ],
+  "translations": {
+    "zh-CN": {
+      "name": "相对成交额持续性",
+      "summary": "结合两市场成交额变化的相对持续性与此前相对价格趋势进行交易。",
+      "description": "策略用收盘价和基础成交量估算各市场成交额，衡量其对数变化的持续性。持续性得分出现新的价差且与此前相对趋势一致时建立配对仓位。两边共用账户权益和敞口限制，通过同步收盘数据检查退出，并按实际持仓减仓。"
+    },
+    "zh-TW": {
+      "name": "相對成交額持續性",
+      "summary": "結合兩市場成交額變化的相對持續性與先前相對價格趨勢進行交易。",
+      "description": "策略以收盤價和基礎成交量估算各市場成交額，衡量其對數變化的持續性。持續性分數出現新的差距且與先前相對趨勢一致時建立配對部位。兩邊共用帳戶權益和曝險限制，透過同步收盤資料檢查出場，並依實際部位減倉。"
+    },
+    "ko": {
+      "name": "상대 거래대금 지속성",
+      "summary": "두 시장의 거래대금 변화 지속성과 이전 상대 가격 추세를 결합해 거래합니다.",
+      "description": "종가와 기초자산 거래량으로 시장별 거래대금을 추정하고 로그 변화의 지속성을 측정합니다. 지속성 점수의 격차가 새로 벌어지고 직전 상대가격 추세와 일치할 때 페어 포지션을 구성합니다. 양쪽은 계좌 자산과 노출 한도를 공유하며 동기화된 봉에서 청산 여부를 확인하고 실제 수량만 줄입니다."
+    }
+  },
+  "required_order_types": [
+    "MARKET",
+    "LIMIT"
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_source_sha256": "ca32efe64f235065ae44ae5398549ee98ea6746a2caf12810aebf55ca4328bb5",
+    "preset_sha256": "5f8a63f0addd412d02afcd5cd0a4fe9ffa7a996310adafcaf3bbf3111e631f58",
+    "consumption_status": "research_only",
+    "checks": {
+      "position_control": {
+        "result": "pending",
+        "implementation": "strategy.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      },
+      "risk_exit": {
+        "result": "pending",
+        "implementation": "strategy.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      },
+      "exception_protection": {
+        "result": "pending",
+        "implementation": "strategy.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      },
+      "declaration_consistency": {
+        "result": "pending",
+        "implementation": "strategy.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      }
+    }
+  }
+}

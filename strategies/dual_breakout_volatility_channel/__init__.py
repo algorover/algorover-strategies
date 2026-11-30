@@ -1,0 +1,4 @@
+from strategies.dual_breakout_volatility_channel.strategy import DualBreakoutVolatilityChannel
+from strategies.dual_breakout_volatility_channel.strategy import DualBreakoutVolatilityChannelConfig
+
+__all__ = ["DualBreakoutVolatilityChannel", "DualBreakoutVolatilityChannelConfig"]

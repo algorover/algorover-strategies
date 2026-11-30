@@ -1,0 +1,4 @@
+from strategies.smc_ema_strategy_with_pl_projections.strategy import SMCEMAStrategyWithPLProjections
+from strategies.smc_ema_strategy_with_pl_projections.strategy import SMCEMAStrategyWithPLProjectionsConfig
+
+__all__ = ["SMCEMAStrategyWithPLProjections", "SMCEMAStrategyWithPLProjectionsConfig"]

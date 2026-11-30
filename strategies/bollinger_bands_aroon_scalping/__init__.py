@@ -1,0 +1,5 @@
+from strategies.bollinger_bands_aroon_scalping.strategy import BollingerBandsAroonScalpingStrategy
+from strategies.bollinger_bands_aroon_scalping.strategy import BollingerBandsAroonScalpingStrategyConfig
+
+
+__all__ = ["BollingerBandsAroonScalpingStrategy", "BollingerBandsAroonScalpingStrategyConfig"]

@@ -1,0 +1,3 @@
+from strategies.monthly_continuous_futures_trend.strategy import MonthlyContinuousFuturesTrend, MonthlyContinuousFuturesTrendConfig
+
+__all__ = ["MonthlyContinuousFuturesTrend", "MonthlyContinuousFuturesTrendConfig"]

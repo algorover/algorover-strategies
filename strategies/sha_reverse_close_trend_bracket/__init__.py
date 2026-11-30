@@ -1,0 +1,4 @@
+from strategies.sha_reverse_close_trend_bracket.strategy import ShaReverseCloseTrendBracket
+from strategies.sha_reverse_close_trend_bracket.strategy import ShaReverseCloseTrendBracketConfig
+
+__all__ = ["ShaReverseCloseTrendBracket", "ShaReverseCloseTrendBracketConfig"]

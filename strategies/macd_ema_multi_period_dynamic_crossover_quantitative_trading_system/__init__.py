@@ -1,0 +1,8 @@
+from strategies.macd_ema_multi_period_dynamic_crossover_quantitative_trading_system.strategy import MacdEmaMultiPeriodDynamicCrossoverQuantitativeTradingSystem
+from strategies.macd_ema_multi_period_dynamic_crossover_quantitative_trading_system.strategy import MacdEmaMultiPeriodDynamicCrossoverQuantitativeTradingSystemConfig
+
+
+__all__ = [
+    "MacdEmaMultiPeriodDynamicCrossoverQuantitativeTradingSystem",
+    "MacdEmaMultiPeriodDynamicCrossoverQuantitativeTradingSystemConfig",
+]

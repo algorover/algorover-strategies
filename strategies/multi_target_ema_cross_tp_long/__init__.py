@@ -1,0 +1,4 @@
+from strategies.multi_target_ema_cross_tp_long.strategy import MultiTargetEmaCrossTpLong
+from strategies.multi_target_ema_cross_tp_long.strategy import MultiTargetEmaCrossTpLongConfig
+
+__all__ = ["MultiTargetEmaCrossTpLong", "MultiTargetEmaCrossTpLongConfig"]

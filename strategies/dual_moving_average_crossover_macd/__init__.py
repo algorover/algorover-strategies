@@ -1,0 +1,5 @@
+from strategies.dual_moving_average_crossover_macd.strategy import DualMovingAverageCrossoverMacd
+from strategies.dual_moving_average_crossover_macd.strategy import DualMovingAverageCrossoverMacdConfig
+
+
+__all__ = ["DualMovingAverageCrossoverMacd", "DualMovingAverageCrossoverMacdConfig"]

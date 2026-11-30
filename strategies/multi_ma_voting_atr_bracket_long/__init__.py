@@ -1,0 +1,4 @@
+from strategies.multi_ma_voting_atr_bracket_long.strategy import MultiMaVotingAtrBracketLong
+from strategies.multi_ma_voting_atr_bracket_long.strategy import MultiMaVotingAtrBracketLongConfig
+
+__all__ = ["MultiMaVotingAtrBracketLong", "MultiMaVotingAtrBracketLongConfig"]

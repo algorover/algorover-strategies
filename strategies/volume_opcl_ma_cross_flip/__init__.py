@@ -1,0 +1,2 @@
+from strategies.volume_opcl_ma_cross_flip.strategy import VolumeOpclMaCrossFlip
+from strategies.volume_opcl_ma_cross_flip.strategy import VolumeOpclMaCrossFlipConfig

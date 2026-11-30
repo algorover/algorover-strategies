@@ -1,0 +1,448 @@
+{
+  "manifest_version": 2,
+  "slug": "cci-atr-trend-following",
+  "version": "1.0.7",
+  "name": "CCI and ATR Trend Following",
+  "summary": "Configured-span CCI and ATR trend flips confirmed by a lagged shorter-span trend.",
+  "description": "It reconstructs configured-span chart bars from finer input, retains the lagged shorter-span confirmation, and applies the source percentage profit target and stop loss.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "SOL"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-hour"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20260924-153133-768169",
+    "artifact_sha256": "b855148cf8f3548f75b8b2f8d09f8986f3899958dd35986d7396ccb977855edd",
+    "evidence": {
+      "benchmark_start": "2026-06-26T00:00:00+00:00",
+      "benchmark_end": "2026-09-24T00:00:00+00:00",
+      "closed_positions": 12,
+      "return_pct": -0.5376986195500213,
+      "annualized_return_pct": -2.164239979715765,
+      "max_drawdown_pct": 6.480919181185074,
+      "sharpe": -0.21592164677714082,
+      "sortino": -0.31533904433001164,
+      "profit_factor": 0.9308659783553693,
+      "median_holding_minutes": 420.0,
+      "p90_holding_minutes": 660.0,
+      "trades_per_30d": 4.0,
+      "max_inactive_days": 20.166666666666668,
+      "max_consecutive_losses": 6,
+      "loss_trade_ratio": 0.5833333333333334,
+      "worst_trade_pct": 1.5859999999999999,
+      "tail_loss_p95_pct": 1.5859999999999999,
+      "long_trade_ratio": 0.5,
+      "short_trade_ratio": 0.5,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "042987afccc9b7b5e98dce6f0945e5378e5aa1ddc89f9620dd51f0b893b992eb",
+      "preset_sha256": "88053157403103cbe25da206c92801b042a735b0f7ad5a5499a1cc43b113dbb2"
+    }
+  },
+  "distribution": "all",
+  "backtest": {
+    "start": "2026-06-26T00:00:00+00:00",
+    "end": "2026-09-24T00:00:00+00:00",
+    "return_pct": -0.5376986195500213,
+    "max_drawdown_pct": 6.480919181185074,
+    "sharpe": -0.21592164677714082
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "CCI 및 ATR 추세 추종",
+      "summary": "지연된 단기 추세로 확인한 구성 주기 CCI·ATR 추세 반전이다.",
+      "description": "더 짧은 입력으로 구성 주기 차트 봉을 재구성하고 지연된 단기 확인을 유지하며 원본 백분율 수익 목표와 손절을 적용한다."
+    },
+    "zh-CN": {
+      "name": "CCI 与 ATR 趋势跟随",
+      "summary": "所配置周期 CCI 与 ATR 趋势反转，以滞后短周期趋势确认。",
+      "description": "由更短周期输入重建所配置图表 K 线，保留滞后短周期确认，并应用原始百分比止盈和止损。"
+    },
+    "zh-TW": {
+      "name": "CCI 與 ATR 趨勢跟隨",
+      "summary": "所配置週期 CCI 與 ATR 趨勢反轉，以滯後短週期趨勢確認。",
+      "description": "由更短週期輸入重建所配置圖表 K 線，保留滯後短週期確認，並應用原始百分比止盈和止損。"
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string"
+    },
+    {
+      "name": "take_profit_pct",
+      "path": "strategy.take_profit_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 1e-06
+      }
+    },
+    {
+      "name": "cci_period",
+      "path": "strategy.cci_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "atr_period",
+      "path": "strategy.atr_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "atr_multiplier",
+      "path": "strategy.atr_multiplier",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening order",
+      "basis": "Runtime current equity, filled gross exposure and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "shared sizing and engine exposure hard gate",
+      "loss_exit": false
+    },
+    {
+      "id": "strategy_stop_or_bracket",
+      "kind": "stop_loss",
+      "trigger": "Configured stop, trail or take-profit is hit on the signal bar",
+      "basis": "entry or bar high/low versus configured stop or bracket",
+      "check_frequency": "on_bar",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": true
+    },
+    {
+      "id": "shutdown_flatten",
+      "kind": "lifecycle_exit",
+      "trigger": "strategy on_stop",
+      "basis": "strategy_lifecycle",
+      "check_frequency": "on_stop",
+      "action": "cancel_all_orders and close_all_positions_reduce_only",
+      "loss_exit": false
+    }
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits",
+    "percent_stop_or_bracket"
+  ],
+  "limitations": [
+    "Risk exits evaluate completed bars and cannot guarantee the stop or flatten price during gaps.",
+    "Live exception protection depends on shared Runtime capabilities; the strategy does not parse exchange text or retry.",
+    "Exposure evidence samples native engine events and bar marks, not unseen intra-bar ticks or a future guarantee."
+  ],
+  "keywords": [
+    "managed-sizing"
+  ],
+  "strategy_details": {
+    "mechanism": "Configured-span CCI and ATR trend flips confirmed by a lagged shorter-span trend.",
+    "entry_exit": "Preserves existing signal entries and exits.",
+    "position_management": "One managed order_fraction target. Current equity, filled gross exposure and reserved opening orders are checked before every exposure-increasing order.",
+    "suitable_markets": "Configured perpetual markets.",
+    "primary_risks": "Signal and market risk. Declared stop, bracket or opposite-signal exits and shutdown flatten are reduce-only and do not guarantee fill price.",
+    "tunable_directions": "Strategy parameters in configs/default.json."
+  },
+  "market_requirements": {
+    "family": "pair",
+    "base": "SOL",
+    "quote": "USDT",
+    "instrument_kind": "perpetual",
+    "settlement": "USDT",
+    "contract_form": "linear",
+    "data": {
+      "type": "bars",
+      "interval": "1h",
+      "price_type": "last"
+    }
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.0.4",
+    "strategy_source_sha256": "042987afccc9b7b5e98dce6f0945e5378e5aa1ddc89f9620dd51f0b893b992eb",
+    "preset_sha256": "88053157403103cbe25da206c92801b042a735b0f7ad5a5499a1cc43b113dbb2",
+    "consumption_status": "research_only",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Managed sizing passes current equity, filled gross exposure and reserved opening exposure; batch tests reject a second opening when a position or reserved order already fills the cap.",
+        "implementation": "strategy.py; scripts/test_v3_rows_500_549_contract.py; shared Runtime exposure_gate"
+      },
+      "risk_exit": {
+        "result": "failed",
+        "evidence": "2026-10-29: real on_bar with unchanged default configuration closes reduce-only at the breached protection level without pending orders, but emits no protective close when an opening order is pending. It also clears entry protection after the first close request, so a still-open position is not closed again on the next bar. Reproduction: additional-pending-protection-results.json.",
+        "implementation": "strategy.py stop/bracket and on_stop; scripts/test_v3_rows_500_549_contract.py",
+        "reason": "User requires unchanged strategy logic, defaults and channel. Preserve the demonstrated blocker; do not mark passed."
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Shared Runtime hard gate owns current-equity, position, reserved-order and bypass protection; strategies emit typed sizing events and do not catch broad exceptions.",
+        "implementation": "shared Runtime exposure guard"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Preset, source, parameter definitions, risk controls and replay provenance describe the same implementation. max_equivalent_leverage is Workspace-public; max_total_exposure_fraction is a private measured envelope.",
+        "implementation": "strategy.py; configs/default.json; marketplace.json"
+      }
+    }
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "b96ca027dc3f180610d589194bcba3e6bec5a8eb30ec67d44a40e14203c1ba60",
+    "samples": 2329,
+    "events": {
+      "Bar": 2160,
+      "OrderInitialized": 24,
+      "command_reserved": 24,
+      "OrderSubmitted": 24,
+      "command_completed": 24,
+      "OrderFilled": 24,
+      "AccountState": 24,
+      "PositionOpened": 12,
+      "PositionClosed": 12,
+      "run_completed": 1
+    },
+    "opening_fills": 12,
+    "leverage": 1.0,
+    "minimum_current_equity": 99462.30138045001,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 101845.8538,
+        "sample": {
+          "timestamp_ns": 1785106800000000000,
+          "event": "Bar",
+          "current_equity": 105799.82750649999,
+          "leverage": 1.0,
+          "gross_exposure": 101845.8538,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 101845.8538,
+          "equivalent_leverage": 0.9626277868339901,
+          "total_exposure_fraction": 0.9626277868339901
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 99999.90599999999,
+        "sample": {
+          "timestamp_ns": 1785096000000000000,
+          "event": "command_reserved",
+          "current_equity": 104003.8796595,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 99999.90599999999,
+          "total_exposure": 99999.90599999999,
+          "equivalent_leverage": 0.9615016894311185,
+          "total_exposure_fraction": 0.9615016894311185
+        }
+      },
+      "max_total_exposure": {
+        "value": 101845.8538,
+        "sample": {
+          "timestamp_ns": 1785106800000000000,
+          "event": "Bar",
+          "current_equity": 105799.82750649999,
+          "leverage": 1.0,
+          "gross_exposure": 101845.8538,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 101845.8538,
+          "equivalent_leverage": 0.9626277868339901,
+          "total_exposure_fraction": 0.9626277868339901
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 1.007244898659957,
+        "sample": {
+          "timestamp_ns": 1788015600000000000,
+          "event": "Bar",
+          "current_equity": 100704.99452015,
+          "leverage": 1.0,
+          "gross_exposure": 101434.592,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 101434.592,
+          "equivalent_leverage": 1.007244898659957,
+          "total_exposure_fraction": 1.007244898659957
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 1.007244898659957,
+        "sample": {
+          "timestamp_ns": 1788015600000000000,
+          "event": "Bar",
+          "current_equity": 100704.99452015,
+          "leverage": 1.0,
+          "gross_exposure": 101434.592,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 101434.592,
+          "equivalent_leverage": 1.007244898659957,
+          "total_exposure_fraction": 1.007244898659957
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20260924-153133-768169",
+    "period": {
+      "start": "2026-06-26T00:00:00+00:00",
+      "end": "2026-09-24T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "042987afccc9b7b5e98dce6f0945e5378e5aa1ddc89f9620dd51f0b893b992eb",
+      "preset_sha256": "88053157403103cbe25da206c92801b042a735b0f7ad5a5499a1cc43b113dbb2"
+    },
+    "artifact_sha256": "b855148cf8f3548f75b8b2f8d09f8986f3899958dd35986d7396ccb977855edd"
+  },
+  "v3_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.0.4",
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Authoritative replay and batch tests validate current-equity sizing with explicit filled and reserved exposure.",
+        "implementation": "strategy.py; algorover_backtest_core.exposure_gate"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Configured stop or bracket and existing signal exits flatten reduce-only; shutdown flatten remains on_stop.",
+        "implementation": "strategy.py stop/bracket and on_stop; scripts/test_v3_rows_500_549_contract.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Shared Runtime hard gate remains authoritative even if strategy sizing is bypassed.",
+        "implementation": "shared Runtime exposure guard"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "max_equivalent_leverage is public while max_total_exposure_fraction is a measured private envelope covering the frozen replay peak.",
+        "implementation": "marketplace.json; configs/default.json"
+      }
+    }
+  }
+}

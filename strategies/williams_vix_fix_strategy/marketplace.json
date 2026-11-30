@@ -1,0 +1,612 @@
+{
+  "manifest_version": 2,
+  "slug": "williams-vix-fix-strategy",
+  "version": "2.3.0",
+  "name": "Williams Vix Fix Strategy",
+  "summary": "Williams Vix Fix reversal entries with a stochastic crossover exit.",
+  "description": "A daily long-only strategy preserving the FMZ Williams Vix Fix filtered and aggressive reversal entries, repeated entries up to the source pyramiding limit, and the stochastic crossover exit. Each leg is a fixed fraction of initial capital under the Runtime exposure cap (replacing the source fixed quantity), with an added percent stop from the actual average entry.",
+  "taxonomy": {
+    "primary_profit_style": "reversal",
+    "secondary_profit_styles": [],
+    "strategy_family": "mean_reversion",
+    "directionality": "long_only",
+    "universe": "mixed"
+  },
+  "markets": {
+    "assets": [
+      "HYPE"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-day"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 1.0,
+    "benchmark_directionality": "long_only",
+    "shorting_required": false,
+    "shorting_supported": false
+  },
+  "capacity": {
+    "usd": 100000,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "distribution": "all",
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261030-004530-860954",
+    "artifact_sha256": "c1cb9ac3df93e1e3a8acf2070c82428e33d7e3617c0d955ed65c43a3e1e602e6",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 1,
+      "return_pct": -0.01529726650000157,
+      "annualized_return_pct": -0.06206561186542503,
+      "max_drawdown_pct": 0.14495057460001126,
+      "sharpe": -1.8277598882671968,
+      "sortino": -1.82591589970627,
+      "profit_factor": 0.0,
+      "median_holding_minutes": 23040.0,
+      "p90_holding_minutes": 23040.0,
+      "trades_per_30d": 0.3333333333333333,
+      "max_inactive_days": 73.0,
+      "max_consecutive_losses": 1,
+      "loss_trade_ratio": 1.0,
+      "worst_trade_pct": 0.404,
+      "tail_loss_p95_pct": 0.404,
+      "long_trade_ratio": 1.0,
+      "short_trade_ratio": 0.0,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "11d77fe508252ac1b061048a320c29476b33921c5088ffda0b1e1fc8688f91fa",
+      "preset_sha256": "9626e7e8e85ef47f097fcdbd5b98191044c76e97f1668ebf285657f8c9216a57"
+    }
+  },
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": -0.01529726650000157,
+    "max_drawdown_pct": 0.14495057460001126,
+    "sharpe": -1.8277598882671968
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "Williams Vix Fix 전략",
+      "summary": "Williams Vix Fix 반전으로 진입하고 스토캐스틱 교차로 청산합니다.",
+      "description": "FMZ Williams Vix Fix의 필터형·공격형 반전 진입, 원본 피라미딩 한도 내 반복 진입, 스토캐스틱 교차 청산을 유지하는 일봉 롱 전용 전략입니다. 각 진입은 Runtime 노출 한도 아래 초기 자본의 고정 비율(원본 고정 수량 대체)이며, 실제 평균 진입가 기준 비율 손절을 추가했습니다."
+    },
+    "zh-CN": {
+      "name": "Williams Vix Fix 策略",
+      "summary": "Williams Vix Fix 反转入场，随机指标交叉退出。",
+      "description": "日线只做多策略，保留 FMZ Williams Vix Fix 过滤型和激进型反转入场、在源金字塔上限内重复入场及随机指标交叉退出。每一腿按初始资金固定比例并受 Runtime 敞口上限约束（替代原固定数量），新增基于实际开仓均价的百分比止损。"
+    },
+    "zh-TW": {
+      "name": "Williams Vix Fix 策略",
+      "summary": "Williams Vix Fix 反轉入場，隨機指標交叉退出。",
+      "description": "日線只做多策略，保留 FMZ Williams Vix Fix 過濾型和激進型反轉入場、在源金字塔上限內重復入場及隨機指標交叉退出。每一腿按初始資金固定比例並受 Runtime 曝險上限約束（替代原固定數量），新增基於實際開倉均價的百分比停損。"
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "stochastic_length",
+      "path": "strategy.stochastic_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Stochastic lookback (14)."
+    },
+    {
+      "name": "stochastic_overbought",
+      "path": "strategy.stochastic_overbought",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Exit requires smoothed %K above this level (80) on a %K/%D up-cross."
+    },
+    {
+      "name": "stochastic_oversold",
+      "path": "strategy.stochastic_oversold",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Source stochastic oversold level (20); carried, not used by orders."
+    },
+    {
+      "name": "stochastic_k_smoothing",
+      "path": "strategy.stochastic_k_smoothing",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "%K smoothing length (3)."
+    },
+    {
+      "name": "stochastic_d_smoothing",
+      "path": "strategy.stochastic_d_smoothing",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "%D smoothing length (3)."
+    },
+    {
+      "name": "rsi_length",
+      "path": "strategy.rsi_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Source RSI length (14); carried, not used by orders."
+    },
+    {
+      "name": "rsi_overbought",
+      "path": "strategy.rsi_overbought",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Source RSI overbought level (70); carried, not used by orders."
+    },
+    {
+      "name": "rsi_oversold",
+      "path": "strategy.rsi_oversold",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Source RSI oversold level (30); carried, not used by orders."
+    },
+    {
+      "name": "wvf_lookback",
+      "path": "strategy.wvf_lookback",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Williams Vix Fix highest-close lookback (22)."
+    },
+    {
+      "name": "band_length",
+      "path": "strategy.band_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "WVF Bollinger band length (20)."
+    },
+    {
+      "name": "band_multiplier",
+      "path": "strategy.band_multiplier",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "WVF Bollinger band standard-deviation multiplier (2.0)."
+    },
+    {
+      "name": "percentile_lookback",
+      "path": "strategy.percentile_lookback",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "WVF range-high lookback (50)."
+    },
+    {
+      "name": "percentile_factor",
+      "path": "strategy.percentile_factor",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "WVF range-high factor (0.85)."
+    },
+    {
+      "name": "long_term_lookback",
+      "path": "strategy.long_term_lookback",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Long-term close comparison lookback (40)."
+    },
+    {
+      "name": "medium_term_lookback",
+      "path": "strategy.medium_term_lookback",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Medium-term close comparison lookback (14)."
+    },
+    {
+      "name": "price_strength_lookback",
+      "path": "strategy.price_strength_lookback",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Price-strength close comparison lookback (3)."
+    },
+    {
+      "name": "pyramiding",
+      "path": "strategy.pyramiding",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Source pyramiding limit: maximum entries per open position (9); each entry is one separately sized leg."
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Days of daily history requested at start (72)."
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0.1,
+        "maximum": 99.99
+      },
+      "unit": "percent",
+      "description": "Loss exit added in V3 (not in source): completed daily bar low at or below this distance (15.0) from the actual average entry closes the whole position reduce-only."
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "settlement currency",
+      "description": "Sizing budget base; the preset matches the backtest venue starting_balance. Not used as the exposure-cap base."
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 1.0
+      },
+      "unit": "multiple",
+      "description": "Order budget multiple, also applied as the venue/account leverage setting; bounded by execution_profile.maximum_supported_leverage."
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 0.05807635
+      },
+      "unit": "fraction",
+      "description": "Fraction of initial_capital x leverage per pyramid leg; replaces the source fixed quantity 1 HYPE per entry at venue leverage 1 using the median HYPEUSDT daily close 61.133 over 2026-05-22..2026-08-20 (61.133 / 10000). order_fraction x pyramiding must fit the envelope."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple",
+      "description": "Maximum gross notional divided by Runtime current equity, independent of order leverage."
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      },
+      "unit": "fraction",
+      "description": "Measured strategy envelope: gross position plus reserved opening notional divided by current equity x leverage. Up to 9 long legs of order_fraction (source pyramiding) plus half a leg of buffer; the preset value is a candidate pending authoritative replay exposure_measurement. Not a Workspace risk parameter."
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening order",
+      "basis": "Runtime current equity, gross position and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "shared sizing and engine exposure hard gate; one sizing call per pyramid leg counting open legs and reserved openings; at most pyramiding legs per position"
+    },
+    {
+      "id": "strategy_exit",
+      "kind": "risk_exit",
+      "loss_exit": true,
+      "trigger": "completed daily bar low at or below stop_loss_pct from the actual average entry, or a net position without a long strategy position record",
+      "basis": "actual position average fill (avg_px_open)",
+      "check_frequency": "each completed daily bar",
+      "action": "cancel open orders and latch reduce-only closes until actually flat with no working orders; no entry on that path"
+    },
+    {
+      "id": "runtime_exception",
+      "kind": "exception_protection",
+      "trigger": "reject, partial/unknown fill, disconnect or unreconciled restart",
+      "basis": "Live exception capabilities 1.0.0 checked by apply_manifest_exception_preflight",
+      "check_frequency": "startup and execution events",
+      "action": "Runtime blocks new openings; reconciliation and recovery remain Runtime owned"
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cache orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "cancel orders and reduce-only close"
+    }
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Risk exits require data delivery and executable venue orders; fills are not guaranteed.",
+    "Live exception protection depends on Runtime capabilities 1.0.0; no strategy-local execution retry.",
+    "Exposure evidence samples native engine events and bar marks, not unseen intra-bar ticks or future markets.",
+    "Each pyramid leg is sized from initial_capital (0.0061133 at leverage 1), not the source fixed 1 HYPE; the current-equity cap rejects legs beyond the envelope and new entries after equity losses.",
+    "stop_loss_pct is a V3 addition not present in the source and is evaluated on completed daily bars, so an intra-bar breach exits at the next market order, not at the stop level.",
+    "The per-position leg counter is in memory; after a restart the Runtime exposure envelope, not the counter, bounds further legs."
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "2.3.0",
+    "strategy_source_sha256": "11d77fe508252ac1b061048a320c29476b33921c5088ffda0b1e1fc8688f91fa",
+    "preset_sha256": "9626e7e8e85ef47f097fcdbd5b98191044c76e97f1668ebf285657f8c9216a57",
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "2026-10-29 current-core behavioral/AST exposure tests passed: test_sizing_rejects_excess_exposure[position], test_sizing_rejects_excess_exposure[reservation]",
+        "implementation": "strategy.py sizing; tests/test_strategy.py; batch contract test; core exposure_gate c9ed95a"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "2026-10-29 current applicable risk-exit tests passed: test_stochastic_exit_closes_reduce_only_and_resets_legs, test_long_stop_from_actual_fill_latches_until_flat, test_on_stop_cancels_and_closes_reduce_only",
+        "implementation": "strategy.py risk exit / exit latch / on_stop; package tests"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "2026-10-29 audited core exposure_gate, order_sizing, runtime_events: 46 passed. Applicable strategy tests passed; topology-inapplicable skips retained. No new live venue testing claimed.",
+        "implementation": "strategy-agent python/algorover-live tests test_v2_runtime_preflight.py, test_v3_opening_reservations.py"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "2026-10-29: 27 package tests passed, no failures; current preset parameter definitions validated. Existing channels and non-passed checks preserved. Authoritative replay remains a separate gate.",
+        "implementation": "configs/default.json; marketplace.json; batch contract test; scripts/audit_v3_exposure_measurements.py"
+      }
+    }
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "5e0c4a3ae442975d1f0bb9bd69d6c3b3bad5f75358dcf0a6d0244bfa60c82d3b",
+    "samples": 133,
+    "events": {
+      "Bar": 90,
+      "OrderInitialized": 6,
+      "command_reserved": 6,
+      "OrderSubmitted": 6,
+      "command_completed": 6,
+      "OrderFilled": 6,
+      "AccountState": 6,
+      "PositionOpened": 1,
+      "PositionChanged": 4,
+      "PositionClosed": 1,
+      "run_completed": 1
+    },
+    "opening_fills": 5,
+    "leverage": 1.0,
+    "minimum_current_equity": 9985.504942540001,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 302.31324,
+        "sample": {
+          "timestamp_ns": 1793145600000000000,
+          "event": "OrderFilled",
+          "current_equity": 9998.62142997,
+          "leverage": 1.0,
+          "gross_exposure": 302.31324,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 302.31324,
+          "equivalent_leverage": 0.030235492174335382,
+          "total_exposure_fraction": 0.030235492174335382
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 61.09488,
+        "sample": {
+          "timestamp_ns": 1792540800000000000,
+          "event": "command_reserved",
+          "current_equity": 9994.51808998,
+          "leverage": 1.0,
+          "gross_exposure": 115.75872,
+          "reserved_open_order_exposure": 61.09488,
+          "total_exposure": 176.8536,
+          "equivalent_leverage": 0.01769506027282141,
+          "total_exposure_fraction": 0.01769506027282141
+        }
+      },
+      "max_total_exposure": {
+        "value": 302.31324,
+        "sample": {
+          "timestamp_ns": 1793145600000000000,
+          "event": "command_reserved",
+          "current_equity": 9998.6519051,
+          "leverage": 1.0,
+          "gross_exposure": 241.36299,
+          "reserved_open_order_exposure": 60.95025,
+          "total_exposure": 302.31324,
+          "equivalent_leverage": 0.03023540001885649,
+          "total_exposure_fraction": 0.03023540001885649
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.030235492174335382,
+        "sample": {
+          "timestamp_ns": 1793145600000000000,
+          "event": "OrderFilled",
+          "current_equity": 9998.62142997,
+          "leverage": 1.0,
+          "gross_exposure": 302.31324,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 302.31324,
+          "equivalent_leverage": 0.030235492174335382,
+          "total_exposure_fraction": 0.030235492174335382
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.030235492174335382,
+        "sample": {
+          "timestamp_ns": 1793145600000000000,
+          "event": "OrderFilled",
+          "current_equity": 9998.62142997,
+          "leverage": 1.0,
+          "gross_exposure": 302.31324,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 302.31324,
+          "equivalent_leverage": 0.030235492174335382,
+          "total_exposure_fraction": 0.030235492174335382
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261030-004530-860954",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "11d77fe508252ac1b061048a320c29476b33921c5088ffda0b1e1fc8688f91fa",
+      "preset_sha256": "9626e7e8e85ef47f097fcdbd5b98191044c76e97f1668ebf285657f8c9216a57"
+    },
+    "artifact_sha256": "c1cb9ac3df93e1e3a8acf2070c82428e33d7e3617c0d955ed65c43a3e1e602e6"
+  }
+}

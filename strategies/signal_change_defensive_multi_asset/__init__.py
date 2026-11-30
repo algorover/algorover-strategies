@@ -1,0 +1,3 @@
+from strategies.signal_change_defensive_multi_asset.strategy import SignalChangeDefensiveMultiAsset, SignalChangeDefensiveMultiAssetConfig
+
+__all__ = ["SignalChangeDefensiveMultiAsset", "SignalChangeDefensiveMultiAssetConfig"]

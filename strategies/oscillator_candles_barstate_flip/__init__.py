@@ -1,0 +1,3 @@
+from strategies.oscillator_candles_barstate_flip.strategy import OscillatorCandlesBarstateFlip, OscillatorCandlesBarstateFlipConfig
+
+__all__ = ["OscillatorCandlesBarstateFlip", "OscillatorCandlesBarstateFlipConfig"]

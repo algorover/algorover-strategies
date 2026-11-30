@@ -1,0 +1,504 @@
+{
+  "manifest_version": 2,
+  "slug": "cross-venue-spread-test",
+  "version": "0.1.1",
+  "name": "Cross-Venue BTC Spread Test",
+  "summary": "Paired BTC spread trading on Binance and OKX for offline order and risk testing.",
+  "description": "Observe synchronized minute closes on two venues. When the spread exceeds entry and estimated round-trip cost thresholds, buy the lower-priced perpetual and sell the higher-priced one using matched base-asset quantities. Exit on convergence, spread widening, holding timeout or either account drawdown. Partial entry or failed leg cancels the remaining entry orders and requests flattening after terminal reconciliation. Not atomic arbitrage; Live multi-venue execution is unsupported by the current product.",
+  "taxonomy": {
+    "primary_profit_style": "relative_value",
+    "secondary_profit_styles": [],
+    "strategy_family": "spread",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "BTC"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE",
+      "OKX"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-minute"
+    ],
+    "market_count": 2
+  },
+  "execution_profile": {
+    "default_leverage": 2.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 2.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "venue_support": {
+    "benchmark_venue": null,
+    "deployable_venues": []
+  },
+  "capacity": {
+    "usd": 10000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-10-09"
+  },
+  "distribution": "none",
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-230257-810559",
+    "artifact_sha256": "29c63c37621f9625e84d1b64b6119a29a5bba7cd450c2f99655d4975d962fdd5",
+    "evidence": {
+      "benchmark_start": "2026-10-28T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 0,
+      "return_pct": 0.0,
+      "annualized_return_pct": 0.0,
+      "max_drawdown_pct": 0.0,
+      "sharpe": 0.0,
+      "sortino": 0.0,
+      "profit_factor": 0.0,
+      "median_holding_minutes": 0,
+      "p90_holding_minutes": 0,
+      "trades_per_30d": 0,
+      "max_inactive_days": 1.0,
+      "max_consecutive_losses": 0,
+      "loss_trade_ratio": 0,
+      "worst_trade_pct": 0,
+      "tail_loss_p95_pct": 0,
+      "long_trade_ratio": 0,
+      "short_trade_ratio": 0,
+      "active_market_count": 0
+    },
+    "provenance": {
+      "strategy_source_sha256": "77ceb8347e40f6621b11a3bc100dd833b8cc2847d53c8d0af96e9ab123006986",
+      "preset_sha256": "f7c8b2e9c9d5f36e3d637bd37d26ea3932bab8944035846cf7249c1e78a7db76"
+    }
+  },
+  "backtest": {
+    "start": "2026-10-28T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 0.0,
+    "max_drawdown_pct": 0.0,
+    "sharpe": 0.0
+  },
+  "risk_profile": "conservative",
+  "parameter_definitions": [
+    {
+      "name": "instrument_ids",
+      "path": "strategy.instrument_ids",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "array"
+    },
+    {
+      "name": "bar_types",
+      "path": "strategy.bar_types",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "array"
+    },
+    {
+      "name": "oms_type",
+      "path": "strategy.oms_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Combined allocation, split equally across two independent venue accounts."
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Per-leg fraction of half the initial capital times leverage."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "minimum_account_balance",
+      "path": "strategy.minimum_account_balance",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0
+      },
+      "description": "Minimum current equity required separately in each account."
+    },
+    {
+      "name": "entry_spread_bps",
+      "path": "strategy.entry_spread_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "exit_spread_bps",
+      "path": "strategy.exit_spread_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "stop_widen_bps",
+      "path": "strategy.stop_widen_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "round_trip_slippage_bps",
+      "path": "strategy.round_trip_slippage_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "minimum_net_edge_bps",
+      "path": "strategy.minimum_net_edge_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "max_hold_seconds",
+      "path": "strategy.max_hold_seconds",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "order_timeout_seconds",
+      "path": "strategy.order_timeout_seconds",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_bar_age_seconds",
+      "path": "strategy.max_bar_age_seconds",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_drawdown_fraction",
+      "path": "strategy.max_drawdown_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "cooldown_seconds",
+      "path": "strategy.cooldown_seconds",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "per_account_exposure",
+      "kind": "position_control",
+      "trigger": "each pair entry",
+      "basis": "each venue current equity, own instrument rules and core snapshot",
+      "check_frequency": "per synchronized minute bar",
+      "action": "preflight both legs with capital_fraction_decision before either submission; current core pending reservation scope is conservative across venues"
+    },
+    {
+      "id": "paired_execution",
+      "kind": "exception_protection",
+      "trigger": "partial entry, rejection, expiry or timeout",
+      "basis": "actual fills and reconciled native terminal orders",
+      "check_frequency": "order callbacks and minute bars",
+      "action": "cancel remaining entries; flatten confirmed positions after pending orders finish; halt new entries"
+    },
+    {
+      "id": "spread_exit",
+      "kind": "risk_exit",
+      "trigger": "convergence, widening or holding deadline",
+      "basis": "completed minute closes and pair entry spread",
+      "check_frequency": "synchronized minute bars for spread; any fresh configured bar for deadline",
+      "action": "reduce-only close actual positions; spread loss halts entries",
+      "loss_exit": true
+    },
+    {
+      "id": "account_drawdown",
+      "kind": "risk_exit",
+      "trigger": "either account reaches maximum drawdown",
+      "basis": "venue-specific current equity and peak at least configured allocation",
+      "check_frequency": "each fresh configured bar",
+      "action": "cancel openings; close pair; halt",
+      "loss_exit": true
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "native cache positions",
+      "check_frequency": "on_stop",
+      "action": "cancel both instruments and request reduce-only closes; Runtime must reconcile"
+    }
+  ],
+  "strategy_details": {
+    "mechanism": "Cross-venue spread mean reversion with one matched-base long/short pair.",
+    "entry_exit": "Buy low and sell high when synchronized minute spread exceeds entry and estimated round-trip costs. Close on convergence, widening, maximum hold or account drawdown.",
+    "position_management": "Two separate account allocations; matched base quantity using common base increment. No scale-in. Partial entry aborts the pair; never auto-replace a failed hedge.",
+    "suitable_markets": "The same base asset in two USDT-settled linear perpetual venues, default Binance and OKX BTC.",
+    "primary_risks": "Non-atomic legs, stale or non-executable minute prices, funding, fees, slippage and execution failures can cause losses. Current Live runtime rejects this topology.",
+    "tunable_directions": "Local test preset controls spread thresholds, deadlines and account budgets; no new multi-account UI contract."
+  },
+  "keywords": [
+    "cross-venue",
+    "spread",
+    "netting",
+    "test",
+    "paired-execution"
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "reduce_only_exits",
+    "matched_base_quantity",
+    "paired_order_abort"
+  ],
+  "limitations": [
+    "Current Live Runtime rejects multiple venues per instance; no bypass is provided.",
+    "Current shared engine exposure hard gate lacks complete per-account isolation. Strategy preflight does not certify it; native backtest admission is unverified.",
+    "Core snapshot reserves pending openings from both venues conservatively; another venue can unnecessarily consume preflight capacity.",
+    "Minute closes are signals, not executable quotes. Orders on separate venues are not atomic; no guarantee of profitable arbitrage or immediate neutrality.",
+    "Initial capital is split equally. Each actual account must be independently funded; no transfer or cross-account margin sharing.",
+    "Independent flat NETTING accounts required; no resume/restart reconstruction.",
+    "Risk checks and order timeouts need incoming fresh minute bars; there is no wall-clock watchdog.",
+    "Unknown execution status or late fills require Runtime reconciliation. Shutdown requests do not prove final flat positions.",
+    "No historical benchmark, native execution or Live acceptance; distribution none. Private exposure envelope unmeasured."
+  ],
+  "translations": {
+    "zh-CN": {
+      "name": "跨交易所 BTC 价差测试",
+      "summary": "Binance 和 OKX 的 BTC 永续买低卖高，用于双场所下单与风控离线测试。",
+      "description": "使用同步分钟收盘价信号，价差超过成本门槛时按相同基础币数量做多低价、做空高价；收敛、扩大止损或超时退出。两边账户独立校验资金，单边异常撤单并在确认终态后平仓。当前产品不支持多场所实盘实例，本包仅供离线验证。"
+    },
+    "zh-TW": {
+      "name": "跨交易所 BTC 價差測試",
+      "summary": "Binance 和 OKX 的 BTC 永續買低賣高，用於雙場地下單與風控離線測試。",
+      "description": "使用同步分鐘收盤價訊號，價差超過成本門檻時按相同基礎幣數量做多低價、做空高價；收斂、擴大停損或逾時退出。兩邊帳戶獨立檢查資金，單邊異常撤單並在確認終態後平倉。目前產品不支援多場地實盤實例，本包僅供離線驗證。"
+    },
+    "ko": {
+      "name": "거래소 간 BTC 스프레드 테스트",
+      "summary": "Binance와 OKX의 BTC 무기한 선물을 이용한 양쪽 주문 및 위험 제어 오프라인 테스트입니다.",
+      "description": "동기화된 분봉 스프레드가 비용 기준을 넘으면 같은 기초자산 수량으로 저가 매수와 고가 매도를 실행합니다. 수렴, 확대 손절 또는 시간 제한 시 청산합니다. 계좌 자금은 별도로 확인하며 한쪽 오류는 취소와 확인 후 청산으로 처리합니다. 현재 제품은 다중 거래소 실거래 인스턴스를 지원하지 않습니다."
+    }
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "0.1.0",
+    "strategy_source_sha256": "77ceb8347e40f6621b11a3bc100dd833b8cc2847d53c8d0af96e9ab123006986",
+    "preset_sha256": "f7c8b2e9c9d5f36e3d637bd37d26ea3932bab8944035846cf7249c1e78a7db76",
+    "consumption_status": "research_only",
+    "checks": {
+      "position_control": {
+        "result": "pending",
+        "evidence": "Offline model and core source-contract tests only.",
+        "implementation": "strategy.py; model.py; configs/default.json",
+        "reason": "Live topology unsupported and native multi-account hard-gate acceptance unresolved."
+      },
+      "risk_exit": {
+        "result": "pending",
+        "evidence": "Offline model and core source-contract tests only.",
+        "implementation": "strategy.py; model.py; configs/default.json",
+        "reason": "Live topology unsupported and native multi-account hard-gate acceptance unresolved."
+      },
+      "exception_protection": {
+        "result": "pending",
+        "evidence": "Offline model and core source-contract tests only.",
+        "implementation": "strategy.py; model.py; configs/default.json",
+        "reason": "Live topology unsupported and native multi-account hard-gate acceptance unresolved."
+      },
+      "declaration_consistency": {
+        "result": "pending",
+        "evidence": "Offline model and core source-contract tests only. Current preset identity rechecked on 2026-10-29; recorded historical replay does not establish Live topology admission.",
+        "implementation": "strategy.py; model.py; configs/default.json",
+        "reason": "Live topology unsupported and native multi-account hard-gate acceptance unresolved."
+      }
+    }
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "no_opening_fills",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "c684f0398d9292971eb7510be979de109d601ad54ef0a96a3987ba076d7a0c03",
+    "samples": 2881,
+    "events": {
+      "Bar": 2880,
+      "run_completed": 1
+    },
+    "opening_fills": 0,
+    "leverage": 2.0,
+    "minimum_current_equity": 5000.0,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 0.0,
+        "sample": {
+          "timestamp_ns": 1793145600000000000,
+          "event": "Bar",
+          "current_equity": 5000.0,
+          "leverage": 2.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 0.0,
+          "equivalent_leverage": 0.0,
+          "total_exposure_fraction": 0.0
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 0.0,
+        "sample": {
+          "timestamp_ns": 1793145600000000000,
+          "event": "Bar",
+          "current_equity": 5000.0,
+          "leverage": 2.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 0.0,
+          "equivalent_leverage": 0.0,
+          "total_exposure_fraction": 0.0
+        }
+      },
+      "max_total_exposure": {
+        "value": 0.0,
+        "sample": {
+          "timestamp_ns": 1793145600000000000,
+          "event": "Bar",
+          "current_equity": 5000.0,
+          "leverage": 2.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 0.0,
+          "equivalent_leverage": 0.0,
+          "total_exposure_fraction": 0.0
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.0,
+        "sample": {
+          "timestamp_ns": 1793145600000000000,
+          "event": "Bar",
+          "current_equity": 5000.0,
+          "leverage": 2.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 0.0,
+          "equivalent_leverage": 0.0,
+          "total_exposure_fraction": 0.0
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.0,
+        "sample": {
+          "timestamp_ns": 1793145600000000000,
+          "event": "Bar",
+          "current_equity": 5000.0,
+          "leverage": 2.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 0.0,
+          "equivalent_leverage": 0.0,
+          "total_exposure_fraction": 0.0
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-230257-810559",
+    "period": {
+      "start": "2026-10-28T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "77ceb8347e40f6621b11a3bc100dd833b8cc2847d53c8d0af96e9ab123006986",
+      "preset_sha256": "f7c8b2e9c9d5f36e3d637bd37d26ea3932bab8944035846cf7249c1e78a7db76"
+    },
+    "artifact_sha256": "29c63c37621f9625e84d1b64b6119a29a5bba7cd450c2f99655d4975d962fdd5"
+  }
+}

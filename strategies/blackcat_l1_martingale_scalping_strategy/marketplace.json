@@ -1,0 +1,392 @@
+{
+  "manifest_version": 2,
+  "slug": "blackcat-l1-martingale-scalping-strategy",
+  "version": "0.2.5",
+  "name": "Blackcat L1 Martingale Scalping Strategy",
+  "summary": "Multi-entry fast/slow SMA state strategy with source-compatible exits.",
+  "description": "It enters from the current fast/slow SMA state, adds multiple same-side entries, and exits after the SMA state reverses. The default source mode is long-only.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_only",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "HYPE"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-hour"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_only",
+    "shorting_required": false,
+    "shorting_supported": true
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "unit": "instrument_id"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "unit": "bar_type"
+    },
+    {
+      "name": "take_profit",
+      "path": "strategy.take_profit",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "description": "Preserved source parameter; executable source exit logic does not use this field."
+    },
+    {
+      "name": "stop_loss",
+      "path": "strategy.stop_loss",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "description": "Preserved source parameter; executable source exit logic does not use this field."
+    },
+    {
+      "name": "trading_mode",
+      "path": "strategy.trading_mode",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "unit": "direction_mode"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "days",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "account_currency",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Finite five-leg envelope: five 1-HYPE legs at the $58.68 benchmark reference price = $293.40, or 0.2934% of $100,000 initial equity."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Maximum notional exposure divided by current equity."
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "v3_exposure_cap",
+      "kind": "position_control",
+      "trigger": "Before every opening or pyramid order",
+      "basis": "current_equity_filled_and_reserved_exposure",
+      "check_frequency": "on_order",
+      "action": "reject_opening_order",
+      "loss_exit": false
+    },
+    {
+      "id": "sma_state_reversal",
+      "kind": "signal_exit",
+      "trigger": "The 3-SMA state crosses to the opposite side of the 8-SMA",
+      "basis": "completed_bar_sma3_vs_sma8",
+      "check_frequency": "on_bar",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": false
+    }
+  ],
+  "capacity": {
+    "usd": 100000,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "distribution": "all",
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-225524-340079",
+    "artifact_sha256": "823598ca415e563e31222b126c9b3cf067bb6da1db1b16ed2defc7abbd61e0a0",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 157,
+      "return_pct": -0.02197028651999426,
+      "annualized_return_pct": -0.0891309658947903,
+      "max_drawdown_pct": 0.08950660543487476,
+      "sharpe": -0.43563057017648654,
+      "sortino": -0.9856157304018632,
+      "profit_factor": 0.8998332766359926,
+      "median_holding_minutes": 360.0,
+      "p90_holding_minutes": 840.0,
+      "trades_per_30d": 52.333333333333336,
+      "max_inactive_days": 1.7083333333333333,
+      "max_consecutive_losses": 9,
+      "loss_trade_ratio": 0.6751592356687898,
+      "worst_trade_pct": 4.044,
+      "tail_loss_p95_pct": 2.5180000000000002,
+      "long_trade_ratio": 1.0,
+      "short_trade_ratio": 0.0,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "83b4ab288632ac1a19f84340bc1641760edb4afcac2ff91315013dd51f40d82e",
+      "preset_sha256": "ac10bdd3681083039788bac3dad3e2c257b3a342c4dd673a793fe5c9122350be"
+    }
+  },
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": -0.02197028651999426,
+    "max_drawdown_pct": 0.08950660543487476,
+    "sharpe": -0.43563057017648654
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "Blackcat L1 마틴게일 스캘핑 전략",
+      "summary": "다회 진입 빠른/느린 SMA 상태 전략과 원본 호환 청산.",
+      "description": "현재 빠른/느린 SMA 상태로 진입하고 같은 방향으로 여러 차례 진입하며 SMA 상태 반전 후 청산한다. 원본 기본 모드는 롱 전용이다."
+    },
+    "zh-CN": {
+      "name": "Blackcat L1 马丁短线策略",
+      "summary": "多次入场的快/慢 SMA 状态策略，采用源兼容退出。",
+      "description": "根据当前快/慢 SMA 状态入场，多次同向加仓，SMA 状态反转后退出。源默认模式仅做多。"
+    },
+    "zh-TW": {
+      "name": "Blackcat L1 馬丁短線策略",
+      "summary": "多次入場的快/慢 SMA 狀態策略，採用源兼容退出。",
+      "description": "根據當前快/慢 SMA 狀態入場，多次同向加倉，SMA 狀態反轉後退出。源默認模式僅做多。"
+    }
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "0.2.2",
+    "strategy_source_sha256": "83b4ab288632ac1a19f84340bc1641760edb4afcac2ff91315013dd51f40d82e",
+    "preset_sha256": "ac10bdd3681083039788bac3dad3e2c257b3a342c4dd673a793fe5c9122350be",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Each 1-HYPE source leg maps to $58.68 reference notional at the May 22, 2026 benchmark opening reference; the five-leg aggregate is capped at 0.2934% of current equity.",
+        "implementation": "strategy.py _quantity; tests/test_strategy.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "SMA-state exits remain reduce-only; the five same-side entry count remains bounded by the source cap.",
+        "implementation": "strategy.py on_bar and _close_position; tests/test_strategy.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Shared runtime exposure guard protects current-equity, position, reserved-order, and bypass paths.",
+        "implementation": "shared Runtime exposure guard"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Reference notional, finite five-leg envelope, public maximum-equivalent-leverage parameter, exits, and tests agree.",
+        "implementation": "strategy.py; configs/default.json; marketplace.json; tests/test_strategy.py"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "1501f088319a907d6cfac83f2d548292604e37d63989cc5df48e43923bdf41fc",
+    "samples": 7887,
+    "events": {
+      "Bar": 2160,
+      "OrderInitialized": 818,
+      "command_reserved": 818,
+      "OrderSubmitted": 818,
+      "command_completed": 818,
+      "OrderFilled": 818,
+      "AccountState": 818,
+      "PositionOpened": 157,
+      "PositionChanged": 504,
+      "PositionClosed": 157,
+      "run_completed": 1
+    },
+    "opening_fills": 661,
+    "leverage": 1.0,
+    "minimum_current_equity": 99966.84330314,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 348.84281999999996,
+        "sample": {
+          "timestamp_ns": 1787176800000000000,
+          "event": "Bar",
+          "current_equity": 100053.37153902001,
+          "leverage": 1.0,
+          "gross_exposure": 348.84281999999996,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 348.84281999999996,
+          "equivalent_leverage": 0.0034865673653381494,
+          "total_exposure_fraction": 0.0034865673653381494
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 58.69504,
+        "sample": {
+          "timestamp_ns": 1790262000000000000,
+          "event": "command_reserved",
+          "current_equity": 100026.37348034,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 58.69504,
+          "total_exposure": 58.69504,
+          "equivalent_leverage": 0.0005867956415668353,
+          "total_exposure_fraction": 0.0005867956415668353
+        }
+      },
+      "max_total_exposure": {
+        "value": 348.84281999999996,
+        "sample": {
+          "timestamp_ns": 1787176800000000000,
+          "event": "Bar",
+          "current_equity": 100053.37153902001,
+          "leverage": 1.0,
+          "gross_exposure": 348.84281999999996,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 348.84281999999996,
+          "equivalent_leverage": 0.0034865673653381494,
+          "total_exposure_fraction": 0.0034865673653381494
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.0034865673653381494,
+        "sample": {
+          "timestamp_ns": 1787176800000000000,
+          "event": "Bar",
+          "current_equity": 100053.37153902001,
+          "leverage": 1.0,
+          "gross_exposure": 348.84281999999996,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 348.84281999999996,
+          "equivalent_leverage": 0.0034865673653381494,
+          "total_exposure_fraction": 0.0034865673653381494
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.0034865673653381494,
+        "sample": {
+          "timestamp_ns": 1787176800000000000,
+          "event": "Bar",
+          "current_equity": 100053.37153902001,
+          "leverage": 1.0,
+          "gross_exposure": 348.84281999999996,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 348.84281999999996,
+          "equivalent_leverage": 0.0034865673653381494,
+          "total_exposure_fraction": 0.0034865673653381494
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-225524-340079",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "83b4ab288632ac1a19f84340bc1641760edb4afcac2ff91315013dd51f40d82e",
+      "preset_sha256": "ac10bdd3681083039788bac3dad3e2c257b3a342c4dd673a793fe5c9122350be"
+    },
+    "artifact_sha256": "823598ca415e563e31222b126c9b3cf067bb6da1db1b16ed2defc7abbd61e0a0"
+  }
+}

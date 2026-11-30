@@ -1,0 +1,4 @@
+from strategies.chart_pattern_double_top_bottom_atr.strategy import ChartPatternDoubleTopBottomAtr
+from strategies.chart_pattern_double_top_bottom_atr.strategy import ChartPatternDoubleTopBottomAtrConfig
+
+__all__ = ["ChartPatternDoubleTopBottomAtr", "ChartPatternDoubleTopBottomAtrConfig"]

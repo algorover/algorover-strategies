@@ -1,0 +1,8 @@
+from strategies.amacd_all_moving_average_convergence_divergence.strategy import AmacdAllMovingAverageConvergenceDivergence
+from strategies.amacd_all_moving_average_convergence_divergence.strategy import AmacdAllMovingAverageConvergenceDivergenceConfig
+
+
+__all__ = [
+    "AmacdAllMovingAverageConvergenceDivergence",
+    "AmacdAllMovingAverageConvergenceDivergenceConfig",
+]

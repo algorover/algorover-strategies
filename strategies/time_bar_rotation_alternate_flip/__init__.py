@@ -1,0 +1,4 @@
+from strategies.time_bar_rotation_alternate_flip.strategy import TimeBarRotationAlternateFlip
+from strategies.time_bar_rotation_alternate_flip.strategy import TimeBarRotationAlternateFlipConfig
+
+__all__ = ["TimeBarRotationAlternateFlip", "TimeBarRotationAlternateFlipConfig"]

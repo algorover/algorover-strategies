@@ -1,0 +1,442 @@
+{
+  "manifest_version": 2,
+  "slug": "adaptive-rsi-bat-threshold-long",
+  "version": "1.0.3",
+  "name": "Adaptive RSI BAT Threshold Long",
+  "summary": "Bufi adaptive RSI threshold long with bar and dollar exits.",
+  "description": "Pine BAT adaptive RSI oversold entries; bar-count and dollar stop exits.",
+  "taxonomy": {
+    "primary_profit_style": "reversal",
+    "secondary_profit_styles": [],
+    "strategy_family": "mean_reversion",
+    "directionality": "long_only",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "ETH"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-day"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_only",
+    "shorting_required": false,
+    "shorting_supported": false
+  },
+  "capacity": {
+    "usd": 150000,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-13"
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "rsi_length",
+      "path": "strategy.rsi_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars"
+    },
+    {
+      "name": "buy_level",
+      "path": "strategy.buy_level",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "adaptive_length",
+      "path": "strategy.adaptive_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars"
+    },
+    {
+      "name": "adaptive_coefficient",
+      "path": "strategy.adaptive_coefficient",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "exit_bars",
+      "path": "strategy.exit_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars"
+    },
+    {
+      "name": "dollar_stop_loss",
+      "path": "strategy.dollar_stop_loss",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "account_currency"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "account_currency"
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "description": "Maximum gross notional divided by current equity. Runtime uses the lower of this cap and the measured strategy envelope."
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "unit": "fraction",
+      "description": "Measured strategy exposure envelope relative to current equity and order leverage; not a Workspace risk control."
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "days"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every exposure-increasing entry",
+      "basis": "current equity, gross position exposure, and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "shared managed sizing plus Runtime hard gate"
+    },
+    {
+      "id": "holding_time_exit",
+      "kind": "risk_exit",
+      "trigger": "exit_bars elapsed",
+      "basis": "entry bar and configured holding period",
+      "check_frequency": "every signal bar",
+      "action": "reduce-only close"
+    },
+    {
+      "id": "dollar_stop",
+      "kind": "risk_exit",
+      "trigger": "dollar stop loss reached",
+      "basis": "entry price and configured loss amount",
+      "check_frequency": "every signal bar",
+      "action": "reduce-only close",
+      "loss_exit": true
+    },
+    {
+      "id": "shutdown_cleanup",
+      "kind": "shutdown",
+      "trigger": "strategy stop or reset",
+      "basis": "open orders and current position",
+      "check_frequency": "on shutdown",
+      "action": "cancel opening orders and reduce-only close"
+    }
+  ],
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-222510-887542",
+    "artifact_sha256": "d2947f66e86e78ac14245e1faaa5b86526bb6a33090c0979e9c364e655a4fb66",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 1,
+      "return_pct": 13.363781969000003,
+      "annualized_return_pct": 66.3682445071186,
+      "max_drawdown_pct": 1.8513167102262362,
+      "sharpe": 1.9371717573358875,
+      "sortino": 1728.1959381725756,
+      "profit_factor": 892.1075248393629,
+      "median_holding_minutes": 80640.0,
+      "p90_holding_minutes": 80640.0,
+      "trades_per_30d": 0.3333333333333333,
+      "max_inactive_days": 79.0,
+      "max_consecutive_losses": 0,
+      "loss_trade_ratio": 0.0,
+      "worst_trade_pct": 0,
+      "tail_loss_p95_pct": 0,
+      "long_trade_ratio": 1.0,
+      "short_trade_ratio": 0.0,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "d76dd54827e15e5086983bd25ea3b8190fb31c6643ca44f2b339d538eb2a5629",
+      "preset_sha256": "2f36f80ccc9382d3d61c6f359427ef2ceae93fbf7a9691b9db58df0baff4be23"
+    }
+  },
+  "distribution": "all",
+  "strategy_details": {
+    "mechanism": "Adaptive RSI threshold long strategy with volatility-adjusted threshold.",
+    "entry_exit": "Long entries on the adaptive RSI buy threshold with holding-time and dollar-loss exits.",
+    "position_management": "One long position; managed sizing for entries and reduce-only exits.",
+    "suitable_markets": "Linear perpetual bar markets with instrument quantity and minimum rules.",
+    "primary_risks": "Mean-reversion failure, holding-time gaps, and missing Runtime exposure gate.",
+    "tunable_directions": "RSI/adaptive lengths, threshold, exits, order fraction, and Workspace leverage cap."
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.0.1",
+    "strategy_source_sha256": "d76dd54827e15e5086983bd25ea3b8190fb31c6643ca44f2b339d538eb2a5629",
+    "preset_sha256": "2f36f80ccc9382d3d61c6f359427ef2ceae93fbf7a9691b9db58df0baff4be23",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "capital_fraction_decision receives current equity, current gross exposure and reserved opening-order exposure; scripts/test_v3_rows_21_99_contract.py rejects another opening when either exposure already occupies the cap, and AST-fails omitted exposure kwargs.",
+        "implementation": "strategy.py capital_fraction_decision; scripts/test_v3_rows_21_99_contract.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Holding-time and dollar-stop exits remain in source.",
+        "implementation": "strategy.py exit branches"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Runtime owns opening-order hard denial, failure protection, and shutdown handling for this strategy.",
+        "implementation": "strategy-agent Runtime hard gate"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Parameter definitions and risk controls enumerate the current preset contract.",
+        "implementation": "marketplace.json and configs/default.json"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 13.363781969000003,
+    "max_drawdown_pct": 1.8513167102262362,
+    "sharpe": 1.9371717573358875
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX",
+      "DIGIFINEX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "적응형 RSI BAT 임계치 매수",
+      "summary": "Bufi 적응형 RSI 임계치로 매수하고 봉 수와 달러 금액으로 청산한다.",
+      "description": "Pine BAT 적응형 RSI 과매도 진입, 봉 수 청산 및 달러 금액 손절을 사용한다."
+    },
+    "zh-CN": {
+      "name": "自适应 RSI BAT 阈值做多",
+      "summary": "Bufi 自适应 RSI 阈值做多，按 K 线数量和美元金额出场。",
+      "description": "Pine BAT 自适应 RSI 超卖入场；按 K 线数量出场及美元金额止损。"
+    },
+    "zh-TW": {
+      "name": "自適應 RSI BAT 閾值做多",
+      "summary": "Bufi 自適應 RSI 閾值做多，按 K 線數量和美元金額出場。",
+      "description": "Pine BAT 自適應 RSI 超賣入場；按 K 線數量出場及美元金額止損。"
+    }
+  },
+  "keywords": [
+    "adaptive-rsi-bat-threshold-long",
+    "managed-sizing"
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Runtime disconnects and adapter mapping are not strategy-owned.",
+    "Single logical market; Publisher/Server admission and Runtime market resolution are still required for Live."
+  ],
+  "market_requirements": {
+    "family": "pair",
+    "base": "ETH",
+    "quote": "USDT",
+    "instrument_kind": "perpetual",
+    "settlement": "USDT",
+    "contract_form": "linear",
+    "data": {
+      "type": "bars",
+      "interval": "1d",
+      "price_type": "last"
+    }
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "8b2715df0ce303d61119a7171a1053d722c0ac99f73c54ce2638fa49280e7378",
+    "samples": 105,
+    "events": {
+      "Bar": 90,
+      "OrderInitialized": 2,
+      "command_reserved": 2,
+      "OrderSubmitted": 2,
+      "command_completed": 2,
+      "OrderFilled": 2,
+      "AccountState": 2,
+      "PositionOpened": 1,
+      "PositionClosed": 1,
+      "run_completed": 1
+    },
+    "opening_fills": 1,
+    "leverage": 1.0,
+    "minimum_current_equity": 99985.00092459,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 44453.039,
+        "sample": {
+          "timestamp_ns": 1790035200000000000,
+          "event": "Bar",
+          "current_equity": 114439.88910459,
+          "leverage": 1.0,
+          "gross_exposure": 44453.039,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 44453.039,
+          "equivalent_leverage": 0.38844007406694575,
+          "total_exposure_fraction": 0.38844007406694575
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 29998.150819999995,
+        "sample": {
+          "timestamp_ns": 1786406400000000000,
+          "event": "command_reserved",
+          "current_equity": 100000.0,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 29998.150819999995,
+          "total_exposure": 29998.150819999995,
+          "equivalent_leverage": 0.29998150819999997,
+          "total_exposure_fraction": 0.29998150819999997
+        }
+      },
+      "max_total_exposure": {
+        "value": 44453.039,
+        "sample": {
+          "timestamp_ns": 1790035200000000000,
+          "event": "Bar",
+          "current_equity": 114439.88910459,
+          "leverage": 1.0,
+          "gross_exposure": 44453.039,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 44453.039,
+          "equivalent_leverage": 0.38844007406694575,
+          "total_exposure_fraction": 0.38844007406694575
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.38844007406694575,
+        "sample": {
+          "timestamp_ns": 1790035200000000000,
+          "event": "Bar",
+          "current_equity": 114439.88910459,
+          "leverage": 1.0,
+          "gross_exposure": 44453.039,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 44453.039,
+          "equivalent_leverage": 0.38844007406694575,
+          "total_exposure_fraction": 0.38844007406694575
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.38844007406694575,
+        "sample": {
+          "timestamp_ns": 1790035200000000000,
+          "event": "Bar",
+          "current_equity": 114439.88910459,
+          "leverage": 1.0,
+          "gross_exposure": 44453.039,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 44453.039,
+          "equivalent_leverage": 0.38844007406694575,
+          "total_exposure_fraction": 0.38844007406694575
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-222510-887542",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "d76dd54827e15e5086983bd25ea3b8190fb31c6643ca44f2b339d538eb2a5629",
+      "preset_sha256": "2f36f80ccc9382d3d61c6f359427ef2ceae93fbf7a9691b9db58df0baff4be23"
+    },
+    "artifact_sha256": "d2947f66e86e78ac14245e1faaa5b86526bb6a33090c0979e9c364e655a4fb66"
+  }
+}

@@ -1,0 +1,5 @@
+from strategies.dual_moving_average_macd_short_term.strategy import DualMovingAverageMacdShortTerm
+from strategies.dual_moving_average_macd_short_term.strategy import DualMovingAverageMacdShortTermConfig
+
+
+__all__ = ["DualMovingAverageMacdShortTerm", "DualMovingAverageMacdShortTermConfig"]

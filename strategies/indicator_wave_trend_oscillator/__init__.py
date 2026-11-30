@@ -1,0 +1,5 @@
+from strategies.indicator_wave_trend_oscillator.strategy import IndicatorWaveTrendOscillator
+from strategies.indicator_wave_trend_oscillator.strategy import IndicatorWaveTrendOscillatorConfig
+
+
+__all__ = ["IndicatorWaveTrendOscillator", "IndicatorWaveTrendOscillatorConfig"]

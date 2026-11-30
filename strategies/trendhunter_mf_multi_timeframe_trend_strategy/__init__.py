@@ -1,0 +1,5 @@
+from strategies.trendhunter_mf_multi_timeframe_trend_strategy.strategy import TrendHunterMfStrategy
+from strategies.trendhunter_mf_multi_timeframe_trend_strategy.strategy import TrendHunterMfStrategyConfig
+
+
+__all__ = ["TrendHunterMfStrategy", "TrendHunterMfStrategyConfig"]

@@ -1,0 +1,4 @@
+from strategies.daily_fib_retrace_multi_long.strategy import DailyFibRetraceMultiLong
+from strategies.daily_fib_retrace_multi_long.strategy import DailyFibRetraceMultiLongConfig
+
+__all__ = ["DailyFibRetraceMultiLong", "DailyFibRetraceMultiLongConfig"]

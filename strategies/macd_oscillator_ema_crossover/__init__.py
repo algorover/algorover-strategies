@@ -1,0 +1,5 @@
+from strategies.macd_oscillator_ema_crossover.strategy import MacdOscillatorEmaCrossover
+from strategies.macd_oscillator_ema_crossover.strategy import MacdOscillatorEmaCrossoverConfig
+
+
+__all__ = ["MacdOscillatorEmaCrossover", "MacdOscillatorEmaCrossoverConfig"]

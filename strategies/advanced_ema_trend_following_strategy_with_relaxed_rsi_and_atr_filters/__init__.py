@@ -1,0 +1,4 @@
+from strategies.advanced_ema_trend_following_strategy_with_relaxed_rsi_and_atr_filters.strategy import AdvancedEmaTrendFollowing
+from strategies.advanced_ema_trend_following_strategy_with_relaxed_rsi_and_atr_filters.strategy import AdvancedEmaTrendFollowingConfig
+
+__all__ = ["AdvancedEmaTrendFollowing", "AdvancedEmaTrendFollowingConfig"]

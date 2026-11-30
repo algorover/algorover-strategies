@@ -1,0 +1,5 @@
+from strategies.double_bollinger_extreme_reversal.strategy import DoubleBollingerExtremeReversal
+from strategies.double_bollinger_extreme_reversal.strategy import DoubleBollingerExtremeReversalConfig
+
+
+__all__ = ["DoubleBollingerExtremeReversal", "DoubleBollingerExtremeReversalConfig"]

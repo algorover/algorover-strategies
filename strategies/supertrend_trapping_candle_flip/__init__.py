@@ -1,0 +1,4 @@
+from strategies.supertrend_trapping_candle_flip.strategy import SupertrendTrappingCandleFlip
+from strategies.supertrend_trapping_candle_flip.strategy import SupertrendTrappingCandleFlipConfig
+
+__all__ = ["SupertrendTrappingCandleFlip", "SupertrendTrappingCandleFlipConfig"]

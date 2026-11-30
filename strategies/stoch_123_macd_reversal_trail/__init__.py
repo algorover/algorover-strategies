@@ -1,0 +1,4 @@
+from strategies.stoch_123_macd_reversal_trail.strategy import Stoch123MacdReversalTrail
+from strategies.stoch_123_macd_reversal_trail.strategy import Stoch123MacdReversalTrailConfig
+
+__all__ = ["Stoch123MacdReversalTrail", "Stoch123MacdReversalTrailConfig"]

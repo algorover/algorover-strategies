@@ -1,0 +1,5 @@
+from strategies.triangle_breakout_trend_following.strategy import TriangleBreakoutTrendFollowing
+from strategies.triangle_breakout_trend_following.strategy import TriangleBreakoutTrendFollowingConfig
+
+
+__all__ = ["TriangleBreakoutTrendFollowing", "TriangleBreakoutTrendFollowingConfig"]

@@ -1,0 +1,4 @@
+from strategies.dual_confirmation_quant_trading_strategy.strategy import DualConfirmationQuantTradingConfig
+from strategies.dual_confirmation_quant_trading_strategy.strategy import DualConfirmationQuantTradingStrategy
+
+__all__ = ["DualConfirmationQuantTradingConfig", "DualConfirmationQuantTradingStrategy"]

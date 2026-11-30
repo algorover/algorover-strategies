@@ -1,0 +1,473 @@
+{
+  "manifest_version": 2,
+  "slug": "atr-volatility-index-trend-tracking",
+  "version": "0.0.5",
+  "name": "ATR and Volatility Index Trend Tracking",
+  "summary": "ATR Renko direction filtered by EMA momentum and choppiness.",
+  "description": "FMZ 437652. Trades daily ATR Renko direction when choppiness crosses below its upper band and close agrees with the fast EMA, with fixed tick exits.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "SOL"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-day"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "market_neutral",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261030-011705-535168",
+    "artifact_sha256": "1175ee511f6d2ddddead5a0608f2189a1832950054a6b854bf7769a0b33721b9",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 2,
+      "return_pct": 0.40336169005000555,
+      "annualized_return_pct": 1.6470670549097122,
+      "max_drawdown_pct": 0.16481912630000872,
+      "sharpe": 1.2954948021937858,
+      "sortino": 4.9489748958102915,
+      "profit_factor": 3.4526606673738343,
+      "median_holding_minutes": 1440.0,
+      "p90_holding_minutes": 1440.0,
+      "trades_per_30d": 0.6666666666666666,
+      "max_inactive_days": 50.0,
+      "max_consecutive_losses": 1,
+      "loss_trade_ratio": 0.5,
+      "worst_trade_pct": 1.4989999999999999,
+      "tail_loss_p95_pct": 1.4989999999999999,
+      "long_trade_ratio": 0.5,
+      "short_trade_ratio": 0.5,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "42c5f3b098918c91e5f492c5c1b4ad3a62634e64b2e9e2b840d108ee58af41e1",
+      "preset_sha256": "45abc8a665294e7cd67fea9ae8af722a2b3d59d00f726fd829071874007329fa"
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "renko_atr_period",
+      "path": "strategy.renko_atr_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "chop_length",
+      "path": "strategy.chop_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "ema_period",
+      "path": "strategy.ema_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    },
+    {
+      "name": "allocation_percent",
+      "path": "strategy.allocation_percent",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "account_currency",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "unit": "fraction",
+      "description": "Measured strategy exposure envelope, not a Workspace risk knob.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "take_profit_ticks",
+      "path": "strategy.take_profit_ticks",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "stop_loss_ticks",
+      "path": "strategy.stop_loss_ticks",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every trend entry",
+      "basis": "current equity, gross position exposure, and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "shared managed sizing plus Runtime hard gate"
+    },
+    {
+      "id": "bracket_exit",
+      "kind": "bracket_stop",
+      "trigger": "take_profit_ticks or stop_loss_ticks",
+      "basis": "entry reference price and instrument tick size",
+      "check_frequency": "on bar",
+      "action": "reduce-only close",
+      "loss_exit": true
+    },
+    {
+      "id": "shutdown_cleanup",
+      "kind": "shutdown",
+      "trigger": "strategy stop or reset",
+      "basis": "open orders and current position",
+      "check_frequency": "on shutdown",
+      "action": "cancel opening orders and reduce-only close"
+    }
+  ],
+  "strategy_details": {
+    "mechanism": "ATR Renko direction filtered by choppiness and EMA.",
+    "entry_exit": "A qualified Renko/EMA trend signal opens one managed position with tick-based stop and take-profit brackets.",
+    "position_management": "Single-position trend entries use shared sizing with current equity, filled gross, and reserved opening snapshots.",
+    "suitable_markets": "Linear USDT perpetual markets with daily bars and instrument quantity/minimum rules.",
+    "primary_risks": "Renko direction and bracket levels depend on instrument tick size; venue effect and reconciliation are Runtime-owned.",
+    "tunable_directions": "Renko/choppiness/EMA periods, bounded legacy allocation, tick brackets, managed fraction, leverage cap, and warmup window."
+  },
+  "keywords": [
+    "atr",
+    "managed-sizing",
+    "long_short"
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "managed_exposure",
+    "reduce_only_exits",
+    "long_short"
+  ],
+  "limitations": [
+    "Signal logic remains unchanged; Runtime owns venue effect, reconciliation, and account identity."
+  ],
+  "market_requirements": {
+    "family": "pair",
+    "base": "SOL",
+    "quote": "USDT",
+    "instrument_kind": "perpetual",
+    "settlement": "USDT",
+    "contract_form": "linear",
+    "data": {
+      "type": "bars",
+      "interval": "1d",
+      "price_type": "last"
+    }
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "0.0.4",
+    "strategy_source_sha256": "42c5f3b098918c91e5f492c5c1b4ad3a62634e64b2e9e2b840d108ee58af41e1",
+    "preset_sha256": "45abc8a665294e7cd67fea9ae8af722a2b3d59d00f726fd829071874007329fa",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Managed sizing passes current equity, filled gross exposure, and reserved opening exposure to shared sizing.",
+        "implementation": "strategy.py managed entry sizing"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Existing signal/bracket exits and shutdown reduce-only cleanup remain in source.",
+        "implementation": "strategy.py entry and on_stop paths"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Typed pre-submit sizing events are emitted; Runtime owns adapter effect and reconciliation handling.",
+        "implementation": "algorover_backtest_core runtime events"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Preset and Manifest declare every managed field and strategy parameter.",
+        "implementation": "marketplace.json and configs/default.json"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "v3_admission": {
+    "schema_version": 1,
+    "strategy_version": "0.0.4",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Managed sizing passes current equity, filled gross exposure, and reserved opening exposure to shared sizing.",
+        "implementation": "strategy.py managed entry sizing"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Existing signal/bracket exits and shutdown reduce-only cleanup remain in source.",
+        "implementation": "strategy.py entry and on_stop paths"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Typed pre-submit sizing events are emitted; Runtime owns adapter effect and reconciliation handling.",
+        "implementation": "algorover_backtest_core runtime events"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Preset and Manifest declare every managed field and strategy parameter.",
+        "implementation": "marketplace.json and configs/default.json"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "distribution": "all",
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 0.40336169005000555,
+    "max_drawdown_pct": 0.16481912630000872,
+    "sharpe": 1.2954948021937858
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "ATR 및 변동성 지수 추세 추적",
+      "summary": "EMA 모멘텀과 추세 혼잡도로 ATR 렌코 방향을 필터링한다.",
+      "description": "FMZ 437652이다. 혼잡도가 상단 밴드를 하향 교차하고 종가가 빠른 EMA와 일치할 때 일봉 ATR 렌코 방향을 거래하며 고정 틱 청산을 사용한다."
+    },
+    "zh-CN": {
+      "name": "ATR 与波动率指数趋势跟踪",
+      "summary": "以 EMA 动量和震荡度过滤 ATR 砖形图方向。",
+      "description": "震荡度下穿其上轨且收盘价与快速 EMA 方向一致时，按日线 ATR 砖形图方向交易，采用固定跳数出场。"
+    },
+    "zh-TW": {
+      "name": "ATR 與波動率指數趨勢跟蹤",
+      "summary": "以 EMA 動量和震蕩度過濾 ATR 磚形圖方向。",
+      "description": "震蕩度下穿其上軌且收盤價與快速 EMA 方向一致時，按日線 ATR 磚形圖方向交易，採用固定跳數出場。"
+    }
+  },
+  "runtime_contract": "v3_managed_sizing",
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "9e52f6dab52ec952133cae3f1ab77aa66066e76763098f88fc573d34f542ce72",
+    "samples": 119,
+    "events": {
+      "Bar": 90,
+      "OrderInitialized": 4,
+      "command_reserved": 4,
+      "OrderSubmitted": 4,
+      "command_completed": 4,
+      "OrderFilled": 4,
+      "AccountState": 4,
+      "PositionOpened": 2,
+      "PositionClosed": 2,
+      "run_completed": 1
+    },
+    "opening_fills": 2,
+    "leverage": 1.0,
+    "minimum_current_equity": 99835.18087370001,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 9999.151,
+        "sample": {
+          "timestamp_ns": 1789776000000000000,
+          "event": "OrderFilled",
+          "current_equity": 99995.0004245,
+          "leverage": 1.0,
+          "gross_exposure": 9999.151,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 9999.151,
+          "equivalent_leverage": 0.09999650940098487,
+          "total_exposure_fraction": 0.09999650940098487
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 9999.151,
+        "sample": {
+          "timestamp_ns": 1789776000000000000,
+          "event": "command_reserved",
+          "current_equity": 100000.0,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 9999.151,
+          "total_exposure": 9999.151,
+          "equivalent_leverage": 0.09999150999999999,
+          "total_exposure_fraction": 0.09999150999999999
+        }
+      },
+      "max_total_exposure": {
+        "value": 9999.151,
+        "sample": {
+          "timestamp_ns": 1789776000000000000,
+          "event": "command_reserved",
+          "current_equity": 100000.0,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 9999.151,
+          "total_exposure": 9999.151,
+          "equivalent_leverage": 0.09999150999999999,
+          "total_exposure_fraction": 0.09999150999999999
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.10000336066531922,
+        "sample": {
+          "timestamp_ns": 1791417600000000000,
+          "event": "OrderFilled",
+          "current_equity": 99835.18087370001,
+          "leverage": 1.0,
+          "gross_exposure": 9983.8536,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 9983.8536,
+          "equivalent_leverage": 0.10000336066531922,
+          "total_exposure_fraction": 0.10000336066531922
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.10000336066531922,
+        "sample": {
+          "timestamp_ns": 1791417600000000000,
+          "event": "OrderFilled",
+          "current_equity": 99835.18087370001,
+          "leverage": 1.0,
+          "gross_exposure": 9983.8536,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 9983.8536,
+          "equivalent_leverage": 0.10000336066531922,
+          "total_exposure_fraction": 0.10000336066531922
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261030-011705-535168",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "42c5f3b098918c91e5f492c5c1b4ad3a62634e64b2e9e2b840d108ee58af41e1",
+      "preset_sha256": "45abc8a665294e7cd67fea9ae8af722a2b3d59d00f726fd829071874007329fa"
+    },
+    "artifact_sha256": "1175ee511f6d2ddddead5a0608f2189a1832950054a6b854bf7769a0b33721b9"
+  }
+}

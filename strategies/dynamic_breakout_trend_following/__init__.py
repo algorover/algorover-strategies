@@ -1,0 +1,4 @@
+from strategies.dynamic_breakout_trend_following.strategy import DynamicBreakoutTrendFollowing
+from strategies.dynamic_breakout_trend_following.strategy import DynamicBreakoutTrendFollowingConfig
+
+__all__ = ["DynamicBreakoutTrendFollowing", "DynamicBreakoutTrendFollowingConfig"]

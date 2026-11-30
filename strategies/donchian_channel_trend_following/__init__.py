@@ -1,0 +1,5 @@
+from strategies.donchian_channel_trend_following.strategy import DonchianChannelTrendFollowing
+from strategies.donchian_channel_trend_following.strategy import DonchianChannelTrendFollowingConfig
+
+
+__all__ = ["DonchianChannelTrendFollowing", "DonchianChannelTrendFollowingConfig"]

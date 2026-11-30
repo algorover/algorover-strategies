@@ -1,0 +1,3 @@
+from strategies.intraday_1h_sma_trend_multi_asset.strategy import Intraday1hSmaTrendMultiAsset, Intraday1hSmaTrendMultiAssetConfig
+
+__all__ = ["Intraday1hSmaTrendMultiAsset", "Intraday1hSmaTrendMultiAssetConfig"]

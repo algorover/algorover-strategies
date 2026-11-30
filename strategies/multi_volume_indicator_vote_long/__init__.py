@@ -1,0 +1,4 @@
+from strategies.multi_volume_indicator_vote_long.strategy import MultiVolumeIndicatorVoteLong
+from strategies.multi_volume_indicator_vote_long.strategy import MultiVolumeIndicatorVoteLongConfig
+
+__all__ = ["MultiVolumeIndicatorVoteLong", "MultiVolumeIndicatorVoteLongConfig"]

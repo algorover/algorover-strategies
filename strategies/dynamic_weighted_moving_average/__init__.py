@@ -1,0 +1,5 @@
+from strategies.dynamic_weighted_moving_average.strategy import DynamicWeightedMovingAverage
+from strategies.dynamic_weighted_moving_average.strategy import DynamicWeightedMovingAverageConfig
+
+
+__all__ = ["DynamicWeightedMovingAverage", "DynamicWeightedMovingAverageConfig"]

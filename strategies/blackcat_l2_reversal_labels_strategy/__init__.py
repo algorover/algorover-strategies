@@ -1,0 +1,5 @@
+from strategies.blackcat_l2_reversal_labels_strategy.strategy import BlackcatL2ReversalLabelsStrategy
+from strategies.blackcat_l2_reversal_labels_strategy.strategy import BlackcatL2ReversalLabelsStrategyConfig
+
+
+__all__ = ["BlackcatL2ReversalLabelsStrategy", "BlackcatL2ReversalLabelsStrategyConfig"]

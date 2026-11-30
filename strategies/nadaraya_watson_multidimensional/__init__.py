@@ -1,0 +1,5 @@
+from strategies.nadaraya_watson_multidimensional.strategy import NadarayaWatsonMultidimensional
+from strategies.nadaraya_watson_multidimensional.strategy import NadarayaWatsonMultidimensionalConfig
+
+
+__all__ = ["NadarayaWatsonMultidimensional", "NadarayaWatsonMultidimensionalConfig"]

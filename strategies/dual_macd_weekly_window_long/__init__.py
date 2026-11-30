@@ -1,0 +1,4 @@
+from strategies.dual_macd_weekly_window_long.strategy import DualMacdWeeklyWindowLong
+from strategies.dual_macd_weekly_window_long.strategy import DualMacdWeeklyWindowLongConfig
+
+__all__ = ["DualMacdWeeklyWindowLong", "DualMacdWeeklyWindowLongConfig"]

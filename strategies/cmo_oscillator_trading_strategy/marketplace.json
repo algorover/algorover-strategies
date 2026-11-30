@@ -1,0 +1,403 @@
+{
+  "manifest_version": 2,
+  "slug": "cmo-oscillator-trading-strategy",
+  "version": "2.0.4",
+  "name": "CMO Oscillator Trading Strategy",
+  "summary": "Three-window absolute CMO extremes reverse between long and short positions.",
+  "description": "Native NautilusTrader migration of FMZ 427300. It enters long when the averaged absolute CMO exceeds the upper band, enters short below the lower band, and retains the prior regime between thresholds.",
+  "taxonomy": {
+    "primary_profit_style": "reversal",
+    "secondary_profit_styles": [],
+    "strategy_family": "mean_reversion",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "ETH"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "30-minute"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 150000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-225805-079245",
+    "artifact_sha256": "bf622ded3339f8a13c68414344f65a605bb11432b4c9e7d8804bb74af738b633",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 135,
+      "return_pct": -29.405681957660168,
+      "annualized_return_pct": -75.66284396409296,
+      "max_drawdown_pct": 33.89276460530118,
+      "sharpe": -2.1108251141491152,
+      "sortino": -2.6212883709803227,
+      "profit_factor": 0.6543946018971886,
+      "median_holding_minutes": 510.0,
+      "p90_holding_minutes": 2490.0,
+      "trades_per_30d": 45.0,
+      "max_inactive_days": 4.3125,
+      "max_consecutive_losses": 8,
+      "loss_trade_ratio": 0.5407407407407407,
+      "worst_trade_pct": 7.713,
+      "tail_loss_p95_pct": 4.249,
+      "long_trade_ratio": 0.4962962962962963,
+      "short_trade_ratio": 0.5037037037037037,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "623b6fa69fab91b7fd0b702b51f329a61c00abc1abb45f22a0d1dc8db999f40a",
+      "preset_sha256": "0fd3e7a9848f2c3dc6fc2c4cac0b088c08f72fff6b08d7ed5f10bdd0623f86d3"
+    }
+  },
+  "distribution": "research",
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": -29.405681957660168,
+    "max_drawdown_pct": 33.89276460530118,
+    "sharpe": -2.1108251141491152
+  },
+  "risk_profile": "aggressive",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX",
+      "DIGIFINEX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "CMO 오실레이터 거래 전략",
+      "summary": "세 구간 절대 CMO 극값으로 롱·숏 포지션을 반전한다.",
+      "description": "평균 절대 CMO가 상단을 넘으면 매수하고 하단 아래이면 매도하며 임계값 사이에서 이전 국면을 유지한다."
+    },
+    "zh-CN": {
+      "name": "CMO 振荡器交易策略",
+      "summary": "三个窗口的绝对 CMO 极值驱动多空持仓反转。",
+      "description": "平均绝对 CMO 超过上轨时做多，低于下轨时做空，阈值之间保留此前状态。"
+    },
+    "zh-TW": {
+      "name": "CMO 振蕩器交易策略",
+      "summary": "三個窗口的絕對 CMO 極值驅動多空持倉反轉。",
+      "description": "平均絕對 CMO 超過上軌時做多，低於下軌時做空，閾值之間保留此前狀態。"
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "account_currency"
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction"
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "unit": "fraction"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier"
+    },
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string"
+    },
+    {
+      "name": "length1",
+      "path": "strategy.length1",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    },
+    {
+      "name": "length2",
+      "path": "strategy.length2",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    },
+    {
+      "name": "length3",
+      "path": "strategy.length3",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    },
+    {
+      "name": "top_band",
+      "path": "strategy.top_band",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "low_band",
+      "path": "strategy.low_band",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number"
+    },
+    {
+      "name": "trade_reverse",
+      "path": "strategy.trade_reverse",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "boolean"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "v3_exposure_cap",
+      "kind": "position_control",
+      "trigger": "Current equity, filled gross exposure, reserved opening exposure, and max equivalent leverage are checked before each opening order.",
+      "basis": "current_equity_and_exposure_snapshot",
+      "check_frequency": "on_order",
+      "action": "reject_opening_order",
+      "loss_exit": false
+    },
+    {
+      "id": "cmo_regime_exit",
+      "kind": "signal_exit",
+      "trigger": "CMO regime changes to the opposite trading side while holding a position.",
+      "basis": "actual_position",
+      "check_frequency": "on_bar",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": false
+    },
+    {
+      "id": "shutdown_close",
+      "kind": "shutdown_protection",
+      "trigger": "Strategy stops.",
+      "basis": "actual_position",
+      "check_frequency": "on_shutdown",
+      "action": "cancel_orders_and_close_reduce_only",
+      "loss_exit": false
+    }
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "current_equity_exposure_cap",
+    "reduce_only_exits"
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "2.0.3",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Current-equity cap includes filled gross and reserved opening-order exposure; explicit sizing arguments, bounded preset fields, blocking-exposure behavior check, installed core exposure_gate, and current authoritative replay are verified.",
+        "implementation": "strategy.py managed sizing; configs/default.json; algorover_backtest_core.exposure_gate"
+      },
+      "risk_exit": {
+        "result": "pending",
+        "evidence": "Signal reversal/flat requests and shutdown close use actual-position reduce-only orders, but no independent loss, time, or strategy-invalidity exit is demonstrated.",
+        "implementation": "strategy.py signal exit and on_stop; risk_controls signal_exit",
+        "reason": "A safe independent risk-reduction trigger must be designed and tested before Live admission."
+      },
+      "exception_protection": {
+        "result": "pending",
+        "evidence": "Focused tests cover selected rejected/canceled orders and stale opening cancellation; this batch has no complete data-failure, disconnect, restart, and unknown-fill recovery evidence for the installed Runtime.",
+        "implementation": "strategy.py order callbacks; shared Runtime exception guards",
+        "reason": "Verify the applicable shared Runtime capability and abnormal-state recovery tests before Live admission."
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Strict Manifest extension validation matches current source/preset hashes, public max-equivalent-leverage and private measured exposure envelope; authoritative replay was applied to current bytes.",
+        "implementation": "marketplace.json parameter_definitions and risk_controls; configs/default.json; strategy.py"
+      }
+    },
+    "consumption_status": "research_only",
+    "strategy_source_sha256": "623b6fa69fab91b7fd0b702b51f329a61c00abc1abb45f22a0d1dc8db999f40a",
+    "preset_sha256": "0fd3e7a9848f2c3dc6fc2c4cac0b088c08f72fff6b08d7ed5f10bdd0623f86d3"
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "06a7f5bf29e92921da18aba08f63466ae48dcd48997646d2a7f87b17306bb61a",
+    "samples": 6211,
+    "events": {
+      "Bar": 4320,
+      "OrderInitialized": 270,
+      "command_reserved": 270,
+      "OrderSubmitted": 270,
+      "command_completed": 270,
+      "OrderFilled": 270,
+      "AccountState": 270,
+      "PositionOpened": 135,
+      "PositionClosed": 135,
+      "run_completed": 1
+    },
+    "opening_fills": 135,
+    "leverage": 1.0,
+    "minimum_current_equity": 69500.44796999001,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 104965.45098000001,
+        "sample": {
+          "timestamp_ns": 1789135200000000000,
+          "event": "Bar",
+          "current_equity": 95014.48583440999,
+          "leverage": 1.0,
+          "gross_exposure": 104965.45098000001,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 104965.45098000001,
+          "equivalent_leverage": 1.1047310318863635,
+          "total_exposure_fraction": 1.1047310318863635
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 98353.57856,
+        "sample": {
+          "timestamp_ns": 1787198400000000000,
+          "event": "command_reserved",
+          "current_equity": 103530.40425403,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 98353.57856,
+          "total_exposure": 98353.57856,
+          "equivalent_leverage": 0.9499970493563634,
+          "total_exposure_fraction": 0.9499970493563634
+        }
+      },
+      "max_total_exposure": {
+        "value": 104965.45098000001,
+        "sample": {
+          "timestamp_ns": 1789135200000000000,
+          "event": "Bar",
+          "current_equity": 95014.48583440999,
+          "leverage": 1.0,
+          "gross_exposure": 104965.45098000001,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 104965.45098000001,
+          "equivalent_leverage": 1.1047310318863635,
+          "total_exposure_fraction": 1.1047310318863635
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 1.1047310318863635,
+        "sample": {
+          "timestamp_ns": 1789135200000000000,
+          "event": "Bar",
+          "current_equity": 95014.48583440999,
+          "leverage": 1.0,
+          "gross_exposure": 104965.45098000001,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 104965.45098000001,
+          "equivalent_leverage": 1.1047310318863635,
+          "total_exposure_fraction": 1.1047310318863635
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 1.1047310318863635,
+        "sample": {
+          "timestamp_ns": 1789135200000000000,
+          "event": "Bar",
+          "current_equity": 95014.48583440999,
+          "leverage": 1.0,
+          "gross_exposure": 104965.45098000001,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 104965.45098000001,
+          "equivalent_leverage": 1.1047310318863635,
+          "total_exposure_fraction": 1.1047310318863635
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-225805-079245",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "623b6fa69fab91b7fd0b702b51f329a61c00abc1abb45f22a0d1dc8db999f40a",
+      "preset_sha256": "0fd3e7a9848f2c3dc6fc2c4cac0b088c08f72fff6b08d7ed5f10bdd0623f86d3"
+    },
+    "artifact_sha256": "bf622ded3339f8a13c68414344f65a605bb11432b4c9e7d8804bb74af738b633"
+  }
+}

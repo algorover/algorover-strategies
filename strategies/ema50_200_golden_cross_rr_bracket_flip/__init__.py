@@ -1,0 +1,4 @@
+from strategies.ema50_200_golden_cross_rr_bracket_flip.strategy import Ema50200GoldenCrossRrBracketFlip
+from strategies.ema50_200_golden_cross_rr_bracket_flip.strategy import Ema50200GoldenCrossRrBracketFlipConfig
+
+__all__ = ["Ema50200GoldenCrossRrBracketFlip", "Ema50200GoldenCrossRrBracketFlipConfig"]

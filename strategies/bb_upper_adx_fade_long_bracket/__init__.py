@@ -1,0 +1,4 @@
+from strategies.bb_upper_adx_fade_long_bracket.strategy import BbUpperAdxFadeLongBracket
+from strategies.bb_upper_adx_fade_long_bracket.strategy import BbUpperAdxFadeLongBracketConfig
+
+__all__ = ["BbUpperAdxFadeLongBracket", "BbUpperAdxFadeLongBracketConfig"]

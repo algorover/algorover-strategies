@@ -1,0 +1,4 @@
+from strategies.macd_histogram_zero_cross_flip.strategy import MacdHistogramZeroCrossFlip
+from strategies.macd_histogram_zero_cross_flip.strategy import MacdHistogramZeroCrossFlipConfig
+
+__all__ = ["MacdHistogramZeroCrossFlip", "MacdHistogramZeroCrossFlipConfig"]

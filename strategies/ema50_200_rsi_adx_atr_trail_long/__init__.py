@@ -1,0 +1,4 @@
+from strategies.ema50_200_rsi_adx_atr_trail_long.strategy import Ema50200RsiAdxAtrTrailLong
+from strategies.ema50_200_rsi_adx_atr_trail_long.strategy import Ema50200RsiAdxAtrTrailLongConfig
+
+__all__ = ["Ema50200RsiAdxAtrTrailLong", "Ema50200RsiAdxAtrTrailLongConfig"]

@@ -1,0 +1,489 @@
+{
+  "manifest_version": 2,
+  "slug": "momentum-direction-divergence",
+  "version": "2.1.2",
+  "name": "Momentum Direction Divergence",
+  "summary": "Ergodic CSI direction strategy using ATR and ADX momentum.",
+  "description": "The smoothed Ergodic CSI switches between persistent long and short direction signals on daily bars. The source has no protective exit; this port adds a percentage stop from the average entry and sizes entries as a managed capital fraction.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "HYPE"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-day"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-232620-547646",
+    "artifact_sha256": "25d8fcf2334bfd2a4740f5b0cadd41f310eb69d3003185881bba4710e15f4291",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 2,
+      "return_pct": 0.025567264040000738,
+      "annualized_return_pct": 0.10379892129606105,
+      "max_drawdown_pct": 0.022985581891310503,
+      "sharpe": 1.487339577278087,
+      "sortino": 13.897099251823146,
+      "profit_factor": 9.100572398632824,
+      "median_holding_minutes": 59040.0,
+      "p90_holding_minutes": 115200.0,
+      "trades_per_30d": 0.6666666666666666,
+      "max_inactive_days": 81.0,
+      "max_consecutive_losses": 1,
+      "loss_trade_ratio": 0.5,
+      "worst_trade_pct": 5.032,
+      "tail_loss_p95_pct": 5.032,
+      "long_trade_ratio": 1.0,
+      "short_trade_ratio": 0.0,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "14c4e32dcdef01f9512ad76d9c8ceed16615afd8974a4ab93141c2d8fbcb26a8",
+      "preset_sha256": "fcb94bf8599b7d837b60d209e129c4a6d41915dd05eddd51a13960e81bc2caf3"
+    }
+  },
+  "distribution": "all",
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 0.025567264040000738,
+    "max_drawdown_pct": 0.022985581891310503,
+    "sharpe": 1.487339577278087
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "모멘텀 방향 다이버전스",
+      "summary": "ATR·ADX 모멘텀을 사용하는 Ergodic CSI 방향 전략.",
+      "description": "평활 Ergodic CSI가 일봉에서 지속 롱·숏 방향 신호를 전환한다. 원본에는 보호 청산이 없으며, 이 이식판은 평균 진입가 대비 백분율 손절을 추가하고 관리형 자본 비율로 수량을 산정한다."
+    },
+    "zh-CN": {
+      "name": "动量方向背离",
+      "summary": "使用 ATR 和 ADX 动量的 Ergodic CSI 方向策略。",
+      "description": "平滑 Ergodic CSI 在日线上切换持续多空方向信号。源策略没有保护性出场；本移植版新增相对平均入场价的百分比止损，并按托管资金比例定量。"
+    },
+    "zh-TW": {
+      "name": "動量方向背離",
+      "summary": "使用 ATR 和 ADX 動量的 Ergodic CSI 方向策略。",
+      "description": "平滑 Ergodic CSI 在日線上切換持續多空方向信號。源策略沒有保護性出場；本移植版新增相對平均進場價的百分比停損，並按託管資金比例定量。"
+    }
+  },
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening order",
+      "basis": "Runtime current equity, gross position and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "shared sizing and engine exposure hard gate; one long or short position; a reversal closes reduce-only and opens the opposite side only after on_position_closed proves flat with nothing pending"
+    },
+    {
+      "id": "strategy_exit",
+      "kind": "risk_exit",
+      "trigger": "completed signal bar breaches stop_loss_pct from the actual average entry price (low for long, high for short), or a net position without a strategy position record",
+      "basis": "cache position avg_px_open and signal bar high/low",
+      "check_frequency": "signal bar (1-day)",
+      "action": "cancel open orders and reduce-only close; latch until actually flat with no pending orders; no entry on that path",
+      "loss_exit": true
+    },
+    {
+      "id": "runtime_exception",
+      "kind": "exception_protection",
+      "trigger": "reject, partial/unknown fill, disconnect or unreconciled restart",
+      "basis": "Live exception capabilities 1.0.0 checked by apply_manifest_exception_preflight",
+      "check_frequency": "startup and execution events",
+      "action": "Runtime blocks new openings; reconciliation and recovery remain Runtime owned"
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cache orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "drop deferred entry, cancel orders and reduce-only close"
+    }
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Risk exits require data delivery and executable venue orders; fills are not guaranteed.",
+    "Live exception protection depends on Runtime capabilities 1.0.0; no strategy-local execution retry.",
+    "Exposure evidence samples native engine events and bar marks, not unseen intra-bar ticks or future markets.",
+    "The legacy hard-coded 1 HYPE quantity is mapped to a capital fraction at the benchmark-window median price, so the HYPE quantity per entry now varies inversely with price.",
+    "stop_loss_pct is a completed-bar check on 1-day bars, not a resting venue stop order; the close executes at market after the breach and can slip past the level.",
+    "A reversal's opposite entry is submitted only after the close fills on the same bar; if the close is still pending when the bar ends, that reversal entry is dropped."
+  ],
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "r",
+      "path": "strategy.r",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars",
+      "description": "Ergodic CSI smoothing length.",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "adx_length",
+      "path": "strategy.adx_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "big_point_value",
+      "path": "strategy.big_point_value",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Source point value used in the CSI scaling.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "smoothing_length",
+      "path": "strategy.smoothing_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "sell_zone",
+      "path": "strategy.sell_zone",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Short direction threshold for the smoothed CSI.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "buy_zone",
+      "path": "strategy.buy_zone",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Long direction threshold for the smoothed CSI.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "reverse",
+      "path": "strategy.reverse",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Invert the source trade direction."
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "days",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0.1,
+        "exclusive_maximum": 100
+      },
+      "unit": "percent",
+      "description": "Added V3 loss exit (not in the source strategy): distance from the actual average entry price, checked on completed 1-day bars; cannot be disabled."
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "settlement currency",
+      "description": "Sizing budget base; the preset matches the backtest venue starting_balance. Not used as the exposure-cap base."
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 5.0
+      },
+      "unit": "multiple",
+      "description": "Order budget multiple, also applied as the venue/account leverage setting; bounded by execution_profile.maximum_supported_leverage."
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1.0
+      },
+      "unit": "fraction",
+      "description": "Fraction of initial_capital x leverage per opening order; preset maps the legacy hard-coded 1 HYPE quantity: median daily close 61.133 USDT (HYPEUSDT Binance USD-M 1d closes 2026-05-22..2026-08-19, 90 bars, benchmark window 2026-05-22..2026-08-20) / (initial_capital 100000 x leverage 1) = 0.00061133."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple",
+      "description": "Maximum gross notional divided by Runtime current equity, independent of order leverage."
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      },
+      "unit": "fraction",
+      "description": "Measured strategy envelope: gross position plus reserved opening notional divided by current equity x leverage. Single long or short position; reversals close first and open only when flat (candidate 0.00061133 x 1.2 = 0.0007336). The preset value is a candidate pending authoritative replay exposure_measurement. Not a Workspace risk parameter or a future guarantee."
+    }
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "2.1.0",
+    "strategy_source_sha256": "14c4e32dcdef01f9512ad76d9c8ceed16615afd8974a4ab93141c2d8fbcb26a8",
+    "preset_sha256": "fcb94bf8599b7d837b60d209e129c4a6d41915dd05eddd51a13960e81bc2caf3",
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "2026-10-29: current-core V3 batch contracts pass, including filled/reserved exposure rejection and explicit snapshot AST checks. Package tests: 19 passed, no failures/skips.",
+        "implementation": "scripts/test_v3_rows_2601_2700_contract.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "2026-10-29 current package risk-exit tests passed: test_v3_long_and_short_stop_cancel_close_reduce_only_and_latch, test_v3_exit_latch_holds_until_flat_without_pending",
+        "implementation": "strategy.py risk exit / exit latch / on_stop; package tests"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "2026-10-29: current audited core exposure_gate, order_sizing and runtime_events suites: 46 tests passed. Engine-state enforcement and fail-closed behavior reused; no claim of new live venue tests.",
+        "implementation": "strategy-agent python/algorover-live tests test_v2_runtime_preflight.py, test_v3_opening_reservations.py"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "2026-10-29: parameter definitions validated against unchanged current preset; current V3 batch contracts and 19 package tests pass. Benchmark freshness is a separate authoritative replay gate.",
+        "implementation": "configs/default.json; marketplace.json; batch contract test; scripts/audit_v3_exposure_measurements.py"
+      }
+    }
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "b7e569e509bb6a4f115381f0891d551bb76fd24e049987aca926b32d5d690509",
+    "samples": 119,
+    "events": {
+      "Bar": 90,
+      "OrderInitialized": 4,
+      "command_reserved": 4,
+      "OrderSubmitted": 4,
+      "command_completed": 4,
+      "OrderFilled": 4,
+      "AccountState": 4,
+      "PositionOpened": 2,
+      "PositionClosed": 2,
+      "run_completed": 1
+    },
+    "opening_fills": 2,
+    "leverage": 1.0,
+    "minimum_current_equity": 99995.46096088999,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 106.931,
+        "sample": {
+          "timestamp_ns": 1790121600000000000,
+          "event": "Bar",
+          "current_equity": 100043.14926089,
+          "leverage": 1.0,
+          "gross_exposure": 106.931,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 106.931,
+          "equivalent_leverage": 0.0010688487996429225,
+          "total_exposure_fraction": 0.0010688487996429225
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 60.939710000000005,
+        "sample": {
+          "timestamp_ns": 1785974400000000000,
+          "event": "command_reserved",
+          "current_equity": 100000.0,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 60.939710000000005,
+          "total_exposure": 60.939710000000005,
+          "equivalent_leverage": 0.0006093971000000001,
+          "total_exposure_fraction": 0.0006093971000000001
+        }
+      },
+      "max_total_exposure": {
+        "value": 106.931,
+        "sample": {
+          "timestamp_ns": 1790121600000000000,
+          "event": "Bar",
+          "current_equity": 100043.14926089,
+          "leverage": 1.0,
+          "gross_exposure": 106.931,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 106.931,
+          "equivalent_leverage": 0.0010688487996429225,
+          "total_exposure_fraction": 0.0010688487996429225
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.0010688487996429225,
+        "sample": {
+          "timestamp_ns": 1790121600000000000,
+          "event": "Bar",
+          "current_equity": 100043.14926089,
+          "leverage": 1.0,
+          "gross_exposure": 106.931,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 106.931,
+          "equivalent_leverage": 0.0010688487996429225,
+          "total_exposure_fraction": 0.0010688487996429225
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.0010688487996429225,
+        "sample": {
+          "timestamp_ns": 1790121600000000000,
+          "event": "Bar",
+          "current_equity": 100043.14926089,
+          "leverage": 1.0,
+          "gross_exposure": 106.931,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 106.931,
+          "equivalent_leverage": 0.0010688487996429225,
+          "total_exposure_fraction": 0.0010688487996429225
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-232620-547646",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "14c4e32dcdef01f9512ad76d9c8ceed16615afd8974a4ab93141c2d8fbcb26a8",
+      "preset_sha256": "fcb94bf8599b7d837b60d209e129c4a6d41915dd05eddd51a13960e81bc2caf3"
+    },
+    "artifact_sha256": "25d8fcf2334bfd2a4740f5b0cadd41f310eb69d3003185881bba4710e15f4291"
+  }
+}

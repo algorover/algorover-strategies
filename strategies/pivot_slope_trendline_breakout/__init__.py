@@ -1,0 +1,4 @@
+from strategies.pivot_slope_trendline_breakout.strategy import PivotSlopeTrendlineBreakout
+from strategies.pivot_slope_trendline_breakout.strategy import PivotSlopeTrendlineBreakoutConfig
+
+__all__ = ["PivotSlopeTrendlineBreakout", "PivotSlopeTrendlineBreakoutConfig"]

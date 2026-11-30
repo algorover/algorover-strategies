@@ -1,0 +1,5 @@
+from strategies.dual_ema_crossover_trend_strategy.strategy import DualEmaCrossoverTrendStrategy
+from strategies.dual_ema_crossover_trend_strategy.strategy import DualEmaCrossoverTrendStrategyConfig
+
+
+__all__ = ["DualEmaCrossoverTrendStrategy", "DualEmaCrossoverTrendStrategyConfig"]

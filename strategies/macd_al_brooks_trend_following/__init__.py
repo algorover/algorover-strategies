@@ -1,0 +1,5 @@
+from strategies.macd_al_brooks_trend_following.strategy import MacdAlBrooksTrendFollowing
+from strategies.macd_al_brooks_trend_following.strategy import MacdAlBrooksTrendFollowingConfig
+
+
+__all__ = ["MacdAlBrooksTrendFollowing", "MacdAlBrooksTrendFollowingConfig"]

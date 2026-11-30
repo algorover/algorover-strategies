@@ -1,0 +1,5 @@
+from strategies.dual_direction_smma_crossover.strategy import DualDirectionSmmaCrossover
+from strategies.dual_direction_smma_crossover.strategy import DualDirectionSmmaCrossoverConfig
+
+
+__all__ = ["DualDirectionSmmaCrossover", "DualDirectionSmmaCrossoverConfig"]

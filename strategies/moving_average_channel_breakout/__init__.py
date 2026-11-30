@@ -1,0 +1,5 @@
+from strategies.moving_average_channel_breakout.strategy import MovingAverageChannelBreakout
+from strategies.moving_average_channel_breakout.strategy import MovingAverageChannelBreakoutConfig
+
+
+__all__ = ["MovingAverageChannelBreakout", "MovingAverageChannelBreakoutConfig"]

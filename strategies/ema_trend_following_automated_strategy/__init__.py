@@ -1,0 +1,5 @@
+from strategies.ema_trend_following_automated_strategy.strategy import EmaTrendFollowingStrategy
+from strategies.ema_trend_following_automated_strategy.strategy import EmaTrendFollowingStrategyConfig
+
+
+__all__ = ["EmaTrendFollowingStrategy", "EmaTrendFollowingStrategyConfig"]

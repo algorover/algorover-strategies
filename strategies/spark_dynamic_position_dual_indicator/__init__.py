@@ -1,0 +1,5 @@
+from strategies.spark_dynamic_position_dual_indicator.strategy import SparkDynamicPositionDualIndicator
+from strategies.spark_dynamic_position_dual_indicator.strategy import SparkDynamicPositionDualIndicatorConfig
+
+
+__all__ = ["SparkDynamicPositionDualIndicator", "SparkDynamicPositionDualIndicatorConfig"]

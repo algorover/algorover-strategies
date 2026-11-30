@@ -1,0 +1,4 @@
+from strategies.ssl_channel_atr_money_management.strategy import SslChannelAtrMoneyManagement
+from strategies.ssl_channel_atr_money_management.strategy import SslChannelAtrMoneyManagementConfig
+
+__all__ = ["SslChannelAtrMoneyManagement", "SslChannelAtrMoneyManagementConfig"]

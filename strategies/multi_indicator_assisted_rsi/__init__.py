@@ -1,0 +1,4 @@
+from strategies.multi_indicator_assisted_rsi.strategy import MultiIndicatorAssistedRsi
+from strategies.multi_indicator_assisted_rsi.strategy import MultiIndicatorAssistedRsiConfig
+
+__all__ = ["MultiIndicatorAssistedRsi", "MultiIndicatorAssistedRsiConfig"]

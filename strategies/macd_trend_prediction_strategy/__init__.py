@@ -1,0 +1,5 @@
+from strategies.macd_trend_prediction_strategy.strategy import MacdTrendPredictionStrategy
+from strategies.macd_trend_prediction_strategy.strategy import MacdTrendPredictionStrategyConfig
+
+
+__all__ = ["MacdTrendPredictionStrategy", "MacdTrendPredictionStrategyConfig"]

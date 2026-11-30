@@ -1,0 +1,481 @@
+{
+  "manifest_version": 2,
+  "slug": "daily-open-ema-trail-flip",
+  "version": "1.0.3",
+  "name": "Daily Open EMA Trail Flip",
+  "summary": "Prior-day open bias with EMA stack entries and percent trailing stop flip.",
+  "description": "Uses prior daily open/close plus rescaled EMAs on hour-level bars within a UTC session window; long/short flip with trailing stop. Source shorter period remapped to hour-level.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "ETH"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-hour",
+      "1-day"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 150000,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-21"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261030-011500-381074",
+    "artifact_sha256": "ce07bf868744ca06506a2fe37f7caeb672649780f87d23703b5993a13c54255d",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 143,
+      "return_pct": -3.825489955999961,
+      "annualized_return_pct": -14.640242238036183,
+      "max_drawdown_pct": 15.521991024086246,
+      "sharpe": -0.4416235547228473,
+      "sortino": -0.578131215855222,
+      "profit_factor": 0.8774365316850903,
+      "median_holding_minutes": 60.0,
+      "p90_holding_minutes": 120.0,
+      "trades_per_30d": 47.666666666666664,
+      "max_inactive_days": 6.458333333333333,
+      "max_consecutive_losses": 7,
+      "loss_trade_ratio": 0.38461538461538464,
+      "worst_trade_pct": 5.395,
+      "tail_loss_p95_pct": 1.9689999999999999,
+      "long_trade_ratio": 0.6153846153846154,
+      "short_trade_ratio": 0.38461538461538464,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "21154b4dc784b18583a0f7bcb9452922f9202862bc4f61c5b2fc31f48a757e33",
+      "preset_sha256": "6208fd68483becdcb8a768b39122f0d93c2d42e50d0f5b01539fbae97faf6208"
+    }
+  },
+  "distribution": "all",
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": -3.825489955999961,
+    "max_drawdown_pct": 15.521991024086246,
+    "sharpe": -0.4416235547228473
+  },
+  "risk_profile": "balanced",
+  "translations": {
+    "ko": {
+      "name": "일봉 시가 EMA 추적 전환",
+      "summary": "전일 시가 방향성에 EMA 배열 진입과 비율 추적 손절 전환을 결합한다.",
+      "description": "UTC 세션 구간의 시간봉 수준 봉에서 전일 시가·종가와 재조정 EMA를 사용해 롱·숏을 전환하고 추적 손절을 적용한다. 원본의 더 짧은 주기를 시간봉 수준으로 다시 매핑한다."
+    },
+    "zh-CN": {
+      "name": "日线开盘 EMA 跟踪反转",
+      "summary": "前日开盘方向结合 EMA 排列入场及百分比跟踪止损反转。",
+      "description": "在 UTC 时段窗口内，小时级别 K 线使用前日开收盘价及重缩放 EMA，进行多空反转并配有跟踪止损。源较短周期重映射为小时级别。"
+    },
+    "zh-TW": {
+      "name": "日線開盤 EMA 跟蹤反轉",
+      "summary": "前日開盤方向結合 EMA 排列入場及百分比跟蹤止損反轉。",
+      "description": "在 UTC 時段窗口內，小時級別 K 線使用前日開收盤價及重縮放 EMA，進行多空反轉並配有跟蹤止損。源較短週期重映射為小時級別。"
+    }
+  },
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening order",
+      "basis": "Runtime current equity, gross position and reserved opening orders",
+      "check_frequency": "per order",
+      "action": "shared sizing and engine exposure hard gate"
+    },
+    {
+      "id": "strategy_exit",
+      "kind": "risk_exit",
+      "trigger": "armed trailing stop, opposite enabled signal, or 168 signal bars held",
+      "basis": "actual entry price, signal high/low, holding counter",
+      "check_frequency": "signal bar",
+      "action": "cancel orders and reduce-only close; retain exit latch until actual flat",
+      "loss_exit": true
+    },
+    {
+      "id": "runtime_exception",
+      "kind": "exception_protection",
+      "trigger": "reject, partial/unknown fill, disconnect or unreconciled restart",
+      "basis": "Live exception capabilities 1.0.0 checked by apply_manifest_exception_preflight",
+      "check_frequency": "startup and execution events",
+      "action": "Runtime blocks new openings; reconciliation and recovery remain Runtime owned"
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cache orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "cancel orders and reduce-only close"
+    }
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Risk exits require data delivery and executable venue orders; fills are not guaranteed.",
+    "Live exception protection depends on Runtime capabilities 1.0.0; no strategy-local execution retry.",
+    "Exposure evidence samples native engine events and bar marks, not unseen intra-bar ticks or future markets."
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.0.1",
+    "strategy_source_sha256": "21154b4dc784b18583a0f7bcb9452922f9202862bc4f61c5b2fc31f48a757e33",
+    "preset_sha256": "6208fd68483becdcb8a768b39122f0d93c2d42e50d0f5b01539fbae97faf6208",
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "2026-10-29 current-core behavioral/AST exposure tests passed: scripts.test_v3_rows_700_799_contract::test_strategy_rejects_excess_exposure[daily_open_ema_trail_flip-position], scripts.test_v3_rows_700_799_contract::test_strategy_rejects_excess_exposure[daily_open_ema_trail_flip-reservation]",
+        "implementation": "strategy.py; scripts/test_v3_rows_700_799_contract.py; core exposure_gate; Live test_v3_opening_reservations.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "2026-10-29 current applicable risk-exit tests passed: test_trail_or_unarmed_timeout_closes_without_reentry[True-True], test_trail_or_unarmed_timeout_closes_without_reentry[True-False], test_trail_or_unarmed_timeout_closes_without_reentry[False-True]",
+        "implementation": "strategy.py on_bar/_advance; scripts/test_v3_rows_700_799_contract.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "2026-10-29 audited core exposure_gate, order_sizing, runtime_events: 46 passed. Applicable strategy tests passed; topology-inapplicable skips retained. No new live venue testing claimed.",
+        "implementation": "strategy-agent v2_runtime_preflight and exception_protection; test_v2_runtime_preflight.py"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "2026-10-29: 8 package tests passed, no failures; current preset parameter definitions validated. Existing channels and non-passed checks preserved. Authoritative replay remains a separate gate.",
+        "implementation": "configs/default.json; marketplace.json; batch replay"
+      }
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "daily_bar_type",
+      "path": "strategy.daily_bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "ema_fast",
+      "path": "strategy.ema_fast",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "ema_slow",
+      "path": "strategy.ema_slow",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "start_hour",
+      "path": "strategy.start_hour",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "end_hour",
+      "path": "strategy.end_hour",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "trail_activation_pct",
+      "path": "strategy.trail_activation_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "trail_offset_pct",
+      "path": "strategy.trail_offset_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0.001,
+        "exclusive_maximum": 100
+      },
+      "unit": "percent"
+    },
+    {
+      "name": "allow_long",
+      "path": "strategy.allow_long",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "allow_short",
+      "path": "strategy.allow_short",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "settlement currency"
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1.0
+      },
+      "unit": "fraction"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple",
+      "description": "Maximum gross notional divided by Runtime current equity, independent of order leverage."
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "fraction",
+      "description": "Measured historical gross position plus reserved opening notional divided by current equity and leverage. The configured ceiling is conservatively rounded from the independently verified exposure_measurement; it is not a Workspace risk parameter or a future guarantee."
+    },
+    {
+      "name": "max_hold_bars",
+      "path": "strategy.max_hold_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    }
+  ],
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "c5a0cd01003153b11b9aced846f718b07be9485db9efd8cb65df471d2dd88b7f",
+    "samples": 4253,
+    "events": {
+      "Bar": 2250,
+      "OrderInitialized": 286,
+      "command_reserved": 286,
+      "OrderSubmitted": 286,
+      "command_completed": 286,
+      "OrderFilled": 286,
+      "AccountState": 286,
+      "PositionOpened": 143,
+      "PositionClosed": 143,
+      "run_completed": 1
+    },
+    "opening_fills": 143,
+    "leverage": 1.0,
+    "minimum_current_equity": 90931.61299732,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 105190.43948,
+        "sample": {
+          "timestamp_ns": 1788512400000000000,
+          "event": "Bar",
+          "current_equity": 99508.05228692,
+          "leverage": 1.0,
+          "gross_exposure": 105190.43948,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 105190.43948,
+          "equivalent_leverage": 1.0571047976770311,
+          "total_exposure_fraction": 1.0571047976770311
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 102257.36573,
+        "sample": {
+          "timestamp_ns": 1787310000000000000,
+          "event": "command_reserved",
+          "current_equity": 107639.38935072001,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 102257.36573,
+          "total_exposure": 102257.36573,
+          "equivalent_leverage": 0.949999496901791,
+          "total_exposure_fraction": 0.949999496901791
+        }
+      },
+      "max_total_exposure": {
+        "value": 105190.43948,
+        "sample": {
+          "timestamp_ns": 1788512400000000000,
+          "event": "Bar",
+          "current_equity": 99508.05228692,
+          "leverage": 1.0,
+          "gross_exposure": 105190.43948,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 105190.43948,
+          "equivalent_leverage": 1.0571047976770311,
+          "total_exposure_fraction": 1.0571047976770311
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 1.0571047976770311,
+        "sample": {
+          "timestamp_ns": 1788512400000000000,
+          "event": "Bar",
+          "current_equity": 99508.05228692,
+          "leverage": 1.0,
+          "gross_exposure": 105190.43948,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 105190.43948,
+          "equivalent_leverage": 1.0571047976770311,
+          "total_exposure_fraction": 1.0571047976770311
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 1.0571047976770311,
+        "sample": {
+          "timestamp_ns": 1788512400000000000,
+          "event": "Bar",
+          "current_equity": 99508.05228692,
+          "leverage": 1.0,
+          "gross_exposure": 105190.43948,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 105190.43948,
+          "equivalent_leverage": 1.0571047976770311,
+          "total_exposure_fraction": 1.0571047976770311
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261030-011500-381074",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "21154b4dc784b18583a0f7bcb9452922f9202862bc4f61c5b2fc31f48a757e33",
+      "preset_sha256": "6208fd68483becdcb8a768b39122f0d93c2d42e50d0f5b01539fbae97faf6208"
+    },
+    "artifact_sha256": "ce07bf868744ca06506a2fe37f7caeb672649780f87d23703b5993a13c54255d"
+  }
+}

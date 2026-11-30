@@ -1,0 +1,4 @@
+from strategies.ema9_21_200_filter_cross_flip.strategy import Ema921200FilterCrossFlip
+from strategies.ema9_21_200_filter_cross_flip.strategy import Ema921200FilterCrossFlipConfig
+
+__all__ = ["Ema921200FilterCrossFlip", "Ema921200FilterCrossFlipConfig"]

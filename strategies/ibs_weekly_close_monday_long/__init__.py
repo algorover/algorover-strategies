@@ -1,0 +1,4 @@
+from strategies.ibs_weekly_close_monday_long.strategy import IbsWeeklyCloseMondayLong
+from strategies.ibs_weekly_close_monday_long.strategy import IbsWeeklyCloseMondayLongConfig
+
+__all__ = ["IbsWeeklyCloseMondayLong", "IbsWeeklyCloseMondayLongConfig"]

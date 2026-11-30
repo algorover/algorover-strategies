@@ -1,0 +1,5 @@
+from strategies.ema_crossover_trailing_stop.strategy import EmaCrossoverTrailingStopStrategy
+from strategies.ema_crossover_trailing_stop.strategy import EmaCrossoverTrailingStopStrategyConfig
+
+
+__all__ = ["EmaCrossoverTrailingStopStrategy", "EmaCrossoverTrailingStopStrategyConfig"]

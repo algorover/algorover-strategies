@@ -1,0 +1,4 @@
+from strategies.supertrend_dual_cci_scalp_flip.strategy import SupertrendDualCciScalpFlip
+from strategies.supertrend_dual_cci_scalp_flip.strategy import SupertrendDualCciScalpFlipConfig
+
+__all__ = ["SupertrendDualCciScalpFlip", "SupertrendDualCciScalpFlipConfig"]

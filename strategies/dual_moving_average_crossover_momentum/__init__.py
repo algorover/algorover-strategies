@@ -1,0 +1,5 @@
+from strategies.dual_moving_average_crossover_momentum.strategy import DualMovingAverageCrossoverMomentum
+from strategies.dual_moving_average_crossover_momentum.strategy import DualMovingAverageCrossoverMomentumConfig
+
+
+__all__ = ["DualMovingAverageCrossoverMomentum", "DualMovingAverageCrossoverMomentumConfig"]

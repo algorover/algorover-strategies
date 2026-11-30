@@ -1,0 +1,4 @@
+from strategies.ema12_26_macd_rsi_synergy_long.strategy import Ema1226MacdRsiSynergyLong
+from strategies.ema12_26_macd_rsi_synergy_long.strategy import Ema1226MacdRsiSynergyLongConfig
+
+__all__ = ["Ema1226MacdRsiSynergyLong", "Ema1226MacdRsiSynergyLongConfig"]

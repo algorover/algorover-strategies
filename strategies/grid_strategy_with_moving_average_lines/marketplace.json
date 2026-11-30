@@ -1,0 +1,499 @@
+{
+  "manifest_version": 2,
+  "slug": "grid-strategy-with-moving-average-lines",
+  "version": "1.2.3",
+  "name": "Grid Strategy with Moving Average Lines",
+  "summary": "Fifteen-level long grid around ATR or percentage moving-average bands.",
+  "description": "Completed daily bars drive fifteen independent long entries and paired recovery exits around EMA-smoothed moving-average zones. Each leg is one order_fraction of initial_capital x leverage with at most max_open_legs open; leg exits sell reduce-only, and the migration adds a percent stop (stop_loss_pct) from the actual average fill.",
+  "taxonomy": {
+    "primary_profit_style": "relative_value",
+    "secondary_profit_styles": [],
+    "strategy_family": "dca",
+    "directionality": "long_only",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "ETH"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-day"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 1.0,
+    "benchmark_directionality": "long_only",
+    "shorting_required": false,
+    "shorting_supported": false
+  },
+  "capacity": {
+    "usd": 100000,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-12"
+  },
+  "distribution": "all",
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261030-002724-647909",
+    "artifact_sha256": "f7b01fc2063e25100f7131d6a802aa58991a56debcfab359a4e6f464dc6b956c",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 1,
+      "return_pct": -2.451280803909991,
+      "annualized_return_pct": -9.581261689796117,
+      "max_drawdown_pct": 2.950352375343124,
+      "sharpe": -1.6910102325596754,
+      "sortino": -1.6909161110972737,
+      "profit_factor": 0.0,
+      "median_holding_minutes": 36000.0,
+      "p90_holding_minutes": 36000.0,
+      "trades_per_30d": 0.3333333333333333,
+      "max_inactive_days": 64.0,
+      "max_consecutive_losses": 1,
+      "loss_trade_ratio": 1.0,
+      "worst_trade_pct": 8.143,
+      "tail_loss_p95_pct": 8.143,
+      "long_trade_ratio": 1.0,
+      "short_trade_ratio": 0.0,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "2903f595940117433c849865883942f5d44daccd75c0e6ac8515d259d7492af9",
+      "preset_sha256": "a022f7015afcce98111b7b463c4bbfdafabcc2c8f4b9d4b851d8490dd59404fd"
+    }
+  },
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": -2.451280803909991,
+    "max_drawdown_pct": 2.950352375343124,
+    "sharpe": -1.6910102325596754
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX",
+      "DIGIFINEX"
+    ]
+  },
+  "translations": {
+    "ko": {
+      "name": "이동평균선 그리드 전략",
+      "summary": "ATR·비율 이동평균 밴드 주변의 다단계 롱 그리드.",
+      "description": "완료된 일봉이 EMA 평활 이동평균 구간 주변의 여러 독립 롱 진입과 짝지은 회복 청산을 구동한다. 각 레그는 initial_capital x leverage의 order_fraction이며 동시에 최대 `max_open_legs`개까지 열린다. 레그 청산은 감소 전용이며, 실제 평균 체결가 기준 백분율 손절(`stop_loss_pct`)이 추가된다."
+    },
+    "zh-CN": {
+      "name": "均线网格策略",
+      "summary": "围绕 ATR 或百分比均线波带的十五层多头网格。",
+      "description": "已完成日线驱动 EMA 平滑均线区域周围十五笔独立多头入场及配对回升退出。每笔分仓为 initial_capital x leverage 的 order_fraction，同时最多持有 max_open_legs 笔；分仓离场只减仓，迁移新增基于实际平均成交价的百分比止损（百分比止损）。"
+    },
+    "zh-TW": {
+      "name": "均線網格策略",
+      "summary": "圍繞 ATR 或百分比均線波帶的十五層多頭網格。",
+      "description": "已完成日線驅動 EMA 平滑均線區域周圍十五筆獨立多頭入場及配對回升退出。每筆分倉為 initial_capital x leverage 的 order_fraction，同時最多持有 max_open_legs 筆；分倉離場只減倉，遷移新增基於實際平均成交價的百分比停損（百分比止损）。"
+    }
+  },
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "every opening grid leg",
+      "basis": "Runtime current equity, gross position and reserved opening orders plus same-bar legs",
+      "check_frequency": "per order",
+      "action": "shared sizing and engine exposure hard gate per leg; at most max_open_legs (10, the source pyramiding limit) legs of order_fraction each; same-bar legs counted exactly once"
+    },
+    {
+      "id": "strategy_exit",
+      "kind": "risk_exit",
+      "trigger": "daily signal-bar low crossing stop_loss_pct (default 20%) below the actual average fill of the whole position",
+      "basis": "actual position average fill price and signal bar low",
+      "check_frequency": "signal bar (1-day)",
+      "action": "cancel open orders, clear all legs and grid flags, and reduce-only close through a latch that repeats until actually flat with no pending orders; no entry while latched",
+      "loss_exit": true
+    },
+    {
+      "id": "runtime_exception",
+      "kind": "exception_protection",
+      "trigger": "reject, partial/unknown fill, disconnect or unreconciled restart",
+      "basis": "Live exception capabilities 1.0.0 checked by apply_manifest_exception_preflight",
+      "check_frequency": "startup and execution events",
+      "action": "Runtime blocks new openings; a denied or rejected entry releases its leg; reconciliation and recovery remain Runtime owned"
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cache orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "cancel orders and reduce-only close"
+    }
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "runtime_exposure_hard_gate",
+    "reduce_only_exits",
+    "bounded_grid_legs",
+    "percent_stop_loss"
+  ],
+  "limitations": [
+    "Risk exits require data delivery and executable venue orders; fills are not guaranteed.",
+    "Live exception protection depends on Runtime capabilities 1.0.0; no strategy-local execution retry.",
+    "Exposure evidence samples native engine events and bar marks, not unseen intra-bar ticks or future markets.",
+    "Ten legs of 0.1 fill the 1.0 envelope: a new leg is rejected when open legs have gained value or current equity is below initial_capital x order_fraction x open legs / envelope.",
+    "stop_loss_pct is a completed daily-bar check, not a resting venue stop; the market close can slip past the level.",
+    "Leg state is in memory: after a restart an open position has no legs, is protected only by the stop from avg_px_open, and is closed by the stop or the last leg exit.",
+    "A leg exit sells that leg's submitted quantity (capped by the position); the last active leg closes the whole position."
+  ],
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "ma_length",
+      "path": "strategy.ma_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "bars",
+      "description": "Length of the moving average of OHLC4 and of the Wilder ATR used for the grid bands (default 50)."
+    },
+    {
+      "name": "ma_type",
+      "path": "strategy.ma_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "constraints": {
+        "enum": [
+          "EMA",
+          "HMA",
+          "LSMA",
+          "RMA",
+          "SMA",
+          "WMA"
+        ]
+      },
+      "description": "Moving average type: EMA, HMA, LSMA, RMA, SMA or WMA (default SMA)."
+    },
+    {
+      "name": "grid_logic",
+      "path": "strategy.grid_logic",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "constraints": {
+        "enum": [
+          "ATR",
+          "Percent"
+        ]
+      },
+      "description": "Band spacing mode: ATR multiples or percentage of the moving average (default ATR)."
+    },
+    {
+      "name": "band_multiplier",
+      "path": "strategy.band_multiplier",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Band spacing per grid level: ATR multiple or percent (default 2.5)."
+    },
+    {
+      "name": "atr_length",
+      "path": "strategy.atr_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "bars",
+      "description": "Source Pine input preserved for parity; the source signal engine does not use it (default 100)."
+    },
+    {
+      "name": "max_open_legs",
+      "path": "strategy.max_open_legs",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 10
+      },
+      "unit": "legs",
+      "description": "Maximum concurrently open grid legs (default 10, the source pyramiding limit); order_fraction x max_open_legs must fit the envelope."
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "days",
+      "description": "Historical daily bars requested for indicator warmup (default 110)."
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0.001,
+        "exclusive_maximum": 100
+      },
+      "unit": "percent",
+      "description": "Migration-added loss exit: distance below the actual average fill of the whole position, checked on each completed daily bar low. Default 20%."
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "settlement currency",
+      "description": "Sizing budget base; the preset matches the backtest venue starting_balance. Not used as the exposure-cap base."
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 1.0
+      },
+      "unit": "multiple",
+      "description": "Order budget multiple, also applied as the venue/account leverage setting; bounded by execution_profile.maximum_supported_leverage."
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1.0
+      },
+      "unit": "fraction",
+      "description": "Fraction of initial_capital x leverage per grid leg (default 0.1). Replaces the source fixed cash_per_order 10000 on the 100000 starting balance at leverage 1."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple",
+      "description": "Maximum gross notional divided by Runtime current equity, independent of order leverage."
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      },
+      "unit": "fraction",
+      "description": "Measured strategy envelope (not a Workspace knob): up to max_open_legs (10) legs of order_fraction 0.1 = 1.0 at entry prices, same-bar legs counted once; capped at 1.0. Candidate pending authoritative replay exposure_measurement; not a future guarantee."
+    }
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "1.2.0",
+    "strategy_source_sha256": "2903f595940117433c849865883942f5d44daccd75c0e6ac8515d259d7492af9",
+    "preset_sha256": "a022f7015afcce98111b7b463c4bbfdafabcc2c8f4b9d4b851d8490dd59404fd",
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "2026-10-29 current-core behavioral/AST exposure tests passed: test_v3_sizing_rejects_excess_exposure[position], test_v3_sizing_rejects_excess_exposure[reservation]",
+        "implementation": "strategy.py sizing; tests/test_strategy.py; batch contract test; core exposure_gate c9ed95a"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "2026-10-29 current applicable risk-exit tests passed: test_v3_leg_exit_sells_leg_quantity_reduce_only_and_last_leg_closes_all, test_v3_same_bar_entry_and_exit_sells_unfilled_leg_reduce_only, test_v3_long_stop_at_boundary_latches_until_flat",
+        "implementation": "strategy.py risk exit / exit latch / on_stop; package tests"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "2026-10-29 audited core exposure_gate, order_sizing, runtime_events: 46 passed. Applicable strategy tests passed; topology-inapplicable skips retained. No new live venue testing claimed.",
+        "implementation": "strategy-agent python/algorover-live tests test_v2_runtime_preflight.py, test_v3_opening_reservations.py"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "2026-10-29: 29 package tests passed, no failures; current preset parameter definitions validated. Existing channels and non-passed checks preserved. Authoritative replay remains a separate gate.",
+        "implementation": "configs/default.json; marketplace.json; batch contract test; scripts/audit_v3_exposure_measurements.py"
+      }
+    }
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "cad10c7d9d1225e89b920a3c7a9dfa701ecf7d14bd158f6a885c723c8ca8f031",
+    "samples": 119,
+    "events": {
+      "Bar": 90,
+      "OrderInitialized": 4,
+      "command_reserved": 4,
+      "OrderSubmitted": 4,
+      "command_completed": 4,
+      "OrderFilled": 4,
+      "AccountState": 4,
+      "PositionOpened": 1,
+      "PositionChanged": 2,
+      "PositionClosed": 1,
+      "run_completed": 1
+    },
+    "opening_fills": 3,
+    "leverage": 1.0,
+    "minimum_current_equity": 97258.35698437,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 28834.621139999996,
+        "sample": {
+          "timestamp_ns": 1792627200000000000,
+          "event": "Bar",
+          "current_equity": 98999.22767436999,
+          "leverage": 1.0,
+          "gross_exposure": 28834.621139999996,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 28834.621139999996,
+          "equivalent_leverage": 0.2912610715999052,
+          "total_exposure_fraction": 0.2912610715999052
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 9999.632720000001,
+        "sample": {
+          "timestamp_ns": 1790985600000000000,
+          "event": "command_reserved",
+          "current_equity": 100000.0,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 9999.632720000001,
+          "total_exposure": 9999.632720000001,
+          "equivalent_leverage": 0.09999632720000001,
+          "total_exposure_fraction": 0.09999632720000001
+        }
+      },
+      "max_total_exposure": {
+        "value": 28834.621139999996,
+        "sample": {
+          "timestamp_ns": 1792627200000000000,
+          "event": "Bar",
+          "current_equity": 98999.22767436999,
+          "leverage": 1.0,
+          "gross_exposure": 28834.621139999996,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 28834.621139999996,
+          "equivalent_leverage": 0.2912610715999052,
+          "total_exposure_fraction": 0.2912610715999052
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.2912610715999052,
+        "sample": {
+          "timestamp_ns": 1792627200000000000,
+          "event": "Bar",
+          "current_equity": 98999.22767436999,
+          "leverage": 1.0,
+          "gross_exposure": 28834.621139999996,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 28834.621139999996,
+          "equivalent_leverage": 0.2912610715999052,
+          "total_exposure_fraction": 0.2912610715999052
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.2912610715999052,
+        "sample": {
+          "timestamp_ns": 1792627200000000000,
+          "event": "Bar",
+          "current_equity": 98999.22767436999,
+          "leverage": 1.0,
+          "gross_exposure": 28834.621139999996,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 28834.621139999996,
+          "equivalent_leverage": 0.2912610715999052,
+          "total_exposure_fraction": 0.2912610715999052
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261030-002724-647909",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "2903f595940117433c849865883942f5d44daccd75c0e6ac8515d259d7492af9",
+      "preset_sha256": "a022f7015afcce98111b7b463c4bbfdafabcc2c8f4b9d4b851d8490dd59404fd"
+    },
+    "artifact_sha256": "f7b01fc2063e25100f7131d6a802aa58991a56debcfab359a4e6f464dc6b956c"
+  }
+}

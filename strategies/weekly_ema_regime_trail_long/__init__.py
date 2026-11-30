@@ -1,0 +1,4 @@
+from strategies.weekly_ema_regime_trail_long.strategy import WeeklyEmaRegimeTrailLong
+from strategies.weekly_ema_regime_trail_long.strategy import WeeklyEmaRegimeTrailLongConfig
+
+__all__ = ["WeeklyEmaRegimeTrailLong", "WeeklyEmaRegimeTrailLongConfig"]

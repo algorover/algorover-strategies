@@ -1,0 +1,505 @@
+{
+  "manifest_version": 2,
+  "slug": "atr-average-breakout",
+  "version": "0.1.3",
+  "name": "ATR Average Breakout Strategy",
+  "summary": "Hourly ATR and SMA channel breakouts with dynamic risk sizing.",
+  "description": "A migration of FMZ 451698 preserving current-bar ATR and SMA bands, bidirectional breakout entries, dynamic ATR exits, and equity-risk position sizing.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "breakout",
+    "directionality": "long_short",
+    "universe": "mixed"
+  },
+  "markets": {
+    "assets": [
+      "HYPE"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-hour"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 10.0,
+    "required_leverage": 10.0,
+    "maximum_supported_leverage": 10.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-20"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261030-011549-328425",
+    "artifact_sha256": "ffe24ca50b05c164735e62e7e49a03b3cd952bf04c65697b625734f5284ce7ab",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 130,
+      "return_pct": 14.158821018139992,
+      "annualized_return_pct": 71.15430473177918,
+      "max_drawdown_pct": 10.314180009075768,
+      "sharpe": 1.4210156053323493,
+      "sortino": 3.087410278787634,
+      "profit_factor": 1.4198988861900255,
+      "median_holding_minutes": 60.0,
+      "p90_holding_minutes": 780.0,
+      "trades_per_30d": 43.333333333333336,
+      "max_inactive_days": 5.416666666666667,
+      "max_consecutive_losses": 6,
+      "loss_trade_ratio": 0.46153846153846156,
+      "worst_trade_pct": 3.4000000000000004,
+      "tail_loss_p95_pct": 2.5669999999999997,
+      "long_trade_ratio": 0.5153846153846153,
+      "short_trade_ratio": 0.4846153846153846,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "9ea587f46deed35e6b655163796b84795910a034a8fbbd5f28205f4b02d6c3fd",
+      "preset_sha256": "f116f159154fda6093faa6ca0b8e8445cb87c552eb486701ba820bfd7739dfc8"
+    }
+  },
+  "distribution": "all",
+  "translations": {
+    "ko": {
+      "name": "ATR 평균 돌파 전략",
+      "summary": "시간봉 ATR·SMA 채널 돌파와 동적 위험 기반 포지션 규모 조절을 사용한다.",
+      "description": "현재 봉의 ATR·SMA 밴드, 양방향 돌파 진입, 동적 ATR 청산 및 자산 대비 위험에 따른 포지션 규모 조절을 유지한다."
+    },
+    "zh-CN": {
+      "name": "ATR 均线突破策略",
+      "summary": "使用小时线 ATR 与 SMA 通道突破，并动态按风险调整仓位。",
+      "description": "保留当前 K 线的 ATR 与 SMA 带、双向突破入场、动态 ATR 退出，以及按账户权益风险确定仓位的规则。"
+    },
+    "zh-TW": {
+      "name": "ATR 均線突破策略",
+      "summary": "使用小時線 ATR 與 SMA 通道突破，並動態按風險調整倉位。",
+      "description": "保留當前 K 線的 ATR 與 SMA 帶、雙向突破進場、動態 ATR 出場，以及按帳戶權益風險決定倉位的規則。"
+    }
+  },
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 14.158821018139992,
+    "max_drawdown_pct": 10.314180009075768,
+    "sharpe": 1.4210156053323493
+  },
+  "risk_profile": "balanced",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX"
+    ]
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "value_source": "configs/default.json",
+      "role": "legacy_market",
+      "value_type": "string",
+      "editable": true
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "value_source": "configs/default.json",
+      "role": "legacy_market",
+      "value_type": "string",
+      "editable": true
+    },
+    {
+      "name": "length",
+      "path": "strategy.length",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "integer",
+      "editable": true,
+      "unit": "bars",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "multiplier",
+      "path": "strategy.multiplier",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "number",
+      "editable": true,
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "risk_percentage",
+      "path": "strategy.risk_percentage",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "number",
+      "editable": true,
+      "unit": "percent",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Source ATR-risk input preserved as a bounded strategy_size_multiplier of (risk_percentage/100)*(price/ATR)."
+    },
+    {
+      "name": "stop_loss_percentage",
+      "path": "strategy.stop_loss_percentage",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "number",
+      "editable": true,
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "take_profit_percentage",
+      "path": "strategy.take_profit_percentage",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "number",
+      "editable": true,
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "value_source": "configs/default.json",
+      "role": "public_runtime",
+      "value_type": "integer",
+      "editable": true,
+      "unit": "account_currency",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "value_source": "configs/default.json",
+      "role": "public_runtime",
+      "value_type": "number",
+      "editable": true,
+      "unit": "multiplier",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "value_source": "configs/default.json",
+      "role": "public_runtime",
+      "value_type": "number",
+      "editable": true,
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "number",
+      "editable": false,
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "value_source": "configs/default.json",
+      "role": "public_runtime",
+      "value_type": "number",
+      "editable": true,
+      "unit": "multiplier",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Workspace maximum notional exposure divided by current equity; Runtime applies this cap together with the measured envelope."
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "integer",
+      "editable": true,
+      "unit": "days"
+    },
+    {
+      "name": "trade_start_ns",
+      "path": "strategy.trade_start_ns",
+      "value_source": "configs/default.json",
+      "role": "strategy_private",
+      "value_type": "integer",
+      "editable": true,
+      "unit": "nanoseconds",
+      "constraints": {
+        "minimum": 1
+      }
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "atr_stop_and_take_profit",
+      "kind": "stop_loss",
+      "trigger": "Bar low/high crosses the source ATR stop or take-profit multiple of the SMA.",
+      "basis": "atr_band",
+      "check_frequency": "on_bar",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": true
+    },
+    {
+      "id": "opposite_breakout_reverse",
+      "kind": "signal_exit",
+      "trigger": "Opposite ATR/SMA breakout sizes a replacement target while counting existing gross, then submits the netting quantity.",
+      "basis": "indicator_signal",
+      "check_frequency": "on_bar",
+      "action": "netting_reverse",
+      "loss_exit": false
+    },
+    {
+      "id": "shutdown_flatten",
+      "kind": "lifecycle_exit",
+      "trigger": "Strategy on_stop",
+      "basis": "strategy_lifecycle",
+      "check_frequency": "on_stop",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": false
+    }
+  ],
+  "strategy_details": {
+    "mechanism": "FMZ 451698 hourly ATR/SMA channel breakouts with bidirectional entries and ATR-multiple exits.",
+    "entry_exit": "Breakouts open or reverse. Same-side ATR stop/take-profit flatten reduce-only. Percent stop and max-hold were not added because they would fight the ATR exits.",
+    "position_management": "Managed order_fraction target times a bounded ATR-risk multiplier. Reversals count filled gross and report target quantity separately from submitted netting quantity.",
+    "suitable_markets": "USDT-margined linear perpetual hourly bars; default logical requirement is HYPE/USDT perpetual.",
+    "primary_risks": "Hourly bars can gap through ATR bands. ATR-risk multiplier is bounded by the current-equity exposure cap.",
+    "tunable_directions": "length, multiplier, risk_percentage, stop_loss_percentage, take_profit_percentage, managed sizing, and warmup_days."
+  },
+  "keywords": [
+    "atr",
+    "sma",
+    "breakout",
+    "long-short",
+    "hourly"
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "long_short",
+    "atr_risk_multiplier",
+    "netting_reversal",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "ATR-risk sizing is a bounded multiplier, not a live-balance read.",
+    "Stops use completed-bar highs and lows, not guaranteed intra-bar fills.",
+    "Single logical market; Publisher/Server admission and Runtime market resolution are still required for Live."
+  ],
+  "market_requirements": {
+    "family": "pair",
+    "base": "HYPE",
+    "quote": "USDT",
+    "instrument_kind": "perpetual",
+    "settlement": "USDT",
+    "contract_form": "linear",
+    "data": {
+      "type": "bars",
+      "interval": "1h",
+      "price_type": "last"
+    }
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "0.1.2",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Opening uses capital_fraction_decision with explicit current equity, filled gross, reserved opening exposure, and a bounded ATR-risk strategy_size_multiplier. A second opening is rejected when a position or reserved opening already exists. Leverage scales target notional. Netting reversals count existing gross and do not pass exposure 0.",
+        "implementation": "strategy.py _submit_managed_entry; algorover_backtest_core.v3_snapshot"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Source ATR stop_loss_percentage and take_profit_percentage flatten reduce-only from the actual position. Opposite-breakout reversals are netting replacements, not unmanaged add-ons.",
+        "implementation": "strategy.py evaluate_signals; _process_bar flatten"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Live start checks exception capability versions. The Runtime actor consumes order events, opening commands, instrument close/halt/delete or data errors, and subscribed bars for stale-bar halt; install_opening_deny_on_risk_engine replaces RiskEngine.execute on the message bus so should_deny_opening rejects this blocked SubmitOrder and emits OrderDenied. on_start still stops when the instrument is missing.",
+        "implementation": "strategy-agent exception_protection actor"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Preset keeps risk_percentage as the ATR-risk multiplier input and adds public order_fraction, leverage, and max_equivalent_leverage. Manifest parameter_definitions cover every preset field.",
+        "implementation": "marketplace.json; configs/default.json"
+      }
+    },
+    "consumption_status": "publishable",
+    "strategy_source_sha256": "9ea587f46deed35e6b655163796b84795910a034a8fbbd5f28205f4b02d6c3fd",
+    "preset_sha256": "f116f159154fda6093faa6ca0b8e8445cb87c552eb486701ba820bfd7739dfc8"
+  },
+  "v3_admission": {
+    "schema_version": 1,
+    "strategy_version": "0.1.2",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Opening uses capital_fraction_decision with explicit current equity, filled gross, reserved opening exposure, and a bounded ATR-risk strategy_size_multiplier. A second opening is rejected when a position or reserved opening already exists. Leverage scales target notional. Netting reversals count existing gross and do not pass exposure 0.",
+        "implementation": "strategy.py _submit_managed_entry; algorover_backtest_core.v3_snapshot"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Source ATR stop_loss_percentage and take_profit_percentage flatten reduce-only from the actual position. Opposite-breakout reversals are netting replacements, not unmanaged add-ons.",
+        "implementation": "strategy.py evaluate_signals; _process_bar flatten"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Existing Runtime exception protection declaration retained.",
+        "implementation": "marketplace.json"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Preset keeps risk_percentage as the ATR-risk multiplier input and adds public order_fraction, leverage, and max_equivalent_leverage. Manifest parameter_definitions cover every preset field.",
+        "implementation": "marketplace.json; configs/default.json"
+      }
+    },
+    "consumption_status": "publishable",
+    "strategy_source_sha256": "9ea587f46deed35e6b655163796b84795910a034a8fbbd5f28205f4b02d6c3fd",
+    "preset_sha256": "dcea61d37fad13a93dff8554dc36d0fc712e4ae93fd570bc2139e0f877b336d8"
+  },
+  "runtime_contract": "v3_managed_sizing",
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "7ebf105917c9c959586c73b017095c09ca382bf92d24cf3e0b57cfe73eac2502",
+    "samples": 3976,
+    "events": {
+      "Bar": 2160,
+      "OrderInitialized": 259,
+      "command_reserved": 259,
+      "OrderSubmitted": 259,
+      "command_completed": 259,
+      "OrderFilled": 259,
+      "AccountState": 260,
+      "PositionOpened": 130,
+      "PositionClosed": 130,
+      "run_completed": 1
+    },
+    "opening_fills": 130,
+    "leverage": 10.0,
+    "minimum_current_equity": 95408.62099569,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 192417.19768,
+        "sample": {
+          "timestamp_ns": 1790478000000000000,
+          "event": "OrderFilled",
+          "current_equity": 120988.13782373999,
+          "leverage": 10.0,
+          "gross_exposure": 192417.19768,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 192417.19768,
+          "equivalent_leverage": 1.5903806864134113,
+          "total_exposure_fraction": 0.15903806864134112
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 293312.91475,
+        "sample": {
+          "timestamp_ns": 1791644400000000000,
+          "event": "command_reserved",
+          "current_equity": 120632.62878703998,
+          "leverage": 10.0,
+          "gross_exposure": 130163.51104999999,
+          "reserved_open_order_exposure": 293312.91475,
+          "total_exposure": 423476.42579999997,
+          "equivalent_leverage": 3.5104633800825837,
+          "total_exposure_fraction": 0.35104633800825835
+        }
+      },
+      "max_total_exposure": {
+        "value": 423476.42579999997,
+        "sample": {
+          "timestamp_ns": 1791644400000000000,
+          "event": "command_reserved",
+          "current_equity": 120632.62878703998,
+          "leverage": 10.0,
+          "gross_exposure": 130163.51104999999,
+          "reserved_open_order_exposure": 293312.91475,
+          "total_exposure": 423476.42579999997,
+          "equivalent_leverage": 3.5104633800825837,
+          "total_exposure_fraction": 0.35104633800825835
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 3.5104633800825837,
+        "sample": {
+          "timestamp_ns": 1791644400000000000,
+          "event": "command_reserved",
+          "current_equity": 120632.62878703998,
+          "leverage": 10.0,
+          "gross_exposure": 130163.51104999999,
+          "reserved_open_order_exposure": 293312.91475,
+          "total_exposure": 423476.42579999997,
+          "equivalent_leverage": 3.5104633800825837,
+          "total_exposure_fraction": 0.35104633800825835
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.35104633800825835,
+        "sample": {
+          "timestamp_ns": 1791644400000000000,
+          "event": "command_reserved",
+          "current_equity": 120632.62878703998,
+          "leverage": 10.0,
+          "gross_exposure": 130163.51104999999,
+          "reserved_open_order_exposure": 293312.91475,
+          "total_exposure": 423476.42579999997,
+          "equivalent_leverage": 3.5104633800825837,
+          "total_exposure_fraction": 0.35104633800825835
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261030-011549-328425",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "9ea587f46deed35e6b655163796b84795910a034a8fbbd5f28205f4b02d6c3fd",
+      "preset_sha256": "f116f159154fda6093faa6ca0b8e8445cb87c552eb486701ba820bfd7739dfc8"
+    },
+    "artifact_sha256": "ffe24ca50b05c164735e62e7e49a03b3cd952bf04c65697b625734f5284ce7ab"
+  }
+}

@@ -1,0 +1,5 @@
+from strategies.dual_moving_average_adxr_timing.strategy import DualMovingAverageAdxrTimingStrategy
+from strategies.dual_moving_average_adxr_timing.strategy import DualMovingAverageAdxrTimingStrategyConfig
+
+
+__all__ = ["DualMovingAverageAdxrTimingStrategy", "DualMovingAverageAdxrTimingStrategyConfig"]

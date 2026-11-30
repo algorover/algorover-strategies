@@ -1,0 +1,4 @@
+from strategies.wilder_volatility_system_flip.strategy import WilderVolatilitySystemFlip
+from strategies.wilder_volatility_system_flip.strategy import WilderVolatilitySystemFlipConfig
+
+__all__ = ["WilderVolatilitySystemFlip", "WilderVolatilitySystemFlipConfig"]

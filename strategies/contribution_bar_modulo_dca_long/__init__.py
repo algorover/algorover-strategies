@@ -1,0 +1,4 @@
+from strategies.contribution_bar_modulo_dca_long.strategy import ContributionBarModuloDcaLong
+from strategies.contribution_bar_modulo_dca_long.strategy import ContributionBarModuloDcaLongConfig
+
+__all__ = ["ContributionBarModuloDcaLong", "ContributionBarModuloDcaLongConfig"]

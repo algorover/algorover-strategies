@@ -1,0 +1,4 @@
+from strategies.consecutive_macd_cross_bracket.strategy import ConsecutiveMacdCrossBracket
+from strategies.consecutive_macd_cross_bracket.strategy import ConsecutiveMacdCrossBracketConfig
+
+__all__ = ["ConsecutiveMacdCrossBracket", "ConsecutiveMacdCrossBracketConfig"]

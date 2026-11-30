@@ -1,0 +1,5 @@
+from strategies.blackbit_xo_macro_trend_scanner.strategy import BlackBitXoMacroTrendScanner
+from strategies.blackbit_xo_macro_trend_scanner.strategy import BlackBitXoMacroTrendScannerConfig
+
+
+__all__ = ["BlackBitXoMacroTrendScanner", "BlackBitXoMacroTrendScannerConfig"]

@@ -1,0 +1,4 @@
+from strategies.trendzone_dema_stoploss_long.strategy import TrendzoneDemaStoplossLong
+from strategies.trendzone_dema_stoploss_long.strategy import TrendzoneDemaStoplossLongConfig
+
+__all__ = ["TrendzoneDemaStoplossLong", "TrendzoneDemaStoplossLongConfig"]

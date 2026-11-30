@@ -1,0 +1,4 @@
+from strategies.ema21_55_prior_bar_rr_bracket.strategy import Ema2155PriorBarRrBracket
+from strategies.ema21_55_prior_bar_rr_bracket.strategy import Ema2155PriorBarRrBracketConfig
+
+__all__ = ["Ema2155PriorBarRrBracket", "Ema2155PriorBarRrBracketConfig"]

@@ -1,0 +1,4 @@
+from strategies.ema20_50_100_streak_profit_long.strategy import Ema2050100StreakProfitLong
+from strategies.ema20_50_100_streak_profit_long.strategy import Ema2050100StreakProfitLongConfig
+
+__all__ = ["Ema2050100StreakProfitLong", "Ema2050100StreakProfitLongConfig"]

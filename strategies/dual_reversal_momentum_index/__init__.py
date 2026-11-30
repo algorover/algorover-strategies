@@ -1,0 +1,4 @@
+from strategies.dual_reversal_momentum_index.strategy import DualReversalMomentumIndex
+from strategies.dual_reversal_momentum_index.strategy import DualReversalMomentumIndexConfig
+
+__all__ = ["DualReversalMomentumIndex", "DualReversalMomentumIndexConfig"]

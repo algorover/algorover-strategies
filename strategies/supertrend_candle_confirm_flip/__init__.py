@@ -1,0 +1,4 @@
+from strategies.supertrend_candle_confirm_flip.strategy import SupertrendCandleConfirmFlip
+from strategies.supertrend_candle_confirm_flip.strategy import SupertrendCandleConfirmFlipConfig
+
+__all__ = ["SupertrendCandleConfirmFlip", "SupertrendCandleConfirmFlipConfig"]

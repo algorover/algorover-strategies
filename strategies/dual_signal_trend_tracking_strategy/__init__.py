@@ -1,0 +1,5 @@
+from strategies.dual_signal_trend_tracking_strategy.strategy import DualSignalTrendTracking
+from strategies.dual_signal_trend_tracking_strategy.strategy import DualSignalTrendTrackingConfig
+
+
+__all__ = ["DualSignalTrendTracking", "DualSignalTrendTrackingConfig"]

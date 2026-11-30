@@ -1,0 +1,4 @@
+from strategies.consecutive_down_up_atr_stop_long.strategy import ConsecutiveDownUpAtrStopLong
+from strategies.consecutive_down_up_atr_stop_long.strategy import ConsecutiveDownUpAtrStopLongConfig
+
+__all__ = ["ConsecutiveDownUpAtrStopLong", "ConsecutiveDownUpAtrStopLongConfig"]

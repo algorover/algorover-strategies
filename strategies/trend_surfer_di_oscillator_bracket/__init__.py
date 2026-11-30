@@ -1,0 +1,4 @@
+from strategies.trend_surfer_di_oscillator_bracket.strategy import TrendSurferDiOscillatorBracket
+from strategies.trend_surfer_di_oscillator_bracket.strategy import TrendSurferDiOscillatorBracketConfig
+
+__all__ = ["TrendSurferDiOscillatorBracket", "TrendSurferDiOscillatorBracketConfig"]

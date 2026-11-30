@@ -1,0 +1,4 @@
+from strategies.ichimoku_tk_ema200_stance_long.strategy import IchimokuTkEma200StanceLong
+from strategies.ichimoku_tk_ema200_stance_long.strategy import IchimokuTkEma200StanceLongConfig
+
+__all__ = ["IchimokuTkEma200StanceLong", "IchimokuTkEma200StanceLongConfig"]

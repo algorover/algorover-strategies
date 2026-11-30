@@ -1,0 +1,5 @@
+from strategies.ema_34_dynamic_stop_loss_crossover.strategy import Ema34DynamicStopLossCrossover
+from strategies.ema_34_dynamic_stop_loss_crossover.strategy import Ema34DynamicStopLossCrossoverConfig
+
+
+__all__ = ["Ema34DynamicStopLossCrossover", "Ema34DynamicStopLossCrossoverConfig"]

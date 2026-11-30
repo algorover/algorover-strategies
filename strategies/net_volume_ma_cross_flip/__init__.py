@@ -1,0 +1,2 @@
+from strategies.net_volume_ma_cross_flip.strategy import NetVolumeMaCrossFlip
+from strategies.net_volume_ma_cross_flip.strategy import NetVolumeMaCrossFlipConfig

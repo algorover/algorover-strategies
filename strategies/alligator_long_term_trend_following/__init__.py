@@ -1,0 +1,5 @@
+from strategies.alligator_long_term_trend_following.strategy import AlligatorLongTermTrendFollowing
+from strategies.alligator_long_term_trend_following.strategy import AlligatorLongTermTrendFollowingConfig
+
+
+__all__ = ["AlligatorLongTermTrendFollowing", "AlligatorLongTermTrendFollowingConfig"]

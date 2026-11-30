@@ -1,0 +1,4 @@
+from strategies.supertrend_hl2_long_close_flip.strategy import SupertrendHl2LongCloseFlip
+from strategies.supertrend_hl2_long_close_flip.strategy import SupertrendHl2LongCloseFlipConfig
+
+__all__ = ["SupertrendHl2LongCloseFlip", "SupertrendHl2LongCloseFlipConfig"]

@@ -1,0 +1,4 @@
+from strategies.inside_bar_failure_timed_close_flip.strategy import InsideBarFailureTimedCloseFlip
+from strategies.inside_bar_failure_timed_close_flip.strategy import InsideBarFailureTimedCloseFlipConfig
+
+__all__ = ["InsideBarFailureTimedCloseFlip", "InsideBarFailureTimedCloseFlipConfig"]

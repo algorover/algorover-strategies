@@ -1,0 +1,4 @@
+from strategies.logarithmic_weighted_moving_average.strategy import LogarithmicWeightedMovingAverage
+from strategies.logarithmic_weighted_moving_average.strategy import LogarithmicWeightedMovingAverageConfig
+
+__all__ = ["LogarithmicWeightedMovingAverage", "LogarithmicWeightedMovingAverageConfig"]

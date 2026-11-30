@@ -1,0 +1,4 @@
+from strategies.triple_supertrend_ema_filter.strategy import TripleSupertrendEmaFilter
+from strategies.triple_supertrend_ema_filter.strategy import TripleSupertrendEmaFilterConfig
+
+__all__ = ["TripleSupertrendEmaFilter", "TripleSupertrendEmaFilterConfig"]

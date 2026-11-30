@@ -1,0 +1,4 @@
+from strategies.wodi_ma_volatility_cross_flip.strategy import WodiMaVolatilityCrossFlip
+from strategies.wodi_ma_volatility_cross_flip.strategy import WodiMaVolatilityCrossFlipConfig
+
+__all__ = ["WodiMaVolatilityCrossFlip", "WodiMaVolatilityCrossFlipConfig"]

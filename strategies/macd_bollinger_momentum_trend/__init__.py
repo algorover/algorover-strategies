@@ -1,0 +1,5 @@
+from strategies.macd_bollinger_momentum_trend.strategy import MacdBollingerMomentumTrend
+from strategies.macd_bollinger_momentum_trend.strategy import MacdBollingerMomentumTrendConfig
+
+
+__all__ = ["MacdBollingerMomentumTrend", "MacdBollingerMomentumTrendConfig"]

@@ -1,0 +1,4 @@
+from strategies.multi_signal_momentum_aggregate.strategy import MultiSignalMomentumAggregate
+from strategies.multi_signal_momentum_aggregate.strategy import MultiSignalMomentumAggregateConfig
+
+__all__ = ["MultiSignalMomentumAggregate", "MultiSignalMomentumAggregateConfig"]

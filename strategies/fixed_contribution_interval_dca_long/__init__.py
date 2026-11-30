@@ -1,0 +1,4 @@
+from strategies.fixed_contribution_interval_dca_long.strategy import FixedContributionIntervalDcaLong
+from strategies.fixed_contribution_interval_dca_long.strategy import FixedContributionIntervalDcaLongConfig
+
+__all__ = ["FixedContributionIntervalDcaLong", "FixedContributionIntervalDcaLongConfig"]

@@ -1,0 +1,268 @@
+"""Strategy Refactor V3 contract tests: managed sizing, exposure gate and risk exits."""
+
+from __future__ import annotations
+
+import ast
+import json
+from pathlib import Path
+from types import MethodType, SimpleNamespace
+from unittest.mock import patch
+
+import pytest
+from nautilus_trader.model.data import BarType
+from nautilus_trader.model.enums import OrderSide
+from nautilus_trader.model.identifiers import InstrumentId
+
+from strategies.dual_moving_average_lagging_breakout import strategy as module
+from strategies.dual_moving_average_lagging_breakout.strategy import DualMovingAverageLaggingBreakout as S
+from strategies.dual_moving_average_lagging_breakout.strategy import DualMovingAverageLaggingBreakoutConfig as Config
+
+PACKAGE = Path(__file__).resolve().parents[1]
+PRESET = json.loads((PACKAGE / "configs" / "default.json").read_text(encoding="utf-8"))
+MANIFEST = json.loads((PACKAGE / "marketplace.json").read_text(encoding="utf-8"))
+INSTRUMENT = "TEST-INSTRUMENT"
+BAR = BarType.from_str(PRESET["strategy"]["bar_type"])
+
+
+def _sizing_stub(**overrides):
+    cfg = {**PRESET["strategy"], **overrides}
+    return SimpleNamespace(
+        config=SimpleNamespace(**cfg), portfolio=object(), cache=object(),
+        instrument=SimpleNamespace(multiplier=2.0, min_quantity=0.01, min_notional=1.0,
+                                   make_qty=lambda raw, round_down: int(raw * 100) / 100),
+    )
+
+
+def _size(stub, *, equity=None, gross=0.0, reserved=0.0):
+    snapshot = SimpleNamespace(
+        current_equity=equity if equity is not None else stub.config.initial_capital,
+        current_gross_exposure=gross, reserved_open_order_exposure=reserved,
+    )
+    with patch.object(module, "account_exposure_snapshot", return_value=snapshot) as reader:
+        result = S._quantity(stub, 100.0)
+    reader.assert_called_once_with(stub.portfolio, stub.cache, [stub.config.instrument_id],
+                                   fallback_price=100.0)
+    return result
+
+
+def _event(capsys) -> dict:
+    lines = [line for line in capsys.readouterr().out.splitlines() if line.startswith("EDGE_EVENT ")]
+    assert len(lines) == 1
+    return json.loads(lines[0].removeprefix("EDGE_EVENT "))
+
+
+def test_sizing_approval_linear_in_leverage_with_contract_multiplier(capsys):
+    cfg = PRESET["strategy"]
+    one = _size(_sizing_stub(max_equivalent_leverage=100.0))
+    event = _event(capsys)
+    two = _size(_sizing_stub(leverage=cfg["leverage"] * 2, max_equivalent_leverage=100.0))
+    _event(capsys)
+    expected = cfg["initial_capital"] * cfg["leverage"] * cfg["order_fraction"] / (100.0 * 2.0)
+    assert float(one) == pytest.approx(expected, abs=0.01)  # instrument rounds down to 0.01
+    assert float(two) == pytest.approx(2 * expected, abs=0.01)
+    assert event["event"] == "order_sizing.approved"
+    assert event["strategy_slug"] == MANIFEST["slug"] == module.STRATEGY_SLUG
+
+
+@pytest.mark.parametrize("kind", ["position", "reservation"])
+def test_sizing_rejects_excess_exposure(kind, capsys):
+    cfg = SimpleNamespace(**PRESET["strategy"])
+    cap = cfg.initial_capital * cfg.max_equivalent_leverage
+    kwargs = {"position": {"gross": cap}, "reservation": {"reserved": cap}}.get(kind)
+    assert _size(_sizing_stub(), **kwargs) is None
+    event = _event(capsys)
+    assert event["event"] == "order_sizing.rejected"
+    assert event["error"]["code"] == "order_sizing_exposure_limit_exceeded"
+    assert event["error"]["effect"] == "known_no_effect"
+    assert event["error"]["retry_safe"] is False
+    assert event["error"]["recovery"] == "correct_input"
+
+
+def test_every_sizing_call_passes_explicit_exposure_snapshot():
+    tree = ast.parse((PACKAGE / "strategy.py").read_text(encoding="utf-8"))
+    calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
+             and isinstance(n.func, ast.Name) and n.func.id == "capital_fraction_decision"]
+    assert len(calls) == 1
+    for call in calls:
+        assert {"current_equity", "current_gross_exposure", "reserved_open_order_exposure",
+                "max_equivalent_leverage"} <= {k.arg for k in call.keywords}
+    names = {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
+    assert not names & {"balance_total", "balance_free", "account_for_venue"}
+
+
+def _config(**overrides):
+    cfg = {**PRESET["strategy"], **overrides}
+    cfg["instrument_id"] = InstrumentId.from_str(cfg["instrument_id"])
+    cfg["bar_type"] = BarType.from_str(cfg["bar_type"])
+    return Config(**cfg)
+
+
+def test_preset_loads_and_matches_venue_and_manifest():
+    strategy = S(_config())
+    c = strategy.config
+    profile = MANIFEST["execution_profile"]
+    for venue in PRESET["backtest"]["venues"].values():
+        assert c.initial_capital == venue["starting_balance"]
+        assert c.leverage == venue.get("default_leverage", 1.0)
+    for variant in PRESET["backtest"].get("venue_variants", {}).values():
+        for venue in variant.get("venues", {}).values():
+            assert venue.get("default_leverage", 1.0) == c.leverage
+    assert c.leverage == profile["default_leverage"] == profile["required_leverage"]
+    assert profile["maximum_supported_leverage"] >= c.leverage
+    assert c.max_equivalent_leverage >= c.leverage * c.order_fraction
+    assert 0 < c.order_fraction <= c.max_total_exposure_fraction <= 1
+    definitions = {d["name"]: d for d in MANIFEST["parameter_definitions"]}
+    assert set(definitions) == set(PRESET["strategy"])
+    assert {d["value_type"] for d in definitions.values()} <= {"number", "integer", "boolean", "string"}
+    for name in ("initial_capital", "leverage", "order_fraction", "max_equivalent_leverage"):
+        assert definitions[name]["role"] == "public_runtime" and definitions[name]["editable"] is True
+    envelope = definitions["max_total_exposure_fraction"]
+    assert envelope["role"] == "strategy_private" and envelope["editable"] is False
+    kinds = {control["kind"] for control in MANIFEST["risk_controls"]}
+    assert {"position_control", "risk_exit", "exception_protection", "shutdown"} <= kinds
+
+
+@pytest.mark.parametrize("overrides", [
+    {"max_total_exposure_fraction": 1.2},
+    {"order_fraction": PRESET["strategy"]["max_total_exposure_fraction"] * 1.01},
+    {"atr_multiplier": 0.05},
+])
+def test_invalid_config_rejected(overrides):
+    with pytest.raises(ValueError):
+        S(_config(**overrides))
+
+
+def _price(value):
+    return SimpleNamespace(as_double=lambda: value)
+
+
+def _bar(high, low, close, open_=None):
+    return SimpleNamespace(bar_type=BAR, high=_price(high), low=_price(low), close=_price(close),
+                           open=_price(close if open_ is None else open_), volume=_price(1.0),
+                           ts_event=1, ts_init=1)
+
+
+def _closed():
+    return SimpleNamespace(instrument_id=INSTRUMENT)
+
+
+def _flow_stub(*, long=False, short=False, pending=False, avg_px_open=100.0, open_positions=None,
+               methods=(), **attrs):
+    """Order-flow stub: records cancel/close/enter calls and exposes bound strategy methods."""
+    calls = []
+    positions = [SimpleNamespace(avg_px_open=avg_px_open)] if (long or short) else []
+    state = {"positions": positions if open_positions is None else open_positions,
+             "pending": pending, "long": long, "short": short}
+    stub = SimpleNamespace(
+        id="S-1", signal_bar_type=BAR, bar_type=BAR,
+        instrument=SimpleNamespace(multiplier=1.0, price_increment=_price(0.01),
+                                   make_qty=lambda raw, round_down=False: raw),
+        config=SimpleNamespace(**{**PRESET["strategy"], "instrument_id": INSTRUMENT, "bar_type": BAR}),
+        portfolio=SimpleNamespace(
+            is_net_long=lambda i: state["long"], is_net_short=lambda i: state["short"],
+            is_flat=lambda i: not (state["long"] or state["short"]),
+            net_position=lambda i: 1 if state["long"] else (-1 if state["short"] else 0)),
+        cache=SimpleNamespace(positions_open=lambda **kw: state["positions"]),
+        _exit_pending=False, _deferred_entry=None,
+        cancel_all_orders=lambda i: calls.append(("cancel", i)),
+        close_all_positions=lambda i, reduce_only: calls.append(("close", i, reduce_only)),
+    )
+    stub._has_pending = lambda: state["pending"]
+    for name in ("_latch_exit", "_is_flat", "_entry_reference", *methods):
+        setattr(stub, name, MethodType(getattr(S, name), stub))
+    for key, value in attrs.items():
+        setattr(stub, key, value)
+    return stub, calls, state
+
+
+def test_exit_latch_holds_until_flat_without_pending():
+    stub, calls, state = _flow_stub(long=True)
+    assert S._latch_exit(stub, True) is True
+    assert calls == [("cancel", INSTRUMENT), ("close", INSTRUMENT, True)]
+    assert stub._exit_pending is True
+    state["pending"] = True
+    assert S._latch_exit(stub, False) is True and stub._exit_pending is True
+    state["pending"] = False
+    assert S._latch_exit(stub, False) is False and stub._exit_pending is False
+
+def _stub(signal=None, **kwargs):
+    stub, calls, state = _flow_stub(
+        methods=("on_position_closed", "_open_or_defer", "_long_exit_hit", "_short_exit_hit",
+                 "_set_long_protection", "_set_short_protection", "_clear_protection"), **kwargs)
+    stub._advance_indicators = lambda bar: signal
+    stub._long_stop = stub._long_target = stub._short_stop = stub._short_target = None
+    stub._enter = lambda side, price: calls.append(("enter", side, price))
+    return stub, calls, state
+
+
+def _sig(direction):
+    return {"direction": direction, "fast_ma": 1.0, "slow_ma": 1.0, "atr": 2.0}
+
+
+@pytest.mark.parametrize("side,bar,levels", [
+    ("long", (101.0, 90.0, 95.0), {"_long_stop": 90.0, "_long_target": 130.0}),
+    ("short", (110.0, 99.0, 105.0), {"_short_stop": 110.0, "_short_target": 70.0}),
+])
+def test_source_atr_stop_latches_reduce_only_close(side, bar, levels):
+    stub, calls, _ = _stub(signal=_sig(0), long=side == "long", short=side == "short")
+    for key, value in levels.items():
+        setattr(stub, key, value)
+    S.on_bar(stub, _bar(*bar))
+    assert calls == [("cancel", INSTRUMENT), ("close", INSTRUMENT, True)]
+    assert stub._exit_pending is True and stub._long_stop is None and stub._short_stop is None
+
+
+def test_source_atr_stop_not_triggered_inside_level_and_rearms():
+    stub, calls, _ = _stub(signal=_sig(0), long=True)
+    stub._long_stop, stub._long_target = 89.99, 130.0
+    S.on_bar(stub, _bar(101.0, 90.0, 95.0))
+    assert calls == []
+    assert stub._long_stop == pytest.approx(90.0 - 2.0 * PRESET["strategy"]["atr_multiplier"])
+
+
+def test_net_position_without_strategy_record_is_closed_even_before_warmup():
+    stub, calls, _ = _stub(signal=None, long=True, open_positions=[])
+    S.on_bar(stub, _bar(101.0, 99.0, 100.0))
+    assert calls == [("cancel", INSTRUMENT), ("close", INSTRUMENT, True)]
+
+
+def test_reversal_closes_first_and_opens_only_after_position_closed():
+    stub, calls, state = _stub(signal=_sig(1), short=True)
+    S.on_bar(stub, _bar(102.0, 98.0, 101.0))
+    assert calls == [("close", INSTRUMENT, True)]
+    assert stub._deferred_entry == (OrderSide.BUY, 101.0)
+    assert stub._long_stop is not None and stub._short_stop is None
+    S.on_position_closed(stub, _closed())  # position record still open
+    assert not [c for c in calls if c[0] == "enter"]
+    stub._deferred_entry = (OrderSide.BUY, 101.0)
+    state["positions"], state["short"] = [], False
+    S.on_position_closed(stub, _closed())
+    assert calls[-1] == ("enter", OrderSide.BUY, 101.0)
+
+
+def test_reversal_not_opened_while_pending():
+    stub, calls, state = _stub(signal=_sig(-1), long=True)
+    S.on_bar(stub, _bar(102.0, 98.0, 99.0))
+    state["positions"], state["pending"] = [], True
+    S.on_position_closed(stub, _closed())
+    assert not [c for c in calls if c[0] == "enter"]
+
+
+def test_flat_breakout_opens_through_managed_entry_and_respects_show_trades():
+    stub, calls, _ = _stub(signal=_sig(-1))
+    S.on_bar(stub, _bar(102.0, 98.0, 99.0))
+    assert calls == [("enter", OrderSide.SELL, 99.0)]
+    stub2, calls2, _ = _stub(signal=_sig(-1), show_trades=False)
+    stub2.config.show_trades = False
+    S.on_bar(stub2, _bar(102.0, 98.0, 99.0))
+    assert calls2 == []
+
+
+def test_latched_exit_blocks_entry_until_flat_without_pending():
+    stub, calls, state = _stub(signal=_sig(1), pending=True)
+    stub._exit_pending = True
+    S.on_bar(stub, _bar(101.0, 99.0, 100.0))
+    assert stub._exit_pending is True and not [c for c in calls if c[0] == "enter"]
+    state["pending"] = False
+    S.on_bar(stub, _bar(101.0, 99.0, 100.0))
+    assert stub._exit_pending is False and calls[-1] == ("enter", OrderSide.BUY, 100.0)

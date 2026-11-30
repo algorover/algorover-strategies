@@ -1,0 +1,4 @@
+from strategies.ema5_supertrend_cross_long_close.strategy import Ema5SupertrendCrossLongClose
+from strategies.ema5_supertrend_cross_long_close.strategy import Ema5SupertrendCrossLongCloseConfig
+
+__all__ = ["Ema5SupertrendCrossLongClose", "Ema5SupertrendCrossLongCloseConfig"]

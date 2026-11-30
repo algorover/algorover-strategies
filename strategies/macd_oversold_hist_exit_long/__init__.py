@@ -1,0 +1,4 @@
+from strategies.macd_oversold_hist_exit_long.strategy import MacdOversoldHistExitLong
+from strategies.macd_oversold_hist_exit_long.strategy import MacdOversoldHistExitLongConfig
+
+__all__ = ["MacdOversoldHistExitLong", "MacdOversoldHistExitLongConfig"]

@@ -1,0 +1,4 @@
+from strategies.bb_consolidation_breakout_flip.strategy import BbConsolidationBreakoutFlip
+from strategies.bb_consolidation_breakout_flip.strategy import BbConsolidationBreakoutFlipConfig
+
+__all__ = ["BbConsolidationBreakoutFlip", "BbConsolidationBreakoutFlipConfig"]

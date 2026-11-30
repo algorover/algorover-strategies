@@ -1,0 +1,4 @@
+from strategies.elders_force_index_atr_trail.strategy import EldersForceIndexAtrTrail
+from strategies.elders_force_index_atr_trail.strategy import EldersForceIndexAtrTrailConfig
+
+__all__ = ["EldersForceIndexAtrTrail", "EldersForceIndexAtrTrailConfig"]

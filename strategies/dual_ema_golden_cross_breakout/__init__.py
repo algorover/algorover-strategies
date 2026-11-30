@@ -1,0 +1,4 @@
+from strategies.dual_ema_golden_cross_breakout.strategy import DualEmaGoldenCrossBreakout
+from strategies.dual_ema_golden_cross_breakout.strategy import DualEmaGoldenCrossBreakoutConfig
+
+__all__ = ["DualEmaGoldenCrossBreakout", "DualEmaGoldenCrossBreakoutConfig"]

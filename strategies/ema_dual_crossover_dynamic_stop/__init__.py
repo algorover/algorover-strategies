@@ -1,0 +1,4 @@
+from strategies.ema_dual_crossover_dynamic_stop.strategy import EmaDualCrossoverDynamicStop
+from strategies.ema_dual_crossover_dynamic_stop.strategy import EmaDualCrossoverDynamicStopConfig
+
+__all__ = ["EmaDualCrossoverDynamicStop", "EmaDualCrossoverDynamicStopConfig"]

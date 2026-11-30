@@ -1,0 +1,5 @@
+from strategies.macd_ema_crossover_trend_tracking.strategy import MacdEmaCrossoverTrendTracking
+from strategies.macd_ema_crossover_trend_tracking.strategy import MacdEmaCrossoverTrendTrackingConfig
+
+
+__all__ = ["MacdEmaCrossoverTrendTracking", "MacdEmaCrossoverTrendTrackingConfig"]

@@ -1,0 +1,656 @@
+{
+  "manifest_version": 2,
+  "slug": "crt-liquidity-sweep-strategy-sol-5-min",
+  "version": "0.1.0",
+  "name": "SOL UTC Range Sweep Reclaim",
+  "summary": "Build complete UTC ranges from five-minute bars and trade the first qualifying reclaim of the active range.",
+  "description": "Build complete UTC ranges from five-minute bars and trade the first qualifying reclaim of the active range.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "mean_reversion",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "SOL"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "5-minute"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 125.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-11-10"
+  },
+  "distribution": "all",
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261112-004851-809429",
+    "artifact_sha256": "61957a7af26d091601e193863b89daec07f6227872affc93ca02b69913a2e4db",
+    "evidence": {
+      "benchmark_start": "2026-08-12T00:00:00+00:00",
+      "benchmark_end": "2026-11-10T00:00:00+00:00",
+      "closed_positions": 49,
+      "return_pct": 1.4085553984000034,
+      "annualized_return_pct": 5.840584493924839,
+      "max_drawdown_pct": 0.7923678368708553,
+      "sharpe": 1.6463281098530338,
+      "sortino": 9.918193318533898,
+      "profit_factor": 2.4487492857458535,
+      "median_holding_minutes": 20.0,
+      "p90_holding_minutes": 205.0,
+      "trades_per_30d": 16.333333333333332,
+      "max_inactive_days": 6.451388888888889,
+      "max_consecutive_losses": 6,
+      "loss_trade_ratio": 0.6122448979591837,
+      "worst_trade_pct": 0.9990000000000001,
+      "tail_loss_p95_pct": 0.836,
+      "long_trade_ratio": 0.6326530612244898,
+      "short_trade_ratio": 0.3673469387755102,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "2c5f9f609087197e78a46b006d62a82380908dd8fdf47ff7ec665db364c345c7",
+      "preset_sha256": "5dce75b2c7f95294d40dc43c3283c6b163fa57d2d8798b81ce7ebf384b3ef312"
+    }
+  },
+  "backtest": {
+    "start": "2026-08-12T00:00:00+00:00",
+    "end": "2026-11-10T00:00:00+00:00",
+    "return_pct": 1.4085553984000034,
+    "max_drawdown_pct": 0.7923678368708553,
+    "sharpe": 1.6463281098530338
+  },
+  "risk_profile": "conservative",
+  "runtime_contract": "v3_managed_sizing",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE"
+    ]
+  },
+  "translations": {
+    "zh-CN": {
+      "name": "SOL UTC 区间扫线回收",
+      "summary": "从五分钟 K 线构造完整 UTC 区间，交易有效区间的首个合格回收。",
+      "description": "从五分钟 K 线构造完整 UTC 区间，交易有效区间的首个合格回收。"
+    },
+    "zh-TW": {
+      "name": "SOL UTC 區間掃線回收",
+      "summary": "從五分鐘 K 線構造完整 UTC 區間，交易有效區間的首個合格回收。",
+      "description": "從五分鐘 K 線構造完整 UTC 區間，交易有效區間的首個合格回收。"
+    },
+    "ko": {
+      "name": "SOL UTC 범위 스윕 복귀",
+      "summary": "5분 봉으로 완료된 UTC 범위를 만들고 유효 범위의 첫 적격 복귀를 거래합니다.",
+      "description": "5분 봉으로 완료된 UTC 범위를 만들고 유효 범위의 첫 적격 복귀를 거래합니다."
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string",
+      "description": "Benchmark instrument."
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string",
+      "description": "Completed bar specification."
+    },
+    {
+      "name": "range_minutes",
+      "path": "strategy.range_minutes",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "integer",
+      "description": "The source supports 15, 30, 60, 120, 240, 360, 720 or 1440 minutes. This published profile locks the range to configs/default.json; another source-supported range requires a custom revision and validation.",
+      "constraints": {
+        "minimum": 240,
+        "maximum": 240
+      }
+    },
+    {
+      "name": "require_normal",
+      "path": "strategy.require_normal",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Reject extreme aggregate candle shapes."
+    },
+    {
+      "name": "min_body_pct",
+      "path": "strategy.min_body_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Minimum aggregate body fraction in percent."
+    },
+    {
+      "name": "max_body_pct",
+      "path": "strategy.max_body_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Maximum aggregate body fraction in percent.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_wick_imbalance",
+      "path": "strategy.max_wick_imbalance",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Maximum wick imbalance.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "timeout_bars",
+      "path": "strategy.timeout_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Legacy expiry in base bars.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "require_inside_range",
+      "path": "strategy.require_inside_range",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Require close inside both range boundaries."
+    },
+    {
+      "name": "use_quick_reclaim",
+      "path": "strategy.use_quick_reclaim",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Use age from first sweep."
+    },
+    {
+      "name": "reclaim_bars",
+      "path": "strategy.reclaim_bars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Number of base bars allowed after first sweep.",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "use_sweep_extreme",
+      "path": "strategy.use_sweep_extreme",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Use extreme across the sweep sequence."
+    },
+    {
+      "name": "allow_longs",
+      "path": "strategy.allow_longs",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Enable long signals."
+    },
+    {
+      "name": "allow_shorts",
+      "path": "strategy.allow_shorts",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Enable short signals."
+    },
+    {
+      "name": "trend_method",
+      "path": "strategy.trend_method",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "description": "Trend gate: regression, ema, or off."
+    },
+    {
+      "name": "trend_ema_length",
+      "path": "strategy.trend_ema_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "EMA trend length.",
+      "constraints": {
+        "minimum": 2
+      }
+    },
+    {
+      "name": "trend_regression_length",
+      "path": "strategy.trend_regression_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Linear regression window.",
+      "constraints": {
+        "minimum": 2
+      }
+    },
+    {
+      "name": "min_slope_pct",
+      "path": "strategy.min_slope_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Minimum absolute slope as a percent of close."
+    },
+    {
+      "name": "reward_to_risk",
+      "path": "strategy.reward_to_risk",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Source target distance in initial risk units.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "stop_buffer_ticks",
+      "path": "strategy.stop_buffer_ticks",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Additional ticks past sweep extremum.",
+      "constraints": {
+        "minimum": 0
+      }
+    },
+    {
+      "name": "use_atr_buffer",
+      "path": "strategy.use_atr_buffer",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Add signal ATR to the stop buffer."
+    },
+    {
+      "name": "atr_length",
+      "path": "strategy.atr_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Source Wilder ATR window.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "atr_buffer_multiplier",
+      "path": "strategy.atr_buffer_multiplier",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "ATR multiple added to the stop buffer."
+    },
+    {
+      "name": "use_atr_sweep_filter",
+      "path": "strategy.use_atr_sweep_filter",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Limit all sequence candles with prior ATR."
+    },
+    {
+      "name": "max_sweep_atr",
+      "path": "strategy.max_sweep_atr",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Maximum sweep candle size in prior ATR units.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Loss threshold as a percentage of the actual average entry.",
+      "constraints": {
+        "minimum": 0.1,
+        "exclusive_maximum": 100
+      },
+      "unit": "percent"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Historical lookback requested on startup, in calendar days.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "days"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Allocated capital and baseline backtest starting balance.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Sizing and account leverage multiplier.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Opening notional as a fraction of current equity times leverage.",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      },
+      "unit": "fraction"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Account gross notional cap divided by current equity.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple"
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "description": "Conservative envelope verified against the authoritative replay and tested order topology; the observed peak and identity are retained in exposure_measurement. This is not an editable risk limit.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "fraction"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "before each opening",
+      "basis": "current equity plus filled and reserved opening exposure",
+      "check_frequency": "per order",
+      "action": "Reject orders exceeding the Runtime hard cap and keep one net position."
+    },
+    {
+      "id": "loss_exit",
+      "kind": "risk_exit",
+      "trigger": "bar high or low reaches the protective loss threshold",
+      "basis": "actual average fill price",
+      "check_frequency": "completed bar",
+      "action": "Latch a reduce-only market exit until flat.",
+      "loss_exit": true
+    },
+    {
+      "id": "execution_guard",
+      "kind": "exception_protection",
+      "trigger": "working entry or terminal rejection",
+      "basis": "cached working orders, actual positions and Runtime reconciliation",
+      "check_frequency": "completed bar and order event",
+      "action": "Cancel stale opening orders, suppress duplicate openings and defer reversal until flat."
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cached orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "Cancel orders, close reduce-only and unsubscribe."
+    },
+    {
+      "id": "source_protection",
+      "kind": "risk_exit",
+      "trigger": "a completed bar reaches a source protection level",
+      "basis": "signal-specific or actual average fill levels",
+      "check_frequency": "completed bar",
+      "action": "Request one reduce-only exit and latch until flat.",
+      "loss_exit": true
+    }
+  ],
+  "capabilities": [
+    "long_short",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Signals and loss thresholds are evaluated on completed bars. Market fills depend on venue or replay execution.",
+    "The loss threshold submits a market exit after a bar has completed. It does not rest as a stop order.",
+    "Targets ten percent of current equity at one-times leverage.",
+    "Ignores incomplete UTC range aggregates. Publishes a completed range on the first child of the following range.",
+    "Historical warmup rebuilds indicators and range tracking without placing or consuming entries.",
+    "Protective price touches request reduce-only market orders on completed bars, and retain the source signal-close anchor."
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Current-equity, filled-position and reserved-opening-order behavior tests passed. The authoritative replay and independent sample audit bind this source and preset; measurement status is observed. Shared Runtime hard-gate tests passed. See doc/strategy-catalog/strategy-catalog-implementation-records/strategy-runtime-contract-standardization/2026-11-12-external-qualified-v3-closeout.md.",
+        "implementation": "strategy.py; tests/test_strategy.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Offline order-path test verifies a latched reduce-only loss exit for actual partial fill size.",
+        "implementation": "strategy.py; tests/test_strategy.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Package cancellation, partial-fill and rejection tests passed. Shared Live exception capability preflight and unresolved-order reconciliation tests passed (33 tests); unknown execution blocks new openings while cancellation and reductions remain allowed. See doc/strategy-catalog/strategy-catalog-implementation-records/strategy-runtime-contract-standardization/2026-11-12-external-qualified-v3-closeout.md.",
+        "implementation": "strategy.py; tests/test_strategy.py"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Focused parameter-boundary or historical-callback warmup regression passed. Source and preset match current authoritative evidence; unchanged execution inputs retain their original replay. See doc/strategy-catalog/strategy-catalog-implementation-records/strategy-runtime-contract-standardization/2026-11-12-qualified-strategy-only-fixes.md",
+        "implementation": "marketplace.json; configs/default.json; tests/test_strategy.py"
+      }
+    },
+    "strategy_version": "0.1.0",
+    "strategy_source_sha256": "2c5f9f609087197e78a46b006d62a82380908dd8fdf47ff7ec665db364c345c7",
+    "preset_sha256": "5dce75b2c7f95294d40dc43c3283c6b163fa57d2d8798b81ce7ebf384b3ef312"
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "2ff8ce08ec8906065d8f308979f7d6728647880cfa662d72ee4bf77a0dd1aae6",
+    "samples": 26607,
+    "events": {
+      "Bar": 25920,
+      "OrderInitialized": 98,
+      "command_reserved": 98,
+      "OrderSubmitted": 98,
+      "command_completed": 98,
+      "OrderFilled": 98,
+      "AccountState": 98,
+      "PositionOpened": 49,
+      "PositionClosed": 49,
+      "run_completed": 1
+    },
+    "opening_fills": 49,
+    "leverage": 1.0,
+    "minimum_current_equity": 9971.89796012,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 1139.4474,
+        "sample": {
+          "timestamp_ns": 1787841600000000000,
+          "event": "Bar",
+          "current_equity": 10134.88936012,
+          "leverage": 1.0,
+          "gross_exposure": 1139.4474,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 1139.4474,
+          "equivalent_leverage": 0.11242820316160893,
+          "total_exposure_fraction": 0.11242820316160893
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 1015.3596000000001,
+        "sample": {
+          "timestamp_ns": 1793630100000000000,
+          "event": "command_reserved",
+          "current_equity": 10157.735176040002,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 1015.3596000000001,
+          "total_exposure": 1015.3596000000001,
+          "equivalent_leverage": 0.09995925099475163,
+          "total_exposure_fraction": 0.09995925099475163
+        }
+      },
+      "max_total_exposure": {
+        "value": 1139.4474,
+        "sample": {
+          "timestamp_ns": 1787841600000000000,
+          "event": "Bar",
+          "current_equity": 10134.88936012,
+          "leverage": 1.0,
+          "gross_exposure": 1139.4474,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 1139.4474,
+          "equivalent_leverage": 0.11242820316160893,
+          "total_exposure_fraction": 0.11242820316160893
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.11242820316160893,
+        "sample": {
+          "timestamp_ns": 1787841600000000000,
+          "event": "Bar",
+          "current_equity": 10134.88936012,
+          "leverage": 1.0,
+          "gross_exposure": 1139.4474,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 1139.4474,
+          "equivalent_leverage": 0.11242820316160893,
+          "total_exposure_fraction": 0.11242820316160893
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.11242820316160893,
+        "sample": {
+          "timestamp_ns": 1787841600000000000,
+          "event": "Bar",
+          "current_equity": 10134.88936012,
+          "leverage": 1.0,
+          "gross_exposure": 1139.4474,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 1139.4474,
+          "equivalent_leverage": 0.11242820316160893,
+          "total_exposure_fraction": 0.11242820316160893
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261112-004851-809429",
+    "period": {
+      "start": "2026-08-12T00:00:00+00:00",
+      "end": "2026-11-10T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "2c5f9f609087197e78a46b006d62a82380908dd8fdf47ff7ec665db364c345c7",
+      "preset_sha256": "5dce75b2c7f95294d40dc43c3283c6b163fa57d2d8798b81ce7ebf384b3ef312"
+    },
+    "artifact_sha256": "61957a7af26d091601e193863b89daec07f6227872affc93ca02b69913a2e4db"
+  }
+}

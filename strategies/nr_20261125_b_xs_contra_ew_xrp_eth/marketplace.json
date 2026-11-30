@@ -1,0 +1,346 @@
+{
+  "manifest_version": 2,
+  "slug": "nr-20261125-b-xs-contra-ew-xrp-eth",
+  "version": "0.1.0",
+  "name": "Adaptive Residual Recovery",
+  "summary": "Trades paired recoveries from deviations in an exponentially weighted price relationship.",
+  "description": "Trades recoveries from relative-price deviations from a positive-beta regression fitted to preceding observations. Relative price exit thresholds use actual average entry prices and the beta frozen at entry. Signals use completed hourly closes; protective checks continue on synchronized minute bars. Both legs share account equity, gross and reserved exposure; entries are post-only and exits reduce actual quantity after cancellation acknowledgments. The prior common-market trend determines a contrarian allocation between the long and short legs.",
+  "taxonomy": {
+    "primary_profit_style": "relative_value",
+    "secondary_profit_styles": [],
+    "strategy_family": "spread",
+    "directionality": "long_short",
+    "universe": "mixed"
+  },
+  "markets": {
+    "assets": [
+      "XRP",
+      "ETH"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-minute"
+    ],
+    "market_count": 2
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 1.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "distribution": "none",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE"
+    ]
+  },
+  "capacity": {
+    "usd": 10000,
+    "method": "publisher_estimate",
+    "as_of": "2026-11-25"
+  },
+  "parameter_definitions": [
+    {
+      "name": "oms_type",
+      "path": "strategy.oms_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string"
+    },
+    {
+      "name": "instrument_ids",
+      "path": "strategy.instrument_ids",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "array"
+    },
+    {
+      "name": "bar_types",
+      "path": "strategy.bar_types",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "array"
+    },
+    {
+      "name": "allowed_long_instrument_ids",
+      "path": "strategy.allowed_long_instrument_ids",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "array",
+      "description": "Optional configured-market role restriction; empty allows either market as the long leg. This list must be remapped with instrument_ids."
+    },
+    {
+      "name": "lookback",
+      "path": "strategy.lookback",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "minimum": 12
+      }
+    },
+    {
+      "name": "fit_decay",
+      "path": "strategy.fit_decay",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 1
+      },
+      "description": "Exponential weight multiplier for each older fitted observation."
+    },
+    {
+      "name": "score_threshold",
+      "path": "strategy.score_threshold",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 0
+      },
+      "description": "Absolute standardized deviation from the positive-beta regression fitted to preceding completed closes."
+    },
+    {
+      "name": "reverse_signal",
+      "path": "strategy.reverse_signal",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "entry_ttl",
+      "path": "strategy.entry_ttl",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "max_hold",
+      "path": "strategy.max_hold",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "stop_bps",
+      "path": "strategy.stop_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 0.5
+      },
+      "description": "Per-leg fraction of current equity multiplied by leverage; both legs share one account NAV."
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Measured total exposure envelope, not a public opening-risk knob."
+    },
+    {
+      "name": "relative_take_profit_bps",
+      "path": "strategy.relative_take_profit_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "relative_stop_loss_bps",
+      "path": "strategy.relative_stop_loss_bps",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "signal_interval_minutes",
+      "path": "strategy.signal_interval_minutes",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "constraints": {
+        "minimum": 1
+      }
+    }
+  ],
+  "translations": {
+    "zh-CN": {
+      "name": "自适应残差回归",
+      "summary": "交易指数加权价格关系偏离后的双市场回归。",
+      "description": "使用先前完成的小时收盘价，对两种资产的对数价格进行指数加权回归；当标准化残差从阈值外回归时建立配对仓位。此前两市场平均趋势决定做多与做空的逆向资金分配，入场时冻结的正贝塔用于相对价格退出指标。入场为只挂单限价；止损、目标或持有时限触发后，在撤单确认后按实际持仓以只减仓市价退出。默认XRP和ETH永续合约可按配置重新映射。"
+    },
+    "zh-TW": {
+      "name": "自適應殘差回歸",
+      "summary": "交易指數加權價格關係偏離後的雙市場回歸。",
+      "description": "使用先前完成的小時收盤價，對兩種資產的對數價格進行指數加權迴歸；標準化殘差從門檻外回歸時建立配對部位。此前兩市場平均趨勢決定做多與做空的逆向資金分配，進場時凍結的正貝塔用於相對價格退出指標。進場為只掛單限價；停損、目標或持有時限觸發後，在撤單確認後依實際部位以只減倉市價退出。預設XRP與ETH永續合約可依設定重新對應。"
+    },
+    "ko": {
+      "name": "적응형 잔차 회복",
+      "summary": "지수가중 가격 관계에서 벗어난 후 회복하는 두 시장을 거래합니다.",
+      "description": "이전에 완료된 시간봉 종가로 두 자산의 로그 가격을 지수가중 회귀하고 표준화 잔차가 임계값 밖에서 복귀하면 양쪽 포지션을 엽니다. 이전 두 시장의 평균 추세에 역행하도록 롱과 숏의 자금을 배분하며, 진입 시 고정한 양의 베타를 상대 가격 청산 지표에 사용합니다. 진입은 포스트온리 지정가이며 손절, 목표 또는 보유 시간에 도달하면 취소 확인 후 실제 수량을 리듀스온리 시장가로 청산합니다. 기본 XRP 및 ETH 무기한 계약은 설정으로 변경할 수 있습니다."
+    }
+  },
+  "risk_controls": [
+    {
+      "id": "shared_nav_cap",
+      "kind": "position_limit",
+      "trigger": "Any opening leg",
+      "basis": "Current account equity, same-venue gross positions and reserved opening orders",
+      "check_frequency": "Before each leg and at the shared Runtime gate",
+      "action": "Reject exposure-increasing orders above the applicable cap."
+    },
+    {
+      "id": "leg_loss_hold",
+      "kind": "loss_exit",
+      "trigger": "After both legs fully fill and entries settle, either leg loses stop_bps or maximum holding interval expires",
+      "basis": "Actual entry prices and synchronized completed minute bars",
+      "check_frequency": "Each matched pair of minute bars",
+      "action": "Cancel unresolved entries, then request one reduce-only market exit for each actual owned leg.",
+      "loss_exit": true
+    },
+    {
+      "id": "order_uncertainty",
+      "kind": "failure_guard",
+      "trigger": "Unknown order state or unresolved cancellation",
+      "basis": "Tracked order identities and cached state",
+      "check_frequency": "Order callbacks",
+      "action": "Cancel known opening orders once, latch uncertainty, and block openings or guessed reductions pending Runtime reconciliation."
+    },
+    {
+      "id": "shutdown_guard",
+      "kind": "shutdown",
+      "trigger": "Stop request",
+      "basis": "Actual owned positions and tracked orders",
+      "check_frequency": "Stop hook",
+      "action": "Latch fault and request cancellation and reduction where state is known; stopped-state reconciliation belongs to Runtime."
+    }
+  ],
+  "required_order_types": [
+    "MARKET",
+    "LIMIT"
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_source_sha256": "c61ae9405a1ef51dcff7ffcba6b37a3de69171e73127e9eb111396b4dabb6ee9",
+    "preset_sha256": "84dd8885a156a8d8a8fc906de18f7bc82323715a027eb36b0c71003a60af3454",
+    "consumption_status": "research_only",
+    "checks": {
+      "position_control": {
+        "result": "pending",
+        "implementation": "strategy.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      },
+      "risk_exit": {
+        "result": "pending",
+        "implementation": "strategy.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      },
+      "exception_protection": {
+        "result": "pending",
+        "implementation": "strategy.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      },
+      "declaration_consistency": {
+        "result": "pending",
+        "implementation": "strategy.py; configs/default.json",
+        "evidence": "The imported source and preset have no repository acceptance run.",
+        "reason": "Awaiting behavior validation and authoritative replay on the current files."
+      }
+    }
+  }
+}

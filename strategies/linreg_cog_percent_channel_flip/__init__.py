@@ -1,0 +1,4 @@
+from strategies.linreg_cog_percent_channel_flip.strategy import LinregCogPercentChannelFlip
+from strategies.linreg_cog_percent_channel_flip.strategy import LinregCogPercentChannelFlipConfig
+
+__all__ = ["LinregCogPercentChannelFlip", "LinregCogPercentChannelFlipConfig"]

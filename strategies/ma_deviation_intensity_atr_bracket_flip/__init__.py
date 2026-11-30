@@ -1,0 +1,4 @@
+from strategies.ma_deviation_intensity_atr_bracket_flip.strategy import MaDeviationIntensityAtrBracketFlip
+from strategies.ma_deviation_intensity_atr_bracket_flip.strategy import MaDeviationIntensityAtrBracketFlipConfig
+
+__all__ = ["MaDeviationIntensityAtrBracketFlip", "MaDeviationIntensityAtrBracketFlipConfig"]

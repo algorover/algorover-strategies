@@ -1,0 +1,4 @@
+from strategies.vwap_crossover_dynamic_profit_target.strategy import VwapCrossoverDynamicProfitTarget
+from strategies.vwap_crossover_dynamic_profit_target.strategy import VwapCrossoverDynamicProfitTargetConfig
+
+__all__ = ["VwapCrossoverDynamicProfitTarget", "VwapCrossoverDynamicProfitTargetConfig"]

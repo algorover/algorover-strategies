@@ -1,0 +1,12 @@
+from strategies.macd_moving_average_crossover_trend_following_strategy_with_trailing_stop_loss.strategy import (
+    MacdMovingAverageCrossoverTrendFollowingStrategyWithTrailingStopLoss,
+)
+from strategies.macd_moving_average_crossover_trend_following_strategy_with_trailing_stop_loss.strategy import (
+    MacdMovingAverageCrossoverTrendFollowingStrategyWithTrailingStopLossConfig,
+)
+
+
+__all__ = [
+    "MacdMovingAverageCrossoverTrendFollowingStrategyWithTrailingStopLoss",
+    "MacdMovingAverageCrossoverTrendFollowingStrategyWithTrailingStopLossConfig",
+]

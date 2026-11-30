@@ -1,0 +1,5 @@
+from strategies.golden_ema_macd_monthly_dca_long.strategy import GoldenEmaMacdMonthlyDcaLong
+from strategies.golden_ema_macd_monthly_dca_long.strategy import GoldenEmaMacdMonthlyDcaLongConfig
+
+
+__all__ = ["GoldenEmaMacdMonthlyDcaLong", "GoldenEmaMacdMonthlyDcaLongConfig"]

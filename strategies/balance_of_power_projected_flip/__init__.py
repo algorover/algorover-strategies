@@ -1,0 +1,2 @@
+from strategies.balance_of_power_projected_flip.strategy import BalanceOfPowerProjectedFlip
+from strategies.balance_of_power_projected_flip.strategy import BalanceOfPowerProjectedFlipConfig

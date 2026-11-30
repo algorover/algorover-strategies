@@ -1,0 +1,4 @@
+from strategies.rolling_window_extreme_chase_long.strategy import RollingWindowExtremeChaseLong
+from strategies.rolling_window_extreme_chase_long.strategy import RollingWindowExtremeChaseLongConfig
+
+__all__ = ["RollingWindowExtremeChaseLong", "RollingWindowExtremeChaseLongConfig"]

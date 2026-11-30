@@ -1,0 +1,550 @@
+{
+  "manifest_version": 2,
+  "slug": "adaptive-bollinger-risk",
+  "version": "2.3.5",
+  "name": "Adaptive Bollinger Risk",
+  "summary": "Hour-level Bollinger rejection signals with EMA and layered exits.",
+  "description": "A native bar-based migration of FMZ strategy 481370 with its original signal direction and risk defaults.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "mixed"
+  },
+  "markets": {
+    "assets": [
+      "HYPE"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "2-hour"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 5,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 250000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-08-20"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261029-222436-473283",
+    "artifact_sha256": "9dcb9a96c2c7b4cc7fd6534ed9d6118b72c0c387a3db671f2f8e2d26e6e528c2",
+    "evidence": {
+      "benchmark_start": "2026-07-31T00:00:00+00:00",
+      "benchmark_end": "2026-10-29T00:00:00+00:00",
+      "closed_positions": 16,
+      "return_pct": 13.335989382210013,
+      "annualized_return_pct": 66.20278144308556,
+      "max_drawdown_pct": 3.9622520176506804,
+      "sharpe": 2.3774454308293995,
+      "sortino": 7.456420083781459,
+      "profit_factor": 3.161381741500307,
+      "median_holding_minutes": 3720.0,
+      "p90_holding_minutes": 3720.0,
+      "trades_per_30d": 5.333333333333333,
+      "max_inactive_days": 12.166666666666666,
+      "max_consecutive_losses": 2,
+      "loss_trade_ratio": 0.375,
+      "worst_trade_pct": 6.453,
+      "tail_loss_p95_pct": 6.453,
+      "long_trade_ratio": 0.5625,
+      "short_trade_ratio": 0.4375,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "e92341c1a7f1f5d0b1bc9df112f90a972c887ce5001a3ae96bc02761813e2d8c",
+      "preset_sha256": "1497371531c23fe230c0f13dae28ac71ee87f4f0ef974dbfceae59537b28a311"
+    }
+  },
+  "distribution": "all",
+  "translations": {
+    "ko": {
+      "name": "적응형 볼린저 리스크",
+      "summary": "EMA와 단계형 청산을 사용하는 시간봉 급 볼린저 반발 신호.",
+      "description": "원래의 신호 방향과 리스크 기본값을 유지한다."
+    },
+    "zh-CN": {
+      "name": "自适应布林风险",
+      "summary": "使用 EMA 和分层退出的小时级别布林反弹信号。",
+      "description": "保留其原始信号方向和风险默认值。"
+    },
+    "zh-TW": {
+      "name": "自適應布林風險",
+      "summary": "使用 EMA 與分層退出的小時級別布林反彈訊號。",
+      "description": "保留其原始訊號方向和風險預設值。"
+    }
+  },
+  "backtest": {
+    "start": "2026-07-31T00:00:00+00:00",
+    "end": "2026-10-29T00:00:00+00:00",
+    "return_pct": 13.335989382210013,
+    "max_drawdown_pct": 3.9622520176506804,
+    "sharpe": 2.3774454308293995
+  },
+  "risk_profile": "conservative",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE",
+      "OKX"
+    ]
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "legacy_market",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "account_currency",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      }
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "multiplier",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "description": "Workspace maximum notional exposure divided by current equity; Runtime applies this cap together with the measured envelope."
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "unit": "fraction",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "bb_length",
+      "path": "strategy.bb_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars"
+    },
+    {
+      "name": "bb_stddev",
+      "path": "strategy.bb_stddev",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number"
+    },
+    {
+      "name": "use_ema",
+      "path": "strategy.use_ema",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "ema_length",
+      "path": "strategy.ema_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars"
+    },
+    {
+      "name": "use_trailing_stop",
+      "path": "strategy.use_trailing_stop",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "use_sl",
+      "path": "strategy.use_sl",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "use_tp",
+      "path": "strategy.use_tp",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "sl_dollars",
+      "path": "strategy.sl_dollars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "quote_currency",
+      "description": "Dollar stop from the recorded entry close. Flatten reduce-only when the close crosses this distance against the position."
+    },
+    {
+      "name": "tp_dollars",
+      "path": "strategy.tp_dollars",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "unit": "quote_currency"
+    },
+    {
+      "name": "use_bars_till_close",
+      "path": "strategy.use_bars_till_close",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean"
+    },
+    {
+      "name": "bars_till_close",
+      "path": "strategy.bars_till_close",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "bars",
+      "constraints": {
+        "minimum": 1
+      },
+      "description": "Maximum bars a position may remain open when use_bars_till_close is true. Entry signals are unchanged; this bar is not used to re-enter."
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "unit": "days"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "opposite_signal_close",
+      "kind": "signal_exit",
+      "trigger": "An opposite Bollinger rejection signal flatten-closes the current side reduce-only and queues the reverse entry after the close fills.",
+      "basis": "indicator_signal",
+      "check_frequency": "on_bar",
+      "action": "close_position_reduce_only",
+      "loss_exit": false
+    },
+    {
+      "id": "dollar_stop_loss",
+      "kind": "stop_loss",
+      "trigger": "Bar close moves sl_dollars against the recorded entry price when use_sl is true.",
+      "basis": "entry_price",
+      "check_frequency": "on_bar",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": true
+    },
+    {
+      "id": "trailing_stop",
+      "kind": "trailing_stop",
+      "trigger": "When use_trailing_stop is true, the bar extreme reaches the mid-band trailing stop stored after a favorable close.",
+      "basis": "indicator_signal",
+      "check_frequency": "on_bar",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": false
+    },
+    {
+      "id": "max_hold_bars",
+      "kind": "holding_time_limit",
+      "trigger": "Bars since entry reach bars_till_close when use_bars_till_close is true.",
+      "basis": "bars_since_entry",
+      "check_frequency": "on_bar",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": false
+    },
+    {
+      "id": "shutdown_flatten",
+      "kind": "lifecycle_exit",
+      "trigger": "Strategy on_stop",
+      "basis": "strategy_lifecycle",
+      "check_frequency": "on_stop",
+      "action": "close_all_positions_reduce_only",
+      "loss_exit": false
+    }
+  ],
+  "strategy_details": {
+    "mechanism": "Native NautilusTrader port of FMZ strategy 481370. Two-bar Bollinger rejection with an optional EMA slope filter, dollar stop, mid-band trailing stop, and bars_till_close age exit.",
+    "entry_exit": "Short when the prior close is above the upper band and the current candle turns down; long when the prior close is below the lower band and the current candle turns up. Risk flatten and opposite-signal close are reduce-only; same-bar re-entry is skipped after a risk flatten.",
+    "position_management": "Single net position. New exposure uses managed initial_capital, leverage, order_fraction, and max_total_exposure_fraction. Exits use the actual position quantity.",
+    "suitable_markets": "USDT-margined linear perpetual bars at the configured timeframe; default logical requirement is HYPE/USDT perpetual.",
+    "primary_risks": "A dollar stop, optional trailing stop, and bars_till_close flatten bound losing holds; they do not guarantee fills. Bars at the configured timeframe can gap through the close-based stop. Paper, demo, and live exception handling remain Runtime-owned.",
+    "tunable_directions": "Managed sizing fractions, Bollinger and EMA lengths, dollar stop and trailing flags, bars_till_close, and warmup_days. Do not add a second default-value file."
+  },
+  "keywords": [
+    "bollinger",
+    "ema-filter",
+    "dollar-stop",
+    "trailing-stop",
+    "two-hour"
+  ],
+  "capabilities": [
+    "capital_fraction_sizing",
+    "long_short",
+    "close_then_open_flip",
+    "reduce_only_exits",
+    "holding_time_limit",
+    "dollar_stop_loss",
+    "trailing_stop"
+  ],
+  "limitations": [
+    "Dollar stop uses the completed bar close, not intra-bar highs and lows.",
+    "Max-hold flatten via bars_till_close skips re-entry on the same bar; unbounded Runtime disconnects are not strategy-owned.",
+    "Single logical market; Publisher/Server admission and Runtime market resolution are still required for Live."
+  ],
+  "market_requirements": {
+    "family": "pair",
+    "base": "HYPE",
+    "quote": "USDT",
+    "instrument_kind": "perpetual",
+    "settlement": "USDT",
+    "contract_form": "linear",
+    "data": {
+      "type": "bars",
+      "interval": "2h",
+      "price_type": "last"
+    }
+  },
+  "v2_admission": {
+    "schema_version": 1,
+    "strategy_version": "2.3.3",
+    "strategy_source_sha256": "e92341c1a7f1f5d0b1bc9df112f90a972c887ce5001a3ae96bc02761813e2d8c",
+    "preset_sha256": "1497371531c23fe230c0f13dae28ac71ee87f4f0ef974dbfceae59537b28a311",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Managed sizing rejects over-limit exposure via capital_fraction_decision, round_order_quantity, and validate_order_minimums.",
+        "implementation": "strategy.py capital_fraction_decision"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Dollar stop, optional trailing stop, and bars_till_close flatten close reduce-only; same-bar re-entry is blocked.",
+        "implementation": "strategy.py _risk_exit_reason"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Live start checks exception capability versions. The Runtime actor consumes order events, opening commands, instrument close/halt/delete or data errors, and subscribed bars for stale-bar halt; install_opening_deny_on_risk_engine replaces RiskEngine.execute on the message bus so should_deny_opening rejects this blocked SubmitOrder and emits OrderDenied. A real Nautilus TradingNode LiveRiskEngine send was proven, and ExecEngine.execute did not receive the command. on_start still stops when the instrument is missing.",
+        "implementation": "strategy-agent exception_protection actor"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "2026-10-29: 19 early-package suites passed (138 tests), including actual protective-exit calls and current-core equivalent-leverage rejection. Current preset parameter definitions and current benchmark provenance validated; existing strategy source identity unchanged. Default preset and distribution retained.",
+        "implementation": "marketplace.json; strategy-agent parameter_definitions"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "v3_admission": {
+    "schema_version": 1,
+    "strategy_version": "2.3.3",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "V3 sizing replay validated with current equity, filled gross exposure, reserved opening exposure, max_equivalent_leverage, quantity rounding, and minimum-order validation.",
+        "implementation": "strategy.py _qty; algorover_backtest_core.v3_snapshot"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Existing reduce-only exits and holding/stop controls retained; no signal behavior changed.",
+        "implementation": "strategy.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Existing Runtime exception protection declaration retained.",
+        "implementation": "marketplace.json"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Preset and Manifest declarations match the V3 public max_equivalent_leverage parameter and measured max_total_exposure_fraction envelope.",
+        "implementation": "marketplace.json; configs/default.json"
+      }
+    },
+    "consumption_status": "publishable"
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "5508a907dcccd95c93a49ff70f25b26dfce153e38ae688de0f8dc80219154506",
+    "samples": 1305,
+    "events": {
+      "Bar": 1080,
+      "OrderInitialized": 32,
+      "command_reserved": 32,
+      "OrderSubmitted": 32,
+      "command_completed": 32,
+      "OrderFilled": 32,
+      "AccountState": 32,
+      "PositionOpened": 16,
+      "PositionClosed": 16,
+      "run_completed": 1
+    },
+    "opening_fills": 16,
+    "leverage": 1.0,
+    "minimum_current_equity": 99079.95742529,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 37955.812490000004,
+        "sample": {
+          "timestamp_ns": 1787263200000000000,
+          "event": "Bar",
+          "current_equity": 107578.01123529,
+          "leverage": 1.0,
+          "gross_exposure": 37955.812490000004,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 37955.812490000004,
+          "equivalent_leverage": 0.3528212880510003,
+          "total_exposure_fraction": 0.3528212880510003
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 35342.628090000006,
+        "sample": {
+          "timestamp_ns": 1791316800000000000,
+          "event": "command_reserved",
+          "current_equity": 117809.62741816,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 35342.628090000006,
+          "total_exposure": 35342.628090000006,
+          "equivalent_leverage": 0.2999977918999177,
+          "total_exposure_fraction": 0.2999977918999177
+        }
+      },
+      "max_total_exposure": {
+        "value": 37955.812490000004,
+        "sample": {
+          "timestamp_ns": 1787263200000000000,
+          "event": "Bar",
+          "current_equity": 107578.01123529,
+          "leverage": 1.0,
+          "gross_exposure": 37955.812490000004,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 37955.812490000004,
+          "equivalent_leverage": 0.3528212880510003,
+          "total_exposure_fraction": 0.3528212880510003
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.3528212880510003,
+        "sample": {
+          "timestamp_ns": 1787263200000000000,
+          "event": "Bar",
+          "current_equity": 107578.01123529,
+          "leverage": 1.0,
+          "gross_exposure": 37955.812490000004,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 37955.812490000004,
+          "equivalent_leverage": 0.3528212880510003,
+          "total_exposure_fraction": 0.3528212880510003
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.3528212880510003,
+        "sample": {
+          "timestamp_ns": 1787263200000000000,
+          "event": "Bar",
+          "current_equity": 107578.01123529,
+          "leverage": 1.0,
+          "gross_exposure": 37955.812490000004,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 37955.812490000004,
+          "equivalent_leverage": 0.3528212880510003,
+          "total_exposure_fraction": 0.3528212880510003
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261029-222436-473283",
+    "period": {
+      "start": "2026-07-31T00:00:00+00:00",
+      "end": "2026-10-29T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "e92341c1a7f1f5d0b1bc9df112f90a972c887ce5001a3ae96bc02761813e2d8c",
+      "preset_sha256": "1497371531c23fe230c0f13dae28ac71ee87f4f0ef974dbfceae59537b28a311"
+    },
+    "artifact_sha256": "9dcb9a96c2c7b4cc7fd6534ed9d6118b72c0c387a3db671f2f8e2d26e6e528c2"
+  }
+}

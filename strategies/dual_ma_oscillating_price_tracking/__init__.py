@@ -1,0 +1,5 @@
+from strategies.dual_ma_oscillating_price_tracking.strategy import DualMaOscillatingPriceTracking
+from strategies.dual_ma_oscillating_price_tracking.strategy import DualMaOscillatingPriceTrackingConfig
+
+
+__all__ = ["DualMaOscillatingPriceTracking", "DualMaOscillatingPriceTrackingConfig"]

@@ -1,0 +1,5 @@
+from strategies.four_hour_stochastic_ema_trend.strategy import FourHourStochasticEmaTrend
+from strategies.four_hour_stochastic_ema_trend.strategy import FourHourStochasticEmaTrendConfig
+
+
+__all__ = ["FourHourStochasticEmaTrend", "FourHourStochasticEmaTrendConfig"]

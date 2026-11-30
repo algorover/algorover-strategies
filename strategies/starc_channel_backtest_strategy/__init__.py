@@ -1,0 +1,4 @@
+from strategies.starc_channel_backtest_strategy.strategy import StarcChannelBacktestStrategy
+from strategies.starc_channel_backtest_strategy.strategy import StarcChannelBacktestStrategyConfig
+
+__all__ = ["StarcChannelBacktestStrategy", "StarcChannelBacktestStrategyConfig"]

@@ -1,0 +1,4 @@
+from strategies.ema3_30_50_cross_price_exit_flip.strategy import Ema33050CrossPriceExitFlip
+from strategies.ema3_30_50_cross_price_exit_flip.strategy import Ema33050CrossPriceExitFlipConfig
+
+__all__ = ["Ema33050CrossPriceExitFlip", "Ema33050CrossPriceExitFlipConfig"]

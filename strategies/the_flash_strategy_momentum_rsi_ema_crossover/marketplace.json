@@ -1,0 +1,497 @@
+{
+  "manifest_version": 2,
+  "slug": "the-flash-strategy-momentum-rsi-ema-crossover",
+  "version": "0.1.0",
+  "name": "Stock Momentum RSI and Supertrend",
+  "summary": "Momentum RSI and two trend lines qualify SPY long and short entries.",
+  "description": "The default exit condition is already met on the completed signal bar. The reference market is the single ETF SPY.",
+  "translations": {
+    "zh-CN": {
+      "name": "股票动量 RSI 与超级趋势",
+      "summary": "动量 RSI 和两套趋势线筛选 SPY 多空。",
+      "description": "默认退出条件在信号 K 线完成时即已满足，参考市场为单标的 ETF SPY。"
+    },
+    "zh-TW": {
+      "name": "股票動量 RSI 與超級趨勢",
+      "summary": "動量 RSI 和兩套趨勢線篩選 SPY 多空。",
+      "description": "預設出場條件在訊號 K 線完成時即已滿足，參考市場為單一標的 ETF SPY。"
+    },
+    "ko": {
+      "name": "주식 모멘텀 RSI와 슈퍼트렌드",
+      "summary": "모멘텀 RSI와 추세선 두 개로 SPY 롱과 숏을 확인합니다.",
+      "description": "기본 청산 조건은 신호 봉이 완료될 때 이미 충족됩니다. 기준 시장은 단일 ETF SPY입니다."
+    }
+  },
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "majors",
+    "secondary_profit_styles": []
+  },
+  "markets": {
+    "assets": [
+      "SPY"
+    ],
+    "quote_assets": [
+      "USD"
+    ],
+    "venues": [
+      "ALPACA"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "5-minute"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 1.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000,
+    "method": "publisher_estimate",
+    "as_of": "2026-11-10"
+  },
+  "venue_support": {
+    "benchmark_venue": "ALPACA",
+    "deployable_venues": [
+      "ALPACA"
+    ]
+  },
+  "runtime_contract": "v3_managed_sizing",
+  "risk_profile": "conservative",
+  "distribution": "all",
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "description": "Completed bars for this linear perpetual."
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "description": "Completed signal bars."
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Starting backtest equity in settlement currency.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Sizing and venue leverage.",
+      "constraints": {
+        "minimum": 1,
+        "maximum": 1
+      },
+      "unit": "multiple"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Scale the fixed cash entry quantity by this fraction.",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      },
+      "unit": "fraction"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Hard ceiling on gross exposure divided by current equity.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple"
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "description": "Conservative envelope verified against the authoritative replay and tested order topology; the observed peak and identity are retained in exposure_measurement. This is not an editable risk limit.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "fraction"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Calendar days of history requested at startup.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "days"
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Close-based downside protection measured from the actual entry fill average, in percent.",
+      "constraints": {
+        "minimum": 0.1,
+        "exclusive_maximum": 100
+      },
+      "unit": "percent"
+    },
+    {
+      "name": "momentum_length",
+      "path": "strategy.momentum_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Momentum difference and RSI length.",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "momentum_threshold",
+      "path": "strategy.momentum_threshold",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "RSI of momentum threshold for either entry.",
+      "constraints": {
+        "minimum": 0,
+        "maximum": 100
+      }
+    },
+    {
+      "name": "atr_length",
+      "path": "strategy.atr_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Supertrend ATR length.",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "atr_factor",
+      "path": "strategy.atr_factor",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Supertrend ATR multiple.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "ema_length",
+      "path": "strategy.ema_length",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Trailing mean length.",
+      "constraints": {
+        "minimum": 1
+      }
+    },
+    {
+      "name": "ema_stop_fraction",
+      "path": "strategy.ema_stop_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Fractional offset for EMA trailing line.",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "exclusive_maximum": 1
+      }
+    },
+    {
+      "name": "entry_cash",
+      "path": "strategy.entry_cash",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Fixed opening notional in USD.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    }
+  ],
+  "required_order_types": [
+    "MARKET"
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "Every opening order",
+      "basis": "Current Runtime equity, held positions and reserved entry orders",
+      "check_frequency": "per order",
+      "action": "Reject above the configured equivalent leverage and allow a single strategy position"
+    },
+    {
+      "id": "close_stop",
+      "kind": "risk_exit",
+      "trigger": "Completed close moves adversely by the configured threshold",
+      "basis": "Actual average entry price",
+      "check_frequency": "signal bar",
+      "action": "Cancel any remaining entry and wait for terminal order state, then submit a reduce-only market close for the actual position",
+      "loss_exit": true
+    },
+    {
+      "id": "pending_order",
+      "kind": "exception_protection",
+      "trigger": "A strategy order is open or in flight",
+      "basis": "Runtime order and position cache",
+      "check_frequency": "signal bar",
+      "action": "Suppress additional orders and defer recovery to Runtime"
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "Strategy stop",
+      "basis": "Actual positions and working orders",
+      "check_frequency": "on stop",
+      "action": "Cancel orders and reduce-only close the position"
+    }
+  ],
+  "limitations": [
+    "Market orders are submitted after a completed signal bar. Fill price and time depend on the execution venue or matching engine.",
+    "The downside protection is sampled at bar close and can be exceeded by gaps.",
+    "The default preset passed authoritative historical replay; a catalog-derived venue passed a short construction and bar-handling check. Venue-specific live execution remains separately assessed.",
+    "A reversal needs a confirmed flat position before the opposite order can be sent.",
+    "Default dynamic source stop is submitted only after price is already past the trigger, so the migrated order uses the activated market stage.",
+    "The optional disabled static dual-order protection is outside the default profile.",
+    "The reference is an Alpaca five-minute bar. Historical entitlement and real fills are pending.",
+    "Single reference market: SPY through Alpaca IEX, all adjustments, and regular trading hours.",
+    "Alpaca quantities use whole shares. The independent loss guard uses the actual average fill.",
+    "Opening quantity is subject to current-equity, position and pending-order limits.",
+    "The short side requires a margin account and borrow availability.",
+    "Any mapped perpetual variant has a different session calendar and is pending validation."
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Current-equity, filled-position and reserved-opening-order behavior tests passed. The authoritative replay and independent sample audit bind this source and preset; measurement status is observed. Shared Runtime hard-gate tests passed. See doc/strategy-catalog/strategy-catalog-implementation-records/strategy-runtime-contract-standardization/2026-11-12-external-qualified-v3-closeout.md.",
+        "implementation": "strategy.py; tests/test_contract.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "tests/test_contract.py verifies a working entry is canceled and terminal before a reduce-only exit using the actual position.",
+        "implementation": "strategy.py; tests/test_contract.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Package cancellation, partial-fill and rejection tests passed. Shared Live exception capability preflight and unresolved-order reconciliation tests passed (33 tests); unknown execution blocks new openings while cancellation and reductions remain allowed. See doc/strategy-catalog/strategy-catalog-implementation-records/strategy-runtime-contract-standardization/2026-11-12-external-qualified-v3-closeout.md.",
+        "implementation": "strategy.py; tests/test_contract.py"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Default-preset construction, parameter declarations and signal/order fixtures passed. The current authoritative replay matches the packaged source and preset. Market restrictions and alternate-venue outcomes are preserved in doc/strategy-catalog/strategy-catalog-implementation-records/strategy-runtime-contract-standardization/2026-11-12-external-qualified-v3-closeout.md.",
+        "implementation": "marketplace.json; configs/default.json; tests/test_contract.py"
+      }
+    },
+    "strategy_source_sha256": "82c07d13181e58b10e159f10f1c938e378eac1643fc201da57d805f22c78a84c",
+    "preset_sha256": "d88442ca7f63a4ef7288259578048cbc9a8a95ca203a2c26c5c41442f8d8b76d"
+  },
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261112-011628-281736",
+    "artifact_sha256": "0b01bb0752b6dea55354902afd12cdd470b1425f7b3f266789504e2342e9d720",
+    "evidence": {
+      "benchmark_start": "2026-08-12T00:00:00+00:00",
+      "benchmark_end": "2026-11-10T00:00:00+00:00",
+      "closed_positions": 69,
+      "return_pct": -0.03527999999999883,
+      "annualized_return_pct": -0.14309783928564412,
+      "max_drawdown_pct": 0.04768644735967387,
+      "sharpe": -2.281766976666261,
+      "sortino": -3.0057154513277893,
+      "profit_factor": 0.564135476461951,
+      "median_holding_minutes": 155.0,
+      "p90_holding_minutes": 1395.0,
+      "trades_per_30d": 23.0,
+      "max_inactive_days": 4.885416666666667,
+      "max_consecutive_losses": 12,
+      "loss_trade_ratio": 0.7246376811594203,
+      "worst_trade_pct": 1.1520000000000001,
+      "tail_loss_p95_pct": 1.0659999999999998,
+      "long_trade_ratio": 0.4057971014492754,
+      "short_trade_ratio": 0.5942028985507246,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "82c07d13181e58b10e159f10f1c938e378eac1643fc201da57d805f22c78a84c",
+      "preset_sha256": "d88442ca7f63a4ef7288259578048cbc9a8a95ca203a2c26c5c41442f8d8b76d"
+    }
+  },
+  "backtest": {
+    "start": "2026-08-12T00:00:00+00:00",
+    "end": "2026-11-10T00:00:00+00:00",
+    "return_pct": -0.03527999999999883,
+    "max_drawdown_pct": 0.04768644735967387,
+    "sharpe": -2.281766976666261
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "d16ba3096b5935911212cb8346454b47c28137da8a84183eefd1df3b17769460",
+    "samples": 5881,
+    "events": {
+      "Bar": 4914,
+      "OrderInitialized": 138,
+      "command_reserved": 138,
+      "OrderSubmitted": 138,
+      "command_completed": 138,
+      "OrderFilled": 138,
+      "AccountState": 138,
+      "PositionOpened": 69,
+      "PositionClosed": 69,
+      "run_completed": 1
+    },
+    "opening_fills": 69,
+    "leverage": 1.0,
+    "minimum_current_equity": 99959.76,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 781.43,
+        "sample": {
+          "timestamp_ns": 1791300000000000000,
+          "event": "Bar",
+          "current_equity": 99999.13,
+          "leverage": 1.0,
+          "gross_exposure": 781.43,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 781.43,
+          "equivalent_leverage": 0.007814367985001468,
+          "total_exposure_fraction": 0.007814367985001468
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 778.21,
+        "sample": {
+          "timestamp_ns": 1791816900000000000,
+          "event": "command_reserved",
+          "current_equity": 99990.66,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 778.21,
+          "total_exposure": 778.21,
+          "equivalent_leverage": 0.0077828269160339575,
+          "total_exposure_fraction": 0.0077828269160339575
+        }
+      },
+      "max_total_exposure": {
+        "value": 781.43,
+        "sample": {
+          "timestamp_ns": 1791300000000000000,
+          "event": "Bar",
+          "current_equity": 99999.13,
+          "leverage": 1.0,
+          "gross_exposure": 781.43,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 781.43,
+          "equivalent_leverage": 0.007814367985001468,
+          "total_exposure_fraction": 0.007814367985001468
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.007814367985001468,
+        "sample": {
+          "timestamp_ns": 1791300000000000000,
+          "event": "Bar",
+          "current_equity": 99999.13,
+          "leverage": 1.0,
+          "gross_exposure": 781.43,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 781.43,
+          "equivalent_leverage": 0.007814367985001468,
+          "total_exposure_fraction": 0.007814367985001468
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.007814367985001468,
+        "sample": {
+          "timestamp_ns": 1791300000000000000,
+          "event": "Bar",
+          "current_equity": 99999.13,
+          "leverage": 1.0,
+          "gross_exposure": 781.43,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 781.43,
+          "equivalent_leverage": 0.007814367985001468,
+          "total_exposure_fraction": 0.007814367985001468
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261112-011628-281736",
+    "period": {
+      "start": "2026-08-12T00:00:00+00:00",
+      "end": "2026-11-10T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "82c07d13181e58b10e159f10f1c938e378eac1643fc201da57d805f22c78a84c",
+      "preset_sha256": "d88442ca7f63a4ef7288259578048cbc9a8a95ca203a2c26c5c41442f8d8b76d"
+    },
+    "artifact_sha256": "0b01bb0752b6dea55354902afd12cdd470b1425f7b3f266789504e2342e9d720"
+  }
+}

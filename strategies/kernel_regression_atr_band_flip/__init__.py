@@ -1,0 +1,4 @@
+from strategies.kernel_regression_atr_band_flip.strategy import KernelRegressionAtrBandFlip
+from strategies.kernel_regression_atr_band_flip.strategy import KernelRegressionAtrBandFlipConfig
+
+__all__ = ["KernelRegressionAtrBandFlip", "KernelRegressionAtrBandFlipConfig"]

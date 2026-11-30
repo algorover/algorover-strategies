@@ -1,0 +1,4 @@
+from strategies.swing_multi_signal_bracket_flip.strategy import SwingMultiSignalBracketFlip
+from strategies.swing_multi_signal_bracket_flip.strategy import SwingMultiSignalBracketFlipConfig
+
+__all__ = ["SwingMultiSignalBracketFlip", "SwingMultiSignalBracketFlipConfig"]

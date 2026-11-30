@@ -1,0 +1,4 @@
+from strategies.swing_channel_touch_partial_bracket.strategy import SwingChannelTouchPartialBracket
+from strategies.swing_channel_touch_partial_bracket.strategy import SwingChannelTouchPartialBracketConfig
+
+__all__ = ["SwingChannelTouchPartialBracket", "SwingChannelTouchPartialBracketConfig"]

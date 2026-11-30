@@ -1,0 +1,556 @@
+{
+  "manifest_version": 2,
+  "slug": "ssl-chaikin-bf",
+  "version": "0.1.0",
+  "name": "SSL Chaikin Flow With Dual Stop Modes",
+  "summary": "Combines SSL direction and ROC movement with independent Chaikin crosses.",
+  "description": "Trade with SSL trend and qualified ROC, or a Chaikin money-flow crossing. Source protection can use a fixed percentage of actual entry or a signal-anchored ATR stop, activated after the signal delay.",
+  "taxonomy": {
+    "primary_profit_style": "trend",
+    "secondary_profit_styles": [],
+    "strategy_family": "momentum",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "BTC"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-hour"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 125.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-11-10"
+  },
+  "distribution": "all",
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261111-225434-083273",
+    "artifact_sha256": "9101dc723d7237da9f0bcdcf327d99bb121c9ddaf20181793d14b5564413e2a4",
+    "evidence": {
+      "benchmark_start": "2026-08-12T00:00:00+00:00",
+      "benchmark_end": "2026-11-10T00:00:00+00:00",
+      "closed_positions": 190,
+      "return_pct": 21.060741130200096,
+      "annualized_return_pct": 117.19421679592847,
+      "max_drawdown_pct": 10.150729105248546,
+      "sharpe": 1.7673475516951342,
+      "sortino": 3.9396360938522186,
+      "profit_factor": 1.4548811621786604,
+      "median_holding_minutes": 360.0,
+      "p90_holding_minutes": 1620.0,
+      "trades_per_30d": 63.333333333333336,
+      "max_inactive_days": 3.625,
+      "max_consecutive_losses": 8,
+      "loss_trade_ratio": 0.5684210526315789,
+      "worst_trade_pct": 2.505,
+      "tail_loss_p95_pct": 1.5070000000000001,
+      "long_trade_ratio": 0.5052631578947369,
+      "short_trade_ratio": 0.49473684210526314,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "033307d83b14171a3b7ca30972221d5f005f39af69830f913d9bc5b483e8fbcb",
+      "preset_sha256": "3bd43d206e2e1806fd12bcfc1074cf4acba9a0bee0e2833666a57b1ae5a95b92"
+    }
+  },
+  "backtest": {
+    "start": "2026-08-12T00:00:00+00:00",
+    "end": "2026-11-10T00:00:00+00:00",
+    "return_pct": 21.060741130200096,
+    "max_drawdown_pct": 10.150729105248546,
+    "sharpe": 1.7673475516951342
+  },
+  "risk_profile": "balanced",
+  "runtime_contract": "v3_managed_sizing",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE"
+    ]
+  },
+  "translations": {
+    "zh-CN": {
+      "name": "SSL Chaikin 流量与双模式止损",
+      "summary": "合并 SSL 方向、ROC 动量和独立的 Chaikin 穿越。",
+      "description": "SSL 与 ROC 方向条件满足时交易，也可由 Chaikin 资金流穿越独立触发。原保护可用实际开仓价百分比或信号锚定的 ATR 止损，并按信号延迟生效。"
+    },
+    "zh-TW": {
+      "name": "SSL Chaikin 流量與雙模式停損",
+      "summary": "合併 SSL 方向、ROC 動量和獨立的 Chaikin 穿越。",
+      "description": "SSL 與 ROC 方向條件滿足時交易，也可由 Chaikin 資金流穿越獨立觸發。原保護可用實際開倉價百分比或訊號錨定的 ATR 停損，並按訊號延遲生效。"
+    },
+    "ko": {
+      "name": "SSL 차이킨 자금 흐름과 두 손절 모드",
+      "summary": "SSL 방향과 ROC 움직임 및 별도 차이킨 교차를 결합합니다.",
+      "description": "SSL 추세와 ROC 조건 또는 별도 차이킨 자금 흐름 교차에서 거래합니다. 실제 진입가의 고정 비율이나 신호 ATR 손절을 선택하며 신호 지연 뒤 적용합니다."
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string",
+      "description": "Benchmark instrument."
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string",
+      "description": "Completed bar specification."
+    },
+    {
+      "name": "money_flow_period",
+      "path": "strategy.money_flow_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Chaikin money-flow window.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "flow_upper",
+      "path": "strategy.flow_upper",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Long Chaikin crossing threshold."
+    },
+    {
+      "name": "flow_lower",
+      "path": "strategy.flow_lower",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Short Chaikin crossing threshold."
+    },
+    {
+      "name": "high_sma_period",
+      "path": "strategy.high_sma_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "SSL high SMA period.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "low_sma_period",
+      "path": "strategy.low_sma_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "SSL low SMA period.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "roc_period",
+      "path": "strategy.roc_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "ROC lookback; EMA length is its truncated half.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "roc_pct",
+      "path": "strategy.roc_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Twice the minimum absolute smoothed ROC.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "stop_mode",
+      "path": "strategy.stop_mode",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "string",
+      "description": "Choose fixed or atr protection."
+    },
+    {
+      "name": "source_stop_pct",
+      "path": "strategy.source_stop_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Fixed stop percent.",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "exclusive_maximum": 100
+      },
+      "unit": "percent"
+    },
+    {
+      "name": "stop_atr_period",
+      "path": "strategy.stop_atr_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Source ATR window.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "stop_atr_factor",
+      "path": "strategy.stop_atr_factor",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Source stop ATR multiplier.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "allow_longs",
+      "path": "strategy.allow_longs",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Allow long entry; a disabled long signal can close short."
+    },
+    {
+      "name": "allow_shorts",
+      "path": "strategy.allow_shorts",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Allow short entry; a disabled short signal can close long."
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Loss threshold as a percentage of the actual average entry.",
+      "constraints": {
+        "minimum": 0.1,
+        "exclusive_maximum": 100
+      },
+      "unit": "percent"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Historical lookback requested on startup, in calendar days.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "days"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Allocated capital and baseline backtest starting balance.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Sizing and account leverage multiplier.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Opening notional as a fraction of current equity times leverage.",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      },
+      "unit": "fraction"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Account gross notional cap divided by current equity.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple"
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "description": "Conservative envelope verified against the authoritative replay and tested order topology; the observed peak and identity are retained in exposure_measurement. This is not an editable risk limit.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "fraction"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "before each opening",
+      "basis": "current equity plus filled and reserved opening exposure",
+      "check_frequency": "per order",
+      "action": "Reject orders exceeding the Runtime hard cap and keep one net position."
+    },
+    {
+      "id": "loss_exit",
+      "kind": "risk_exit",
+      "trigger": "bar high or low reaches the protective loss threshold",
+      "basis": "actual average fill price",
+      "check_frequency": "completed bar",
+      "action": "Latch a reduce-only market exit until flat.",
+      "loss_exit": true
+    },
+    {
+      "id": "execution_guard",
+      "kind": "exception_protection",
+      "trigger": "working entry or terminal rejection",
+      "basis": "cached working orders, actual positions and Runtime reconciliation",
+      "check_frequency": "completed bar and order event",
+      "action": "Cancel stale opening orders, suppress duplicate openings and defer reversal until flat."
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cached orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "Cancel orders, close reduce-only and unsubscribe."
+    },
+    {
+      "id": "source_protection",
+      "kind": "risk_exit",
+      "trigger": "a completed bar reaches a source protection level",
+      "basis": "signal-specific or actual average fill levels",
+      "check_frequency": "completed bar",
+      "action": "Request one reduce-only exit and latch until flat.",
+      "loss_exit": true
+    }
+  ],
+  "capabilities": [
+    "long_short",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Signals and loss thresholds are evaluated on completed bars. Market fills depend on venue or replay execution.",
+    "The loss threshold submits a market exit after a bar has completed. It does not rest as a stop order.",
+    "The 90% equity preset leaves room below the account cap.",
+    "Simultaneous opening directions resolve to the last short request. Source date selection uses the outer run window."
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Current-equity, filled-position and reserved-opening-order behavior tests passed. The authoritative replay and independent sample audit bind this source and preset; measurement status is observed. Shared Runtime hard-gate tests passed. See doc/strategy-catalog/strategy-catalog-implementation-records/strategy-runtime-contract-standardization/2026-11-12-external-qualified-v3-closeout.md.",
+        "implementation": "strategy.py; tests/test_strategy.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Offline order-path test verifies a latched reduce-only loss exit for actual partial fill size.",
+        "implementation": "strategy.py; tests/test_strategy.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Package cancellation, partial-fill and rejection tests passed. Shared Live exception capability preflight and unresolved-order reconciliation tests passed (33 tests); unknown execution blocks new openings while cancellation and reductions remain allowed. See doc/strategy-catalog/strategy-catalog-implementation-records/strategy-runtime-contract-standardization/2026-11-12-external-qualified-v3-closeout.md.",
+        "implementation": "strategy.py; tests/test_strategy.py"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Default-preset construction, parameter declarations and signal/order fixtures passed. The current authoritative replay matches the packaged source and preset. Market restrictions and alternate-venue outcomes are preserved in doc/strategy-catalog/strategy-catalog-implementation-records/strategy-runtime-contract-standardization/2026-11-12-external-qualified-v3-closeout.md.",
+        "implementation": "marketplace.json; configs/default.json; tests/test_strategy.py"
+      }
+    },
+    "strategy_version": "0.1.0",
+    "strategy_source_sha256": "033307d83b14171a3b7ca30972221d5f005f39af69830f913d9bc5b483e8fbcb",
+    "preset_sha256": "3bd43d206e2e1806fd12bcfc1074cf4acba9a0bee0e2833666a57b1ae5a95b92"
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "67cbb63db0f06476939f3e0c98820e580b52cda98d0c40fb4106ae34a76be864",
+    "samples": 4821,
+    "events": {
+      "Bar": 2160,
+      "OrderInitialized": 380,
+      "command_reserved": 380,
+      "OrderSubmitted": 380,
+      "command_completed": 380,
+      "OrderFilled": 380,
+      "AccountState": 380,
+      "PositionOpened": 190,
+      "PositionClosed": 190,
+      "run_completed": 1
+    },
+    "opening_fills": 190,
+    "leverage": 1.0,
+    "minimum_current_equity": 9758.85802405,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 11119.506,
+        "sample": {
+          "timestamp_ns": 1794042000000000000,
+          "event": "Bar",
+          "current_equity": 12350.04328715,
+          "leverage": 1.0,
+          "gross_exposure": 11119.506,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 11119.506,
+          "equivalent_leverage": 0.9003617025026663,
+          "total_exposure_fraction": 0.9003617025026663
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 11113.1258,
+        "sample": {
+          "timestamp_ns": 1793966400000000000,
+          "event": "command_reserved",
+          "current_equity": 12351.9979315,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 11113.1258,
+          "total_exposure": 11113.1258,
+          "equivalent_leverage": 0.8997026927651408,
+          "total_exposure_fraction": 0.8997026927651408
+        }
+      },
+      "max_total_exposure": {
+        "value": 11119.506,
+        "sample": {
+          "timestamp_ns": 1794042000000000000,
+          "event": "Bar",
+          "current_equity": 12350.04328715,
+          "leverage": 1.0,
+          "gross_exposure": 11119.506,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 11119.506,
+          "equivalent_leverage": 0.9003617025026663,
+          "total_exposure_fraction": 0.9003617025026663
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.9396827102141704,
+        "sample": {
+          "timestamp_ns": 1787151600000000000,
+          "event": "Bar",
+          "current_equity": 9817.55213725,
+          "leverage": 1.0,
+          "gross_exposure": 9225.384000000002,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 9225.384000000002,
+          "equivalent_leverage": 0.9396827102141704,
+          "total_exposure_fraction": 0.9396827102141704
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.9396827102141704,
+        "sample": {
+          "timestamp_ns": 1787151600000000000,
+          "event": "Bar",
+          "current_equity": 9817.55213725,
+          "leverage": 1.0,
+          "gross_exposure": 9225.384000000002,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 9225.384000000002,
+          "equivalent_leverage": 0.9396827102141704,
+          "total_exposure_fraction": 0.9396827102141704
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261111-225434-083273",
+    "period": {
+      "start": "2026-08-12T00:00:00+00:00",
+      "end": "2026-11-10T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "033307d83b14171a3b7ca30972221d5f005f39af69830f913d9bc5b483e8fbcb",
+      "preset_sha256": "3bd43d206e2e1806fd12bcfc1074cf4acba9a0bee0e2833666a57b1ae5a95b92"
+    },
+    "artifact_sha256": "9101dc723d7237da9f0bcdcf327d99bb121c9ddaf20181793d14b5564413e2a4"
+  }
+}

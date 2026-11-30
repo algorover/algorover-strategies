@@ -1,0 +1,4 @@
+from strategies.fast_rsi_color_reversal_flip.strategy import FastRsiColorReversalFlip
+from strategies.fast_rsi_color_reversal_flip.strategy import FastRsiColorReversalFlipConfig
+
+__all__ = ["FastRsiColorReversalFlip", "FastRsiColorReversalFlipConfig"]

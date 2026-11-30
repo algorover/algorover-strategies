@@ -1,0 +1,4 @@
+from strategies.dual_ema_golden_cross_strategy.strategy import DualEmaGoldenCrossStrategy
+from strategies.dual_ema_golden_cross_strategy.strategy import DualEmaGoldenCrossStrategyConfig
+
+__all__ = ["DualEmaGoldenCrossStrategy", "DualEmaGoldenCrossStrategyConfig"]

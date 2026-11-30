@@ -1,0 +1,4 @@
+from strategies.stoch_rsi_autobuy_scalper_long.strategy import StochRsiAutobuyScalperLong
+from strategies.stoch_rsi_autobuy_scalper_long.strategy import StochRsiAutobuyScalperLongConfig
+
+__all__ = ["StochRsiAutobuyScalperLong", "StochRsiAutobuyScalperLongConfig"]

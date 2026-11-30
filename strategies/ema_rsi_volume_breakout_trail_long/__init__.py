@@ -1,0 +1,4 @@
+from strategies.ema_rsi_volume_breakout_trail_long.strategy import EmaRsiVolumeBreakoutTrailLong
+from strategies.ema_rsi_volume_breakout_trail_long.strategy import EmaRsiVolumeBreakoutTrailLongConfig
+
+__all__ = ["EmaRsiVolumeBreakoutTrailLong", "EmaRsiVolumeBreakoutTrailLongConfig"]

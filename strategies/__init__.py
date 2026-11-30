@@ -1,0 +1,2 @@
+"""Locally installed NautilusTrader strategies."""
+

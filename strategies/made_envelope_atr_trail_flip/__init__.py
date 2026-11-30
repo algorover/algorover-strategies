@@ -1,0 +1,4 @@
+from strategies.made_envelope_atr_trail_flip.strategy import MadeEnvelopeAtrTrailFlip
+from strategies.made_envelope_atr_trail_flip.strategy import MadeEnvelopeAtrTrailFlipConfig
+
+__all__ = ["MadeEnvelopeAtrTrailFlip", "MadeEnvelopeAtrTrailFlipConfig"]

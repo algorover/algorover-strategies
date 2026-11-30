@@ -1,0 +1,4 @@
+from strategies.persistent_ohlc4_momentum_long.strategy import PersistentOhlc4MomentumLong
+from strategies.persistent_ohlc4_momentum_long.strategy import PersistentOhlc4MomentumLongConfig
+
+__all__ = ["PersistentOhlc4MomentumLong", "PersistentOhlc4MomentumLongConfig"]

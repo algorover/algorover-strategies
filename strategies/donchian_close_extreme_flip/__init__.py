@@ -1,0 +1,4 @@
+from strategies.donchian_close_extreme_flip.strategy import DonchianCloseExtremeFlip
+from strategies.donchian_close_extreme_flip.strategy import DonchianCloseExtremeFlipConfig
+
+__all__ = ["DonchianCloseExtremeFlip", "DonchianCloseExtremeFlipConfig"]

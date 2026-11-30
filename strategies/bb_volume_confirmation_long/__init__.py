@@ -1,0 +1,4 @@
+from strategies.bb_volume_confirmation_long.strategy import BbVolumeConfirmationLong
+from strategies.bb_volume_confirmation_long.strategy import BbVolumeConfirmationLongConfig
+
+__all__ = ["BbVolumeConfirmationLong", "BbVolumeConfirmationLongConfig"]

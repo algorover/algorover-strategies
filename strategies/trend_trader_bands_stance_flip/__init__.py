@@ -1,0 +1,4 @@
+from strategies.trend_trader_bands_stance_flip.strategy import TrendTraderBandsStanceFlip
+from strategies.trend_trader_bands_stance_flip.strategy import TrendTraderBandsStanceFlipConfig
+
+__all__ = ["TrendTraderBandsStanceFlip", "TrendTraderBandsStanceFlipConfig"]

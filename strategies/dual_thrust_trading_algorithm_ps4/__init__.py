@@ -1,0 +1,4 @@
+from strategies.dual_thrust_trading_algorithm_ps4.strategy import DualThrustTradingAlgorithmPs4
+from strategies.dual_thrust_trading_algorithm_ps4.strategy import DualThrustTradingAlgorithmPs4Config
+
+__all__ = ["DualThrustTradingAlgorithmPs4", "DualThrustTradingAlgorithmPs4Config"]

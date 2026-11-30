@@ -1,0 +1,5 @@
+from strategies.fair_value_gap_dynamic_risk_fixed_tp.strategy import FairValueGapDynamicRiskFixedTp
+from strategies.fair_value_gap_dynamic_risk_fixed_tp.strategy import FairValueGapDynamicRiskFixedTpConfig
+
+
+__all__ = ["FairValueGapDynamicRiskFixedTp", "FairValueGapDynamicRiskFixedTpConfig"]

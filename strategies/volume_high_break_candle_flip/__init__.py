@@ -1,0 +1,4 @@
+from strategies.volume_high_break_candle_flip.strategy import VolumeHighBreakCandleFlip
+from strategies.volume_high_break_candle_flip.strategy import VolumeHighBreakCandleFlipConfig
+
+__all__ = ["VolumeHighBreakCandleFlip", "VolumeHighBreakCandleFlipConfig"]

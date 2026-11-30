@@ -1,0 +1,4 @@
+from strategies.typical_price_percentage_channel.strategy import TypicalPricePercentageChannelStrategy
+from strategies.typical_price_percentage_channel.strategy import TypicalPricePercentageChannelStrategyConfig
+
+__all__ = ["TypicalPricePercentageChannelStrategy", "TypicalPricePercentageChannelStrategyConfig"]

@@ -1,0 +1,530 @@
+{
+  "manifest_version": 2,
+  "slug": "adx-rsi-strat",
+  "version": "0.1.0",
+  "name": "ADX RSI Extremes With Direction Gate",
+  "summary": "Uses RSI extremes when ADX is low and retains close-only signals in restricted directions.",
+  "description": "Trade RSI 7 extremes while ADX is below its threshold, with optional reversal. The direction gate can turn an opposite entry into a close. Optional source exits use swing levels and ATR adjustments.",
+  "taxonomy": {
+    "primary_profit_style": "reversal",
+    "secondary_profit_styles": [],
+    "strategy_family": "mean_reversion",
+    "directionality": "long_short",
+    "universe": "majors"
+  },
+  "markets": {
+    "assets": [
+      "BTC"
+    ],
+    "quote_assets": [
+      "USDT"
+    ],
+    "venues": [
+      "BINANCE"
+    ],
+    "data_types": [
+      "bars"
+    ],
+    "timeframes": [
+      "1-hour"
+    ],
+    "market_count": 1
+  },
+  "execution_profile": {
+    "default_leverage": 1.0,
+    "required_leverage": 1.0,
+    "maximum_supported_leverage": 125.0,
+    "benchmark_directionality": "long_short",
+    "shorting_required": true,
+    "shorting_supported": true
+  },
+  "capacity": {
+    "usd": 100000.0,
+    "method": "publisher_estimate",
+    "as_of": "2026-11-10"
+  },
+  "distribution": "all",
+  "benchmark": {
+    "preset": "default",
+    "run_id": "20261111-225603-831891",
+    "artifact_sha256": "97973baa4007f4fa76caa9e67fa0ba6105da0aec384b3b73b8f7db69c33597e1",
+    "evidence": {
+      "benchmark_start": "2026-08-12T00:00:00+00:00",
+      "benchmark_end": "2026-11-10T00:00:00+00:00",
+      "closed_positions": 18,
+      "return_pct": 0.4964815599999639,
+      "annualized_return_pct": 2.0301948206782106,
+      "max_drawdown_pct": 9.726017737762483,
+      "sharpe": 0.16481491440349177,
+      "sortino": 0.29253813890739466,
+      "profit_factor": 1.0790477835042211,
+      "median_holding_minutes": 2370.0,
+      "p90_holding_minutes": 17160.0,
+      "trades_per_30d": 6.0,
+      "max_inactive_days": 20.625,
+      "max_consecutive_losses": 6,
+      "loss_trade_ratio": 0.6666666666666666,
+      "worst_trade_pct": 6.279999999999999,
+      "tail_loss_p95_pct": 6.279999999999999,
+      "long_trade_ratio": 0.5555555555555556,
+      "short_trade_ratio": 0.4444444444444444,
+      "active_market_count": 1
+    },
+    "provenance": {
+      "strategy_source_sha256": "652e459221278730e07e598275309e06fd78bd7cc0dbedc2254e3b51011ee6c8",
+      "preset_sha256": "8ecc963065a1e7c3b3d52099f9fe98481be3b4bf49c4e3b08de03d32dfc241ae"
+    }
+  },
+  "backtest": {
+    "start": "2026-08-12T00:00:00+00:00",
+    "end": "2026-11-10T00:00:00+00:00",
+    "return_pct": 0.4964815599999639,
+    "max_drawdown_pct": 9.726017737762483,
+    "sharpe": 0.16481491440349177
+  },
+  "risk_profile": "balanced",
+  "runtime_contract": "v3_managed_sizing",
+  "venue_support": {
+    "benchmark_venue": "BINANCE",
+    "deployable_venues": [
+      "BINANCE"
+    ]
+  },
+  "translations": {
+    "zh-CN": {
+      "name": "ADX RSI 极值与方向门禁",
+      "summary": "ADX 较低时交易 RSI 极值，方向受限时仍可发平仓信号。",
+      "description": "ADX 低于门槛时交易 RSI 7 极值，可反转方向。方向门禁可把反向入场变为平仓。可选源保护基于摆动极值和 ATR 调整。"
+    },
+    "zh-TW": {
+      "name": "ADX RSI 極值與方向門禁",
+      "summary": "ADX 較低時交易 RSI 極值，方向受限時仍可發平倉訊號。",
+      "description": "ADX 低於門檻時交易 RSI 7 極值，可反轉方向。方向門禁可把反向入場變為平倉。可選原保護基於擺動極值和 ATR 調整。"
+    },
+    "ko": {
+      "name": "ADX RSI 극값과 방향 제한",
+      "summary": "ADX가 낮을 때 RSI 극값에 거래하며 제한 방향은 기존 포지션을 청산합니다.",
+      "description": "ADX가 임계값 아래일 때 RSI 7 극값에 거래하며 방향 반전이 가능합니다. 방향 제한은 반대 진입을 청산으로 바꿉니다. 선택형 보호는 스윙 극점과 ATR 조정을 사용합니다."
+    }
+  },
+  "parameter_definitions": [
+    {
+      "name": "instrument_id",
+      "path": "strategy.instrument_id",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string",
+      "description": "Benchmark instrument."
+    },
+    {
+      "name": "bar_type",
+      "path": "strategy.bar_type",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "string",
+      "description": "Completed bar specification."
+    },
+    {
+      "name": "direction",
+      "path": "strategy.direction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Zero allows both sides, one long, and minus one short."
+    },
+    {
+      "name": "reverse",
+      "path": "strategy.reverse",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Reverse the RSI extreme direction."
+    },
+    {
+      "name": "oversold",
+      "path": "strategy.oversold",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Exclusive oversold threshold."
+    },
+    {
+      "name": "overbought",
+      "path": "strategy.overbought",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Exclusive overbought threshold."
+    },
+    {
+      "name": "di_period",
+      "path": "strategy.di_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Directional movement lookback.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "adx_period",
+      "path": "strategy.adx_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Wilder ADX lookback.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "adx_threshold",
+      "path": "strategy.adx_threshold",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Entry ADX ceiling and optional exit threshold."
+    },
+    {
+      "name": "exit_on_adx",
+      "path": "strategy.exit_on_adx",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Exit when ADX rises above the threshold."
+    },
+    {
+      "name": "use_source_bracket",
+      "path": "strategy.use_source_bracket",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "boolean",
+      "description": "Enable swing-based source bracket."
+    },
+    {
+      "name": "swing_period",
+      "path": "strategy.swing_period",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Swing high and low lookback.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "stop_expander",
+      "path": "strategy.stop_expander",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Extra ATR stop multiple."
+    },
+    {
+      "name": "take_expander",
+      "path": "strategy.take_expander",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Extra ATR profit multiple."
+    },
+    {
+      "name": "stop_loss_pct",
+      "path": "strategy.stop_loss_pct",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Loss threshold as a percentage of the actual average entry.",
+      "constraints": {
+        "minimum": 0.1,
+        "exclusive_maximum": 100
+      },
+      "unit": "percent"
+    },
+    {
+      "name": "warmup_days",
+      "path": "strategy.warmup_days",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "integer",
+      "description": "Historical lookback requested on startup, in calendar days.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "days"
+    },
+    {
+      "name": "initial_capital",
+      "path": "strategy.initial_capital",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Allocated capital and baseline backtest starting balance.",
+      "constraints": {
+        "exclusive_minimum": 0
+      }
+    },
+    {
+      "name": "leverage",
+      "path": "strategy.leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Sizing and account leverage multiplier.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple"
+    },
+    {
+      "name": "order_fraction",
+      "path": "strategy.order_fraction",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Opening notional as a fraction of current equity times leverage.",
+      "constraints": {
+        "exclusive_minimum": 0,
+        "maximum": 1
+      },
+      "unit": "fraction"
+    },
+    {
+      "name": "max_equivalent_leverage",
+      "path": "strategy.max_equivalent_leverage",
+      "role": "public_runtime",
+      "value_source": "configs/default.json",
+      "editable": true,
+      "value_type": "number",
+      "description": "Account gross notional cap divided by current equity.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "multiple"
+    },
+    {
+      "name": "max_total_exposure_fraction",
+      "path": "strategy.max_total_exposure_fraction",
+      "role": "strategy_private",
+      "value_source": "configs/default.json",
+      "editable": false,
+      "value_type": "number",
+      "description": "Conservative envelope verified against the authoritative replay and tested order topology; the observed peak and identity are retained in exposure_measurement. This is not an editable risk limit.",
+      "constraints": {
+        "exclusive_minimum": 0
+      },
+      "unit": "fraction"
+    }
+  ],
+  "risk_controls": [
+    {
+      "id": "managed_exposure",
+      "kind": "position_control",
+      "trigger": "before each opening",
+      "basis": "current equity plus filled and reserved opening exposure",
+      "check_frequency": "per order",
+      "action": "Reject orders exceeding the Runtime hard cap and keep one net position."
+    },
+    {
+      "id": "loss_exit",
+      "kind": "risk_exit",
+      "trigger": "bar high or low reaches the protective loss threshold",
+      "basis": "actual average fill price",
+      "check_frequency": "completed bar",
+      "action": "Latch a reduce-only market exit until flat.",
+      "loss_exit": true
+    },
+    {
+      "id": "execution_guard",
+      "kind": "exception_protection",
+      "trigger": "working entry or terminal rejection",
+      "basis": "cached working orders, actual positions and Runtime reconciliation",
+      "check_frequency": "completed bar and order event",
+      "action": "Cancel stale opening orders, suppress duplicate openings and defer reversal until flat."
+    },
+    {
+      "id": "shutdown",
+      "kind": "shutdown",
+      "trigger": "strategy stop",
+      "basis": "cached orders and actual positions",
+      "check_frequency": "on stop",
+      "action": "Cancel orders, close reduce-only and unsubscribe."
+    },
+    {
+      "id": "source_protection",
+      "kind": "risk_exit",
+      "trigger": "a completed bar reaches a source protection level",
+      "basis": "signal-specific or actual average fill levels",
+      "check_frequency": "completed bar",
+      "action": "Request one reduce-only exit and latch until flat.",
+      "loss_exit": true
+    }
+  ],
+  "capabilities": [
+    "long_short",
+    "reduce_only_exits"
+  ],
+  "limitations": [
+    "Signals and loss thresholds are evaluated on completed bars. Market fills depend on venue or replay execution.",
+    "The loss threshold submits a market exit after a bar has completed. It does not rest as a stop order.",
+    "The managed preset uses 90% of equity and leaves execution headroom.",
+    "The prior source bracket is checked before a size change schedules new protection."
+  ],
+  "v2_admission": {
+    "schema_version": 1,
+    "consumption_status": "publishable",
+    "checks": {
+      "position_control": {
+        "result": "passed",
+        "evidence": "Current-equity, filled-position and reserved-opening-order behavior tests passed. The authoritative replay and independent sample audit bind this source and preset; measurement status is observed. Shared Runtime hard-gate tests passed. See doc/strategy-catalog/strategy-catalog-implementation-records/strategy-runtime-contract-standardization/2026-11-12-external-qualified-v3-closeout.md.",
+        "implementation": "strategy.py; tests/test_strategy.py"
+      },
+      "risk_exit": {
+        "result": "passed",
+        "evidence": "Offline order-path test verifies a latched reduce-only loss exit for actual partial fill size.",
+        "implementation": "strategy.py; tests/test_strategy.py"
+      },
+      "exception_protection": {
+        "result": "passed",
+        "evidence": "Package cancellation, partial-fill and rejection tests passed. Shared Live exception capability preflight and unresolved-order reconciliation tests passed (33 tests); unknown execution blocks new openings while cancellation and reductions remain allowed. See doc/strategy-catalog/strategy-catalog-implementation-records/strategy-runtime-contract-standardization/2026-11-12-external-qualified-v3-closeout.md.",
+        "implementation": "strategy.py; tests/test_strategy.py"
+      },
+      "declaration_consistency": {
+        "result": "passed",
+        "evidence": "Default-preset construction, parameter declarations and signal/order fixtures passed. The current authoritative replay matches the packaged source and preset. Market restrictions and alternate-venue outcomes are preserved in doc/strategy-catalog/strategy-catalog-implementation-records/strategy-runtime-contract-standardization/2026-11-12-external-qualified-v3-closeout.md.",
+        "implementation": "marketplace.json; configs/default.json; tests/test_strategy.py"
+      }
+    },
+    "strategy_version": "0.1.0",
+    "strategy_source_sha256": "652e459221278730e07e598275309e06fd78bd7cc0dbedc2254e3b51011ee6c8",
+    "preset_sha256": "8ecc963065a1e7c3b3d52099f9fe98481be3b4bf49c4e3b08de03d32dfc241ae"
+  },
+  "exposure_measurement": {
+    "schema": "algorover.exposure-measurement/v1",
+    "status": "observed",
+    "scope": "engine_order_position_account_events_and_bar_marks",
+    "samples_sha256": "43966c0290641e7bb23b20bfed0d354cdaebb010c711cf662a1ad8ffadf8f9af",
+    "samples": 2413,
+    "events": {
+      "Bar": 2160,
+      "OrderInitialized": 36,
+      "command_reserved": 36,
+      "OrderSubmitted": 36,
+      "command_completed": 36,
+      "OrderFilled": 36,
+      "AccountState": 36,
+      "PositionOpened": 18,
+      "PositionClosed": 18,
+      "run_completed": 1
+    },
+    "opening_fills": 18,
+    "leverage": 1.0,
+    "minimum_current_equity": 97.37618848,
+    "maxima": {
+      "max_gross_exposure": {
+        "value": 87.11510000000001,
+        "sample": {
+          "timestamp_ns": 1790139600000000000,
+          "event": "Bar",
+          "current_equity": 108.94092032,
+          "leverage": 1.0,
+          "gross_exposure": 87.11510000000001,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 87.11510000000001,
+          "equivalent_leverage": 0.7996545259954713,
+          "total_exposure_fraction": 0.7996545259954713
+        }
+      },
+      "max_reserved_open_order_exposure": {
+        "value": 83.81700000000001,
+        "sample": {
+          "timestamp_ns": 1791342000000000000,
+          "event": "command_reserved",
+          "current_equity": 105.60929352,
+          "leverage": 1.0,
+          "gross_exposure": 0.0,
+          "reserved_open_order_exposure": 83.81700000000001,
+          "total_exposure": 83.81700000000001,
+          "equivalent_leverage": 0.7936517441443445,
+          "total_exposure_fraction": 0.7936517441443445
+        }
+      },
+      "max_total_exposure": {
+        "value": 87.11510000000001,
+        "sample": {
+          "timestamp_ns": 1790139600000000000,
+          "event": "Bar",
+          "current_equity": 108.94092032,
+          "leverage": 1.0,
+          "gross_exposure": 87.11510000000001,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 87.11510000000001,
+          "equivalent_leverage": 0.7996545259954713,
+          "total_exposure_fraction": 0.7996545259954713
+        }
+      },
+      "max_equivalent_leverage": {
+        "value": 0.8018981221794994,
+        "sample": {
+          "timestamp_ns": 1791352800000000000,
+          "event": "Bar",
+          "current_equity": 105.10736672,
+          "leverage": 1.0,
+          "gross_exposure": 84.28540000000001,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 84.28540000000001,
+          "equivalent_leverage": 0.8018981221794994,
+          "total_exposure_fraction": 0.8018981221794994
+        }
+      },
+      "max_total_exposure_fraction": {
+        "value": 0.8018981221794994,
+        "sample": {
+          "timestamp_ns": 1791352800000000000,
+          "event": "Bar",
+          "current_equity": 105.10736672,
+          "leverage": 1.0,
+          "gross_exposure": 84.28540000000001,
+          "reserved_open_order_exposure": 0.0,
+          "total_exposure": 84.28540000000001,
+          "equivalent_leverage": 0.8018981221794994,
+          "total_exposure_fraction": 0.8018981221794994
+        }
+      }
+    },
+    "errors": {},
+    "limitations": [
+      "Historical engine events and bar marks; not unobserved intra-bar ticks or a future guarantee."
+    ],
+    "run_id": "20261111-225603-831891",
+    "period": {
+      "start": "2026-08-12T00:00:00+00:00",
+      "end": "2026-11-10T00:00:00+00:00"
+    },
+    "provenance": {
+      "strategy_source_sha256": "652e459221278730e07e598275309e06fd78bd7cc0dbedc2254e3b51011ee6c8",
+      "preset_sha256": "8ecc963065a1e7c3b3d52099f9fe98481be3b4bf49c4e3b08de03d32dfc241ae"
+    },
+    "artifact_sha256": "97973baa4007f4fa76caa9e67fa0ba6105da0aec384b3b73b8f7db69c33597e1"
+  }
+}

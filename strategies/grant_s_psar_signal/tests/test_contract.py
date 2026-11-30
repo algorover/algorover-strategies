@@ -1,0 +1,156 @@
+import json
+import unittest
+from pathlib import Path
+from types import MethodType, SimpleNamespace
+from unittest.mock import patch
+
+from algorover_backtest_core.discovery import instantiate_config_class, resolve_strategy
+from algorover_backtest_core.order_sizing import ExposureSnapshot
+from nautilus_trader.model.enums import OrderSide, PositionSide
+
+PACKAGE = Path(__file__).resolve().parents[1]
+DESCRIPTOR = resolve_strategy(PACKAGE.name, strategies_root=PACKAGE.parent)
+Strategy = DESCRIPTOR.strategy_cls
+MOD = __import__(Strategy.__module__, fromlist=["Strategy"])
+
+
+def config(**overrides):
+    preset = json.loads((PACKAGE / "configs/default.json").read_text())
+    return instantiate_config_class(DESCRIPTOR.config_cls, preset["strategy"] | overrides)
+
+
+def harness(settings):
+    """交易所桩只负责记录指令。测试显式推进成交、终结和实际仓位。"""
+    submitted = []
+    positions = []
+    working = []
+    inflight = []
+    strategy = SimpleNamespace(
+        config=settings,
+        id="strategy-unit-test",
+        instrument=SimpleNamespace(
+            multiplier=1.0, min_quantity=0.01, min_notional=5.0,
+            make_price=lambda raw: round(raw,2),
+            make_qty=lambda raw, *, round_down: int(raw * 100 + 1e-9) / 100,
+        ),
+        portfolio=object(),
+        cache=SimpleNamespace(
+            positions_open=lambda **_: positions,
+            order=lambda _: None,
+            orders_open=lambda **_: working,
+            orders_inflight=lambda **_: inflight,
+        ),
+        order_factory=SimpleNamespace(
+            stop_market=lambda **kw: ("STOP_MARKET",kw["order_side"],kw["quantity"],kw["trigger_price"],kw.get("reduce_only",False)),
+            market=lambda **kwargs: ("MARKET", kwargs["order_side"], kwargs["quantity"], False),
+        ),
+        submit_order=submitted.append,
+        cancel_order=lambda order: submitted.append(("CANCEL", order.client_order_id)),
+        close_position=lambda position, *, reduce_only: submitted.append(
+            ("MARKET", OrderSide.SELL if position.side == PositionSide.LONG else OrderSide.BUY, position.quantity, reduce_only),
+        ),
+    )
+    for name in ("on_reset", "on_bar", "_process_bar", "_submit_entry", "_request_cancel", "on_order_canceled"):
+        setattr(strategy, name, MethodType(getattr(Strategy, name), strategy))
+    strategy.on_reset()
+    return strategy, submitted, positions, working, inflight
+
+
+def bar(settings, index, prices):
+    opening, high, low, close, volume = prices
+    return SimpleNamespace(
+        bar_type=settings.bar_type, ts_event=1767225600000000000 + index * 3600000000000,
+        open=opening, high=high, low=low, close=close, volume=volume,
+    )
+
+
+class ContractTest(unittest.TestCase):
+    def test_default_discovery_and_declarations(self):
+        settings = config()
+        instance = Strategy(settings)
+        manifest = json.loads((PACKAGE / "marketplace.json").read_text())
+        preset = json.loads((PACKAGE / "configs/default.json").read_text())
+        fields = {entry["name"]: entry for entry in manifest["parameter_definitions"]}
+        self.assertEqual(set(fields), set(preset["strategy"]))
+        self.assertEqual(instance.config.stop_loss_pct, 10.0)
+        self.assertEqual(fields["max_equivalent_leverage"]["role"], "public_runtime")
+        self.assertFalse(fields["max_total_exposure_fraction"]["editable"])
+        self.assertEqual(set(manifest["translations"]), {"zh-CN", "zh-TW", "ko"})
+        self.assertEqual(manifest["required_order_types"], ["MARKET","STOP_MARKET"])
+        self.assertEqual(manifest["distribution"], "all")
+        self.assertEqual(
+            preset["backtest"]["venues"]["BINANCE"]["taker_fee_bps"], 5,
+        )
+        with self.assertRaises(ValueError):
+            Strategy(config(stop_loss_pct=0.0))
+
+
+
+    def _cases(self):
+        return [(p,p+1,p-1,p,10) for p in (104,103,102,101,100,105)]
+
+    def test_sar_values_and_disjoint_source_stop_sides(self):
+        signal=MOD.PsarStopSignal(config())
+        states=[signal.update(h,l,c) for _,h,l,c,_ in self._cases()]
+        self.assertIsNone(states[0][0])
+        self.assertEqual([state[1:] for state in states],
+                         [(False,False),(True,False),(True,False),(True,False),(True,False),(False,True)])
+        self.assertAlmostEqual(states[3][0],104.928)
+        self.assertAlmostEqual(states[4][0],104.814656)
+        self.assertEqual(states[5][0],99)
+
+    @patch.object(MOD,"account_exposure_snapshot",return_value=ExposureSnapshot(1000,0,0))
+    @patch.object(MOD,"emit_order_sizing_approved")
+    def test_cancel_replace_entry_and_native_stop_after_fill(self, approved, snapshot):
+        settings=config()
+        strategy,submitted,positions,working,_=harness(settings)
+        cases=self._cases()
+        strategy.on_bar(bar(settings,0,cases[0]))
+        strategy.on_bar(bar(settings,1,cases[1]))
+        self.assertEqual(submitted,[("STOP_MARKET",OrderSide.BUY,1,105,False)])
+        working.append(SimpleNamespace(is_reduce_only=False,client_order_id="E1",trigger_price=105))
+        strategy.on_bar(bar(settings,2,cases[2]))
+        self.assertEqual(len(submitted),1)
+        strategy.on_bar(bar(settings,3,cases[3]))
+        self.assertEqual(submitted[-1],("CANCEL","E1"))
+        strategy.cache.order=lambda _: working[0] if working else SimpleNamespace(is_reduce_only=False)
+        working.clear()
+        strategy.on_order_canceled(SimpleNamespace(instrument_id=settings.instrument_id,client_order_id="E1"))
+        self.assertIsNone(strategy._attempted_entry)
+        strategy.on_bar(bar(settings,4,cases[4]))
+        self.assertEqual(submitted[-1],("STOP_MARKET",OrderSide.BUY,1,104.81,False))
+        positions.append(SimpleNamespace(avg_px_open=104.81,quantity=.6,side=PositionSide.LONG))
+        strategy.on_bar(bar(settings,5,cases[5]))
+        self.assertEqual(submitted[-1],("STOP_MARKET",OrderSide.SELL,.6,99,True))
+
+
+    def test_cancel_racing_partial_entry_before_reduce_only_stop(self):
+        strategy, submitted, positions, working, _ = harness(config())
+        positions.append(SimpleNamespace(avg_px_open=100, quantity=0.75, side=PositionSide.LONG))
+        working.append(SimpleNamespace(is_reduce_only=False, client_order_id="E1"))
+        strategy.on_bar(bar(strategy.config, 1, (90, 91, 88, 89, 10)))
+        self.assertEqual(submitted, [("CANCEL", "E1")])
+        strategy.on_bar(bar(strategy.config, 2, (99, 100, 98, 99, 10)))
+        self.assertEqual(submitted, [("CANCEL", "E1")])
+        # E1 取消竞争期间额外成交，终结后以剩余真实仓位退出。
+        positions[0].quantity = 1.0
+        working.clear()
+        strategy.on_bar(bar(strategy.config, 3, (99, 100, 98, 99, 10)))
+        self.assertEqual(submitted, [("CANCEL", "E1"), ("MARKET", OrderSide.SELL, 1.0, True)])
+
+    @patch.object(MOD, "account_exposure_snapshot")
+    def test_hard_cap_counts_equity_position_and_reserved(self, snapshot):
+        strategy, submitted, _, _, _ = harness(config())
+        for gross, reserved in ((99, 0), (0, 99)):
+            snapshot.return_value = ExposureSnapshot(100, gross, reserved)
+            from contextlib import redirect_stdout
+            from io import StringIO
+            output = StringIO()
+            with redirect_stdout(output):
+                strategy._submit_entry(100)
+            event = json.loads(output.getvalue().removeprefix("EDGE_EVENT "))
+            self.assertEqual(event["schema"], "algorover.runtime-event/v1")
+            self.assertEqual(event["error"]["code"], "order_sizing_exposure_limit_exceeded")
+            self.assertEqual(event["error"]["effect"], "known_no_effect")
+            self.assertFalse(event["error"]["retry_safe"])
+        self.assertFalse(submitted)

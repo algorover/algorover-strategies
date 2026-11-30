@@ -1,0 +1,5 @@
+from strategies.trend_confirmation_tracking_strategy.strategy import TrendConfirmationTrackingStrategy
+from strategies.trend_confirmation_tracking_strategy.strategy import TrendConfirmationTrackingStrategyConfig
+
+
+__all__ = ["TrendConfirmationTrackingStrategy", "TrendConfirmationTrackingStrategyConfig"]
